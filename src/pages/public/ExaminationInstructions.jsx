@@ -295,8 +295,7 @@ const ExaminationInstructions = () => {
               type="checkbox"
               checked={agreedToTerms}
               onChange={(e) => setAgreedToTerms(e.target.checked)}
-              className="mt-1 w-5 h-5 text-purple-600 rounded focus:ring-2 focus:ring-purple-500"
-              disabled={!canAttempt}
+              className="mt-1 w-5 h-5 text-purple-600 rounded focus:ring-2 focus:ring-purple-500 cursor-pointer"
             />
             <span className="text-gray-700">
               I have read and understood all the instructions. I agree to follow the examination rules and guidelines.
