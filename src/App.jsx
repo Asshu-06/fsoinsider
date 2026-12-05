@@ -1,0 +1,155 @@
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
+import { useState, useEffect } from 'react'
+import { supabase } from './lib/supabase'
+import './App.css'
+
+// Layouts
+import PublicLayout from './components/public/PublicLayout'
+import AdminLayout from './components/admin/AdminLayout'
+
+// Public Pages
+import Home from './pages/public/Home'
+import VacancyAlerts from './pages/public/VacancyAlerts'
+import VacancyDetails from './pages/public/VacancyDetails'
+import PublicCourses from './pages/public/Courses'
+import PublicEbooks from './pages/public/Ebooks'
+import PublicExaminations from './pages/public/Examinations'
+import ExaminationInstructions from './pages/public/ExaminationInstructions'
+import ExaminationInterface from './pages/public/ExaminationInterface'
+import ExaminationResults from './pages/public/ExaminationResults'
+import Login from './pages/auth/Login'
+import Register from './pages/auth/Register'
+
+// Admin Pages
+import Dashboard from './pages/admin/Dashboard'
+import CourseCategories from './pages/admin/CourseCategories'
+import AdminCourses from './pages/admin/Courses'
+import VacancyAlertsManagement from './pages/admin/VacancyAlertsManagement'
+import FSSAIUpdates from './pages/admin/FSSAIUpdates'
+import AdminEbooks from './pages/admin/Ebooks'
+import FreeResources from './pages/admin/FreeResources'
+import Blogs from './pages/admin/Blogs'
+import FAQ from './pages/admin/FAQ'
+import WebsiteSettings from './pages/admin/WebsiteSettings'
+import AdminExaminations from './pages/admin/Examinations'
+import CreateExamination from './pages/admin/CreateExamination'
+import PreviewQuestions from './pages/admin/PreviewQuestions'
+import AdminExaminationResults from './pages/admin/ExaminationResults'
+
+// Protected Route Component
+const ProtectedRoute = ({ children, requiredRole }) => {
+  const [loading, setLoading] = useState(true)
+  const [user, setUser] = useState(null)
+  const [userRole, setUserRole] = useState(null)
+
+  useEffect(() => {
+    checkUser()
+  }, [])
+
+  const checkUser = async () => {
+    try {
+      // DEVELOPMENT MODE: Bypass authentication
+      // Comment out these lines in production
+      setUser({ id: 'dev-user' })
+      setUserRole('admin')
+      setLoading(false)
+      return
+      
+      // Production authentication (currently disabled)
+      /*
+      const { data: { user } } = await supabase.auth.getUser()
+      
+      if (user) {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('role')
+          .eq('id', user.id)
+          .single()
+        
+        setUser(user)
+        setUserRole(profile?.role)
+      }
+      */
+    } catch (error) {
+      console.error('Error checking user:', error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-xl">Loading...</div>
+      </div>
+    )
+  }
+
+  if (!user) {
+    return <Navigate to="/login" />
+  }
+
+  if (requiredRole && userRole !== requiredRole) {
+    return <Navigate to="/" />
+  }
+
+  return children
+}
+
+function App() {
+  return (
+    <Router>
+      <Routes>
+        {/* Public Routes */}
+        <Route path="/" element={<PublicLayout />}>
+          <Route index element={<Home />} />
+          <Route path="courses" element={<PublicCourses />} />
+          <Route path="ebooks" element={<PublicEbooks />} />
+          <Route path="examinations" element={<PublicExaminations />} />
+          <Route path="vacancy-alerts" element={<VacancyAlerts />} />
+          <Route path="vacancy-alerts/:id" element={<VacancyDetails />} />
+        </Route>
+
+        {/* Examination Routes (outside PublicLayout for full-screen experience) */}
+        <Route path="/examinations/:examId" element={<ExaminationInstructions />} />
+        <Route path="/examinations/:examId/attempt/:attemptId" element={<ExaminationInterface />} />
+        <Route path="/examinations/:examId/results/:attemptId" element={<ExaminationResults />} />
+
+        {/* Auth Routes */}
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+
+        {/* Admin Routes */}
+        <Route
+          path="/admin/*"
+          element={
+            <ProtectedRoute requiredRole="admin">
+              <AdminLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<Dashboard />} />
+          <Route path="course-categories" element={<CourseCategories />} />
+          <Route path="courses" element={<AdminCourses />} />
+          <Route path="vacancy-alerts" element={<VacancyAlertsManagement />} />
+          <Route path="fssai-updates" element={<FSSAIUpdates />} />
+          <Route path="ebooks" element={<AdminEbooks />} />
+          <Route path="free-resources" element={<FreeResources />} />
+          <Route path="blogs" element={<Blogs />} />
+          <Route path="faq" element={<FAQ />} />
+          <Route path="examinations" element={<AdminExaminations />} />
+          <Route path="examinations/create" element={<CreateExamination />} />
+          <Route path="examinations/:id/edit" element={<CreateExamination />} />
+          <Route path="examinations/:id/preview" element={<PreviewQuestions />} />
+          <Route path="examinations/:id/results" element={<AdminExaminationResults />} />
+          <Route path="settings" element={<WebsiteSettings />} />
+        </Route>
+
+        {/* Catch all */}
+        <Route path="*" element={<Navigate to="/" />} />
+      </Routes>
+    </Router>
+  )
+}
+
+export default App

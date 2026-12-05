@@ -1,0 +1,502 @@
+import { useState, useEffect, useCallback } from 'react'
+import { useParams, useNavigate } from 'react-router-dom'
+import { Clock, ChevronLeft, ChevronRight, Flag, CheckCircle, Circle, AlertTriangle } from 'lucide-react'
+import { supabase } from '../../lib/supabase'
+
+const ExaminationInterface = () => {
+  const { examId, attemptId } = useParams()
+  const navigate = useNavigate()
+  
+  const [examination, setExamination] = useState(null)
+  const [questions, setQuestions] = useState([])
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0)
+  const [answers, setAnswers] = useState({})
+  const [markedForReview, setMarkedForReview] = useState(new Set())
+  const [timeRemaining, setTimeRemaining] = useState(0)
+  const [loading, setLoading] = useState(true)
+  const [submitting, setSubmitting] = useState(false)
+  const [autoSubmitted, setAutoSubmitted] = useState(false)
+
+  useEffect(() => {
+    fetchExamData()
+  }, [examId, attemptId])
+
+  // Timer countdown
+  useEffect(() => {
+    if (timeRemaining <= 0) {
+      if (!autoSubmitted) {
+        setAutoSubmitted(true)
+        handleSubmit(true)
+      }
+      return
+    }
+
+    const timer = setInterval(() => {
+      setTimeRemaining(prev => {
+        if (prev <= 1) {
+          clearInterval(timer)
+          return 0
+        }
+        return prev - 1
+      })
+    }, 1000)
+
+    return () => clearInterval(timer)
+  }, [timeRemaining, autoSubmitted])
+
+  // Auto-save answers periodically
+  useEffect(() => {
+    const saveInterval = setInterval(() => {
+      if (Object.keys(answers).length > 0) {
+        saveAnswers()
+      }
+    }, 30000) // Save every 30 seconds
+
+    return () => clearInterval(saveInterval)
+  }, [answers])
+
+  const fetchExamData = async () => {
+    try {
+      // Fetch examination details
+      const { data: examData, error: examError } = await supabase
+        .from('examinations')
+        .select('*')
+        .eq('id', examId)
+        .single()
+
+      if (examError) throw examError
+      setExamination(examData)
+
+      // Fetch attempt details
+      const { data: attemptData, error: attemptError } = await supabase
+        .from('exam_attempts')
+        .select('*')
+        .eq('id', attemptId)
+        .single()
+
+      if (attemptError) throw attemptError
+
+      // Check if attempt is still in progress
+      if (attemptData.status !== 'in_progress') {
+        alert('This attempt has already been completed')
+        navigate(`/examinations/${examId}/results/${attemptId}`)
+        return
+      }
+
+      // Calculate time remaining
+      const startedAt = new Date(attemptData.started_at)
+      const now = new Date()
+      const elapsedMinutes = (now - startedAt) / (1000 * 60)
+      const remainingMinutes = Math.max(0, examData.duration_minutes - elapsedMinutes)
+      setTimeRemaining(Math.floor(remainingMinutes * 60))
+
+      // Fetch questions with options and user's previous answers
+      const { data: questionsData, error: questionsError } = await supabase
+        .from('exam_questions')
+        .select(`
+          id,
+          question_number,
+          question_text,
+          marks,
+          display_order,
+          exam_question_options(
+            id,
+            option_key,
+            option_text,
+            display_order
+          )
+        `)
+        .eq('examination_id', examId)
+        .order('display_order')
+
+      if (questionsError) throw questionsError
+
+      // Fetch existing answers
+      const { data: answersData } = await supabase
+        .from('exam_attempt_answers')
+        .select('*')
+        .eq('attempt_id', attemptId)
+
+      const answersMap = {}
+      const markedSet = new Set()
+
+      answersData?.forEach(answer => {
+        if (answer.selected_option) {
+          answersMap[answer.question_id] = answer.selected_option
+        }
+        if (answer.is_marked_for_review) {
+          markedSet.add(answer.question_id)
+        }
+      })
+
+      setQuestions(questionsData)
+      setAnswers(answersMap)
+      setMarkedForReview(markedSet)
+
+    } catch (error) {
+      console.error('Error fetching exam data:', error)
+      alert('Error loading examination')
+      navigate('/examinations')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const saveAnswers = async () => {
+    try {
+      const updates = Object.entries(answers).map(([questionId, selectedOption]) => ({
+        attempt_id: attemptId,
+        question_id: questionId,
+        selected_option: selectedOption,
+        is_marked_for_review: markedForReview.has(questionId),
+        answered_at: new Date().toISOString()
+      }))
+
+      if (updates.length > 0) {
+        await supabase
+          .from('exam_attempt_answers')
+          .upsert(updates, { onConflict: 'attempt_id,question_id' })
+      }
+    } catch (error) {
+      console.error('Error saving answers:', error)
+    }
+  }
+
+  const handleAnswerSelect = (questionId, optionKey) => {
+    setAnswers(prev => ({
+      ...prev,
+      [questionId]: optionKey
+    }))
+  }
+
+  const handleMarkForReview = (questionId) => {
+    setMarkedForReview(prev => {
+      const newSet = new Set(prev)
+      if (newSet.has(questionId)) {
+        newSet.delete(questionId)
+      } else {
+        newSet.add(questionId)
+      }
+      return newSet
+    })
+  }
+
+  const handleSubmit = async (isAutoSubmit = false) => {
+    if (!isAutoSubmit) {
+      const answered = Object.keys(answers).length
+      const unanswered = questions.length - answered
+      
+      if (unanswered > 0) {
+        const confirmSubmit = window.confirm(
+          `You have ${unanswered} unanswered question(s). Are you sure you want to submit?`
+        )
+        if (!confirmSubmit) return
+      } else {
+        const confirmSubmit = window.confirm('Are you sure you want to submit the examination?')
+        if (!confirmSubmit) return
+      }
+    }
+
+    setSubmitting(true)
+
+    try {
+      // Save all answers one final time
+      await saveAnswers()
+
+      // Calculate time spent
+      const { data: attemptData } = await supabase
+        .from('exam_attempts')
+        .select('started_at')
+        .eq('id', attemptId)
+        .single()
+
+      const startedAt = new Date(attemptData.started_at)
+      const now = new Date()
+      const timeSpentSeconds = Math.floor((now - startedAt) / 1000)
+
+      // Evaluate answers and calculate marks
+      const { data: answerKeys } = await supabase
+        .from('exam_answer_keys')
+        .select('question_id, correct_option')
+        .in('question_id', questions.map(q => q.id))
+
+      const answerKeyMap = {}
+      answerKeys?.forEach(key => {
+        answerKeyMap[key.question_id] = key.correct_option
+      })
+
+      // Update attempt answers with correctness and marks
+      const evaluatedAnswers = questions.map(question => {
+        const selectedOption = answers[question.id]
+        const correctOption = answerKeyMap[question.id]
+        const isCorrect = selectedOption === correctOption
+        
+        let marksObtained = 0
+        if (selectedOption) {
+          if (isCorrect) {
+            marksObtained = examination.marks_per_question
+          } else {
+            marksObtained = -examination.negative_marks
+          }
+        }
+
+        return {
+          attempt_id: attemptId,
+          question_id: question.id,
+          selected_option: selectedOption || null,
+          is_correct: selectedOption ? isCorrect : null,
+          marks_obtained: marksObtained,
+          is_marked_for_review: markedForReview.has(question.id)
+        }
+      })
+
+      await supabase
+        .from('exam_attempt_answers')
+        .upsert(evaluatedAnswers, { onConflict: 'attempt_id,question_id' })
+
+      // Update attempt status
+      await supabase
+        .from('exam_attempts')
+        .update({
+          status: 'completed',
+          submitted_at: new Date().toISOString(),
+          time_spent_seconds: timeSpentSeconds
+        })
+        .eq('id', attemptId)
+
+      // Calculate and store results using database function
+      await supabase.rpc('calculate_exam_results', {
+        p_attempt_id: attemptId
+      })
+
+      // Navigate to results page
+      navigate(`/examinations/${examId}/results/${attemptId}`)
+
+    } catch (error) {
+      console.error('Error submitting exam:', error)
+      alert('Error submitting examination. Please try again.')
+      setSubmitting(false)
+    }
+  }
+
+  const formatTime = (seconds) => {
+    const hours = Math.floor(seconds / 3600)
+    const minutes = Math.floor((seconds % 3600) / 60)
+    const secs = seconds % 60
+    return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
+  }
+
+  const getQuestionStatus = (question) => {
+    const hasAnswer = answers[question.id]
+    const isMarked = markedForReview.has(question.id)
+    
+    if (hasAnswer && isMarked) return 'answered-marked'
+    if (hasAnswer) return 'answered'
+    if (isMarked) return 'marked'
+    return 'not-answered'
+  }
+
+  if (loading || !examination || questions.length === 0) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-xl">Loading examination...</div>
+      </div>
+    )
+  }
+
+  const currentQuestion = questions[currentQuestionIndex]
+  const answered = Object.keys(answers).length
+  const notAnswered = questions.length - answered
+  const marked = markedForReview.size
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      {/* Header with Timer */}
+      <div className="bg-white shadow-md sticky top-0 z-30">
+        <div className="container mx-auto px-4 py-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-xl font-bold text-gray-900">{examination.title}</h1>
+              <div className="text-sm text-gray-600">
+                Question {currentQuestionIndex + 1} of {questions.length}
+              </div>
+            </div>
+            <div className="flex items-center gap-6">
+              <div className={`flex items-center gap-2 px-4 py-2 rounded-lg ${
+                timeRemaining < 300 ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'
+              }`}>
+                <Clock className="w-5 h-5" />
+                <span className="text-lg font-bold font-mono">{formatTime(timeRemaining)}</span>
+              </div>
+              <button
+                onClick={() => handleSubmit(false)}
+                disabled={submitting}
+                className="px-6 py-2 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 transition disabled:opacity-50"
+              >
+                {submitting ? 'Submitting...' : 'Submit Exam'}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="container mx-auto px-4 py-6">
+        <div className="grid lg:grid-cols-4 gap-6">
+          {/* Question Panel */}
+          <div className="lg:col-span-3">
+            <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
+              <div className="flex items-start justify-between mb-4">
+                <h2 className="text-lg font-bold text-gray-900">
+                  Question {currentQuestion.question_number}
+                </h2>
+                <span className="px-3 py-1 bg-purple-100 text-purple-700 text-sm font-medium rounded-full">
+                  {currentQuestion.marks} marks
+                </span>
+              </div>
+              
+              <div className="text-gray-800 text-lg mb-6 leading-relaxed">
+                {currentQuestion.question_text}
+              </div>
+
+              {/* Options */}
+              <div className="space-y-3">
+                {currentQuestion.exam_question_options
+                  .sort((a, b) => a.display_order - b.display_order)
+                  .map((option) => {
+                    const isSelected = answers[currentQuestion.id] === option.option_key
+                    return (
+                      <label
+                        key={option.id}
+                        className={`flex items-start gap-3 p-4 rounded-lg border-2 cursor-pointer transition ${
+                          isSelected
+                            ? 'border-purple-600 bg-purple-50'
+                            : 'border-gray-200 hover:border-purple-300 hover:bg-gray-50'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name={`question-${currentQuestion.id}`}
+                          checked={isSelected}
+                          onChange={() => handleAnswerSelect(currentQuestion.id, option.option_key)}
+                          className="mt-1 w-5 h-5 text-purple-600"
+                        />
+                        <div className="flex-1">
+                          <span className="font-medium text-gray-700 mr-2">
+                            {option.option_key}.
+                          </span>
+                          <span className="text-gray-800">{option.option_text}</span>
+                        </div>
+                      </label>
+                    )
+                  })}
+              </div>
+
+              {/* Mark for Review */}
+              <div className="mt-6 flex items-center gap-3">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={markedForReview.has(currentQuestion.id)}
+                    onChange={() => handleMarkForReview(currentQuestion.id)}
+                    className="w-5 h-5 text-orange-600 rounded focus:ring-2 focus:ring-orange-500"
+                  />
+                  <Flag className="w-5 h-5 text-orange-600" />
+                  <span className="text-gray-700 font-medium">Mark for Review</span>
+                </label>
+              </div>
+            </div>
+
+            {/* Navigation Buttons */}
+            <div className="flex items-center justify-between gap-4">
+              <button
+                onClick={() => setCurrentQuestionIndex(prev => Math.max(0, prev - 1))}
+                disabled={currentQuestionIndex === 0}
+                className="px-6 py-3 bg-white border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              >
+                <ChevronLeft className="w-5 h-5" />
+                Previous
+              </button>
+              
+              <button
+                onClick={() => {
+                  if (currentQuestionIndex === questions.length - 1) {
+                    handleSubmit(false)
+                  } else {
+                    setCurrentQuestionIndex(prev => prev + 1)
+                  }
+                }}
+                className="px-6 py-3 bg-purple-600 text-white font-medium rounded-lg hover:bg-purple-700 transition flex items-center gap-2"
+              >
+                {currentQuestionIndex === questions.length - 1 ? 'Submit' : 'Next'}
+                {currentQuestionIndex < questions.length - 1 && <ChevronRight className="w-5 h-5" />}
+              </button>
+            </div>
+          </div>
+
+          {/* Question Navigator Sidebar */}
+          <div className="lg:col-span-1">
+            <div className="bg-white rounded-2xl shadow-lg p-6 sticky top-24">
+              <h3 className="font-bold text-gray-900 mb-4">Question Palette</h3>
+              
+              {/* Legend */}
+              <div className="space-y-2 mb-4 text-sm">
+                <div className="flex items-center gap-2">
+                  <div className="w-6 h-6 rounded bg-green-500"></div>
+                  <span>Answered ({answered})</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="w-6 h-6 rounded bg-orange-500"></div>
+                  <span>Marked ({marked})</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="w-6 h-6 rounded bg-gray-300"></div>
+                  <span>Not Answered ({notAnswered})</span>
+                </div>
+              </div>
+
+              {/* Question Grid */}
+              <div className="grid grid-cols-5 gap-2">
+                {questions.map((question, index) => {
+                  const status = getQuestionStatus(question)
+                  const isCurrent = index === currentQuestionIndex
+                  
+                  return (
+                    <button
+                      key={question.id}
+                      onClick={() => setCurrentQuestionIndex(index)}
+                      className={`w-10 h-10 rounded font-medium text-sm transition ${
+                        isCurrent
+                          ? 'ring-2 ring-purple-600 ring-offset-2'
+                          : ''
+                      } ${
+                        status === 'answered' ? 'bg-green-500 text-white hover:bg-green-600' :
+                        status === 'answered-marked' ? 'bg-green-500 text-white hover:bg-green-600' :
+                        status === 'marked' ? 'bg-orange-500 text-white hover:bg-orange-600' :
+                        'bg-gray-300 text-gray-700 hover:bg-gray-400'
+                      }`}
+                    >
+                      {index + 1}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Warning Modal for Time Running Out */}
+      {timeRemaining > 0 && timeRemaining < 60 && (
+        <div className="fixed bottom-4 right-4 bg-red-600 text-white px-6 py-4 rounded-lg shadow-xl flex items-center gap-3 z-50 animate-pulse">
+          <AlertTriangle className="w-6 h-6" />
+          <div>
+            <div className="font-bold">Time Running Out!</div>
+            <div className="text-sm">Less than 1 minute remaining</div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default ExaminationInterface
