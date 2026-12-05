@@ -44,6 +44,7 @@ const Examinations = () => {
         .select(`
           *,
           exam_categories(name),
+          exam_subcategories(name),
           exam_questions(count)
         `)
         .eq('published', true)
@@ -154,11 +155,18 @@ const Examinations = () => {
               >
                 <div className="bg-gradient-to-r from-purple-600 to-blue-600 p-6 text-white">
                   <div className="flex items-start justify-between mb-2">
-                    {exam.exam_categories && (
-                      <span className="px-3 py-1 bg-white/20 backdrop-blur-sm text-white text-xs font-medium rounded-full">
-                        {exam.exam_categories.name}
-                      </span>
-                    )}
+                    <div className="flex flex-col gap-1">
+                      {exam.exam_categories && (
+                        <span className="px-3 py-1 bg-white/20 backdrop-blur-sm text-white text-xs font-medium rounded-full w-fit">
+                          {exam.exam_categories.name}
+                        </span>
+                      )}
+                      {exam.exam_subcategories && (
+                        <span className="px-3 py-1 bg-white/10 backdrop-blur-sm text-white text-xs font-medium rounded-full w-fit">
+                          {exam.exam_subcategories.name}
+                        </span>
+                      )}
+                    </div>
                     {exam.is_free ? (
                       <span className="px-3 py-1 bg-green-500 text-white text-xs font-medium rounded-full">
                         FREE

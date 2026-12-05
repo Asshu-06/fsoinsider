@@ -37,6 +37,7 @@ const Examinations = () => {
         .select(`
           *,
           exam_categories(name),
+          exam_subcategories(name),
           exam_questions(count)
         `)
         .order('created_at', { ascending: false })
@@ -329,8 +330,11 @@ const Examinations = () => {
                       {exam.total_marks} marks • {exam.is_free ? 'Free' : `₹${exam.price}`}
                     </div>
                   </td>
-                  <td className="px-6 py-4 text-gray-600">
-                    {exam.exam_categories?.name || '-'}
+                  <td className="px-6 py-4">
+                    <div className="text-gray-900">{exam.exam_categories?.name || '-'}</div>
+                    {exam.exam_subcategories && (
+                      <div className="text-sm text-gray-500">{exam.exam_subcategories.name}</div>
+                    )}
                   </td>
                   <td className="px-6 py-4 text-gray-900 font-medium">
                     {getQuestionCount(exam)}

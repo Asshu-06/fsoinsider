@@ -12,8 +12,11 @@ const CreateExamination = () => {
   const [loading, setLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [categories, setCategories] = useState([])
+  const [subCategories, setSubCategories] = useState([])
+  const [filteredSubCategories, setFilteredSubCategories] = useState([])
   const [formData, setFormData] = useState({
     category_id: '',
+    subcategory_id: '',
     title: '',
     description: '',
     instructions: '',
@@ -34,10 +37,21 @@ const CreateExamination = () => {
 
   useEffect(() => {
     fetchCategories()
+    fetchSubCategories()
     if (isEditing) {
       fetchExamination()
     }
   }, [id])
+
+  useEffect(() => {
+    // Filter subcategories when category changes
+    if (formData.category_id) {
+      const filtered = subCategories.filter(sub => sub.category_id === formData.category_id)
+      setFilteredSubCategories(filtered)
+    } else {
+      setFilteredSubCategories([])
+    }
+  }, [formData.category_id, subCategories])
 
   const fetchCategories = async () => {
     try {
@@ -50,6 +64,20 @@ const CreateExamination = () => {
       setCategories(data || [])
     } catch (error) {
       console.error('Error fetching categories:', error)
+    }
+  }
+
+  const fetchSubCategories = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('exam_subcategories')
+        .select('*')
+        .order('name')
+
+      if (error) throw error
+      setSubCategories(data || [])
+    } catch (error) {
+      console.error('Error fetching subcategories:', error)
     }
   }
 
@@ -265,11 +293,13 @@ const CreateExamination = () => {
 
             <div>
               <label className="block text-gray-700 font-medium mb-2">
-                Category
+                Category *
               </label>
               <select
                 value={formData.category_id}
-                onChange={(e) => setFormData({ ...formData, category_id: e.target.value })}
+                onChange={(e) => {
+                  setFormData({ ...formData, category_id: e.target.value, subcategory_id: '' })
+                }}
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 <option value="">Select Category</option>
@@ -279,6 +309,28 @@ const CreateExamination = () => {
                   </option>
                 ))}
               </select>
+            </div>
+
+            <div>
+              <label className="block text-gray-700 font-medium mb-2">
+                Sub-Category
+              </label>
+              <select
+                value={formData.subcategory_id}
+                onChange={(e) => setFormData({ ...formData, subcategory_id: e.target.value })}
+                disabled={!formData.category_id || filteredSubCategories.length === 0}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+              >
+                <option value="">Select Sub-Category (Optional)</option>
+                {filteredSubCategories.map((subCategory) => (
+                  <option key={subCategory.id} value={subCategory.id}>
+                    {subCategory.name}
+                  </option>
+                ))}
+              </select>
+              {formData.category_id && filteredSubCategories.length === 0 && (
+                <p className="text-sm text-gray-500 mt-1">No sub-categories available for this category</p>
+              )}
             </div>
 
             <div>
