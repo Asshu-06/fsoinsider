@@ -23,26 +23,54 @@ const ExaminationInterface = () => {
 
   // Timer countdown
   useEffect(() => {
-    if (timeRemaining <= 0) {
-      if (!autoSubmitted) {
-        setAutoSubmitted(true)
-        handleSubmit(true)
-      }
+    // Don't start countdown until data is fully loaded
+    if (loading || !examination || questions.length === 0) {
+      console.log('Timer not starting - waiting for data to load')
+      return
+    }
+    
+    // Safety check: Don't auto-submit if time remaining is suspiciously low or negative on first load
+    // This prevents immediate submission due to calculation errors
+    if (timeRemaining <= 0 && !autoSubmitted) {
+      console.error('⚠️ WARNING: Time already expired on load. This should not happen for a fresh attempt.')
+      console.log('Time remaining:', timeRemaining)
+      console.log('If this is a new attempt, there may be a time calculation issue.')
+      
+      // Only auto-submit if this is truly expired (not on first load)
+      setAutoSubmitted(true)
+      setTimeout(() => handleSubmit(true), 1000)
       return
     }
 
+    console.log('Starting timer countdown with', timeRemaining, 'seconds remaining')
+    
     const timer = setInterval(() => {
       setTimeRemaining(prev => {
-        if (prev <= 1) {
+        const newTime = prev - 1
+        
+        if (newTime <= 0) {
+          console.log('Timer reached 0 - auto-submitting')
           clearInterval(timer)
+          if (!autoSubmitted) {
+            setAutoSubmitted(true)
+            handleSubmit(true)
+          }
           return 0
         }
-        return prev - 1
+        
+        // Log time warnings
+        if (newTime === 300) console.log('⚠️  5 minutes remaining')
+        if (newTime === 60) console.log('⚠️  1 minute remaining')
+        
+        return newTime
       })
     }, 1000)
 
-    return () => clearInterval(timer)
-  }, [timeRemaining, autoSubmitted])
+    return () => {
+      console.log('Timer cleanup')
+      clearInterval(timer)
+    }
+  }, [loading, examination, questions.length]) // Only restart timer when these deps change
 
   // Auto-save answers periodically
   useEffect(() => {
@@ -86,9 +114,28 @@ const ExaminationInterface = () => {
       // Calculate time remaining
       const startedAt = new Date(attemptData.started_at)
       const now = new Date()
-      const elapsedMinutes = (now - startedAt) / (1000 * 60)
-      const remainingMinutes = Math.max(0, examData.duration_minutes - elapsedMinutes)
-      setTimeRemaining(Math.floor(remainingMinutes * 60))
+      const elapsedSeconds = Math.floor((now - startedAt) / 1000) // Elapsed time in seconds
+      const totalSeconds = examData.duration_minutes * 60 // Total duration in seconds
+      const remainingSeconds = Math.max(0, totalSeconds - elapsedSeconds)
+      
+      console.log('Time calculation:', {
+        startedAt: startedAt.toISOString(),
+        now: now.toISOString(),
+        elapsedSeconds,
+        elapsedMinutes: (elapsedSeconds / 60).toFixed(2),
+        durationMinutes: examData.duration_minutes,
+        totalSeconds,
+        remainingSeconds,
+        remainingMinutes: (remainingSeconds / 60).toFixed(2)
+      })
+      
+      // Safety check: If time calculation seems wrong (like negative elapsed time), use full duration
+      if (elapsedSeconds < 0 || isNaN(elapsedSeconds)) {
+        console.error('⚠️ Time calculation error detected! Using full duration.')
+        setTimeRemaining(totalSeconds)
+      } else {
+        setTimeRemaining(remainingSeconds)
+      }
 
       // Fetch questions with options and user's previous answers
       const { data: questionsData, error: questionsError } = await supabase

@@ -139,9 +139,9 @@ function App() {
           <Route path="faq" element={<FAQ />} />
           <Route path="examinations" element={<AdminExaminations />} />
           <Route path="examinations/create" element={<CreateExamination />} />
-          <Route path="examinations/:id/edit" element={<CreateExamination />} />
+          <Route path="examinations/edit/:id" element={<CreateExamination />} />
           <Route path="examinations/:id/preview" element={<PreviewQuestions />} />
-          <Route path="examinations/:id/results" element={<AdminExaminationResults />} />
+          <Route path="examinations/results" element={<AdminExaminationResults />} />
           <Route path="settings" element={<WebsiteSettings />} />
         </Route>
 

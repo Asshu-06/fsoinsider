@@ -153,10 +153,11 @@ const CreateExamination = () => {
           throw new Error(`Failed to update: ${error.message} (Code: ${error.code})`)
         }
       } else {
-        // Get current user
+        // Get current user (or use development fallback)
         const { data: { user } } = await supabase.auth.getUser()
         
-        // Prepare data with created_by
+        // In development mode, we may not have a real user
+        // So we'll set created_by to null which should be allowed by the schema
         const examData = {
           ...formData,
           created_by: user?.id || null

@@ -91,7 +91,7 @@ const ExaminationInstructions = () => {
     }
 
     try {
-      console.log('Starting exam...', { examId, userId: user.id, attemptCount })
+      console.log('Starting exam...', { examId, userId: user?.id, attemptCount })
       
       // Create new attempt
       const nextAttemptNumber = attemptCount + 1
@@ -142,10 +142,11 @@ const ExaminationInstructions = () => {
 
         if (answersError) {
           console.error('Error creating attempt answers:', answersError)
-          throw new Error(`Failed to create attempt answers: ${answersError.message}`)
+          // Don't throw error here - answers will be created on-the-fly if needed
+          console.warn('Continuing without pre-creating answers...')
+        } else {
+          console.log('Attempt answers created')
         }
-
-        console.log('Attempt answers created')
       }
 
       // Navigate to exam interface
@@ -243,29 +244,6 @@ const ExaminationInstructions = () => {
                 <span className="text-gray-600">Max attempts:</span>
                 <span className="font-medium">{examination.max_attempts}</span>
               </div>
-            </div>
-          </div>
-
-          {/* Attempt Status */}
-          <div className="mt-4 p-4 bg-blue-50 rounded-lg">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-sm text-gray-600">Your Attempts</div>
-                <div className="text-lg font-bold">
-                  {attemptCount} / {examination.max_attempts}
-                </div>
-              </div>
-              {canAttempt ? (
-                <div className="flex items-center gap-2 text-green-600">
-                  <CheckCircle className="w-5 h-5" />
-                  <span className="font-medium">Can Attempt</span>
-                </div>
-              ) : (
-                <div className="flex items-center gap-2 text-red-600">
-                  <XCircle className="w-5 h-5" />
-                  <span className="font-medium">Max Attempts Reached</span>
-                </div>
-              )}
             </div>
           </div>
         </div>

@@ -342,51 +342,127 @@ const parseMCQText = (text) => {
     questionNumber++;
     const questionBlock = match[2].trim();
     
-    console.log(`\nProcessing question ${questionNumber}:`, questionBlock.substring(0, 200));
+    console.log(`\n========== Processing question ${questionNumber} ==========`);
+    console.log('Block text (first 300 chars):', questionBlock.substring(0, 300));
     
     // Extract question text (everything before first option)
-    const optionAPattern = /\s+A[.)\:\]]\s+/;
-    const optionAIndex = questionBlock.search(optionAPattern);
+    // Try multiple patterns for option A with enhanced patterns
+    const optionAPatterns = [
+      /\s+A[.)\:\]]\s+/,  // Standard: A. or A) or A: or A]
+      /\s+A\s+/,           // Simple: just "A "
+      /\sA[.)\:\]]/,       // No space before A
+      /\n\s*A[.)\:\]]\s+/  // New line before A
+    ];
+    
+    let optionAIndex = -1;
+    for (const pattern of optionAPatterns) {
+      optionAIndex = questionBlock.search(pattern);
+      if (optionAIndex !== -1) {
+        console.log('Found option A with pattern:', pattern);
+        break;
+      }
+    }
     
     if (optionAIndex === -1) {
-      console.log('No option A found, skipping');
+      console.log('❌ No option A found, skipping question', questionNumber);
+      console.log('Question block was:', questionBlock.substring(0, 200));
       continue;
     }
     
     const questionText = questionBlock.substring(0, optionAIndex).trim();
     const optionsText = questionBlock.substring(optionAIndex);
     
-    // Extract all options
+    console.log('Question text:', questionText.substring(0, 150));
+    console.log('Options text (first 300 chars):', optionsText.substring(0, 300));
+    
+    // Extract all options with more flexible patterns
     const options = {};
-    const optionPatterns = [
-      { key: 'A', pattern: /A[.)\:\]]\s+([^]+?)(?=\s+B[.)\:\]]|$)/i },
-      { key: 'B', pattern: /B[.)\:\]]\s+([^]+?)(?=\s+C[.)\:\]]|$)/i },
-      { key: 'C', pattern: /C[.)\:\]]\s+([^]+?)(?=\s+D[.)\:\]]|$)/i },
-      { key: 'D', pattern: /D[.)\:\]]\s+([^]+?)(?=\s+(?:Correct\s+)?Answer|Explanation|$)/i }
+    
+    // Enhanced option extraction with better boundary detection
+    const extractOption = (key, text) => {
+      const patterns = [
+        // Standard patterns with lookahead
+        new RegExp(`${key}[.):\\]]\\s+([^]+?)(?=\\s+[A-D][.):\\]]|Correct\\s+Answer|Answer\\s*:|Explanation|$)`, 'i'),
+        // Simpler pattern without strict lookahead
+        new RegExp(`${key}[.):\\]]\\s+(.+?)(?=\\s+[A-D][.):\\]]|Correct|Answer|Explanation|$)`, 'i'),
+        // Pattern for simple space separator
+        new RegExp(`${key}\\s+(.+?)(?=\\s+[A-D]\\s|Correct|Answer|$)`, 'i'),
+        // Pattern with new line before next option
+        new RegExp(`${key}[.):\\]]\\s+([^]+?)(?=\\n\\s*[A-D][.):\\]]|Correct|Answer|Explanation|$)`, 'i')
+      ];
+      
+      for (const pattern of patterns) {
+        const match = text.match(pattern);
+        if (match && match[1] && match[1].trim().length > 0) {
+          // Clean up the option text - remove extra newlines and spaces
+          return match[1].trim().replace(/\s+/g, ' ');
+        }
+      }
+      return null;
+    };
+    
+    options.A = extractOption('A', optionsText);
+    options.B = extractOption('B', optionsText);
+    options.C = extractOption('C', optionsText);
+    options.D = extractOption('D', optionsText);
+    
+    console.log('Extracted options:');
+    console.log('  A:', options.A ? options.A.substring(0, 60) : 'NOT FOUND');
+    console.log('  B:', options.B ? options.B.substring(0, 60) : 'NOT FOUND');
+    console.log('  C:', options.C ? options.C.substring(0, 60) : 'NOT FOUND');
+    console.log('  D:', options.D ? options.D.substring(0, 60) : 'NOT FOUND');
+    
+    // Extract correct answer - try multiple patterns with enhanced detection
+    const answerPatterns = [
+      /(?:Correct\s+)?Answer[:\s]+([A-D])/i,
+      /Answer[:\s]*([A-D])/i,
+      /Correct[:\s]+([A-D])/i,
+      /\(([A-D])\)\s*(?:is\s+)?correct/i,
+      /Ans[:\s]+([A-D])/i,
+      /Option\s+([A-D])\s+is\s+correct/i
     ];
     
-    for (const { key, pattern } of optionPatterns) {
-      const optMatch = optionsText.match(pattern);
-      if (optMatch) {
-        options[key] = optMatch[1].trim();
-        console.log(`Option ${key}:`, options[key].substring(0, 50));
+    let correctAnswer = null;
+    for (const pattern of answerPatterns) {
+      const answerMatch = optionsText.match(pattern);
+      if (answerMatch) {
+        correctAnswer = answerMatch[1].toUpperCase();
+        console.log('Found correct answer:', correctAnswer, 'with pattern:', pattern);
+        break;
       }
     }
     
-    // Extract correct answer
-    const answerMatch = optionsText.match(/(?:Correct\s+)?Answer[:\s]+([A-D])/i);
-    const correctAnswer = answerMatch ? answerMatch[1].toUpperCase() : null;
+    if (!correctAnswer) {
+      console.log('⚠️  No correct answer found in:', optionsText.substring(0, 200));
+    }
     
-    // Extract explanation
-    const explanationMatch = optionsText.match(/Explanation[:\s]+([^]+?)(?=\s\d+\.|$)/i);
-    const explanation = explanationMatch ? explanationMatch[1].trim() : '';
+    // Extract explanation with enhanced patterns
+    const explanationPatterns = [
+      /Explanation[:\s]+([^]+?)(?=\s\d+\.|$)/i,
+      /Solution[:\s]+([^]+?)(?=\s\d+\.|$)/i,
+      /Explaination[:\s]+([^]+?)(?=\s\d+\.|$)/i  // Common misspelling
+    ];
     
-    console.log('Question text:', questionText.substring(0, 100));
-    console.log('Correct answer:', correctAnswer);
-    console.log('Has all options:', options.A && options.B && options.C && options.D);
+    let explanation = '';
+    for (const pattern of explanationPatterns) {
+      const explanationMatch = optionsText.match(pattern);
+      if (explanationMatch) {
+        explanation = explanationMatch[1].trim();
+        break;
+      }
+    }
+    
+    // Count missing fields
+    const missing = [];
+    if (!questionText || questionText.length < 5) missing.push('question text');
+    if (!options.A) missing.push('option A');
+    if (!options.B) missing.push('option B');
+    if (!options.C) missing.push('option C');
+    if (!options.D) missing.push('option D');
+    if (!correctAnswer) missing.push('correct answer');
     
     // Validate and add question
-    if (questionText && options.A && options.B && options.C && options.D && correctAnswer) {
+    if (missing.length === 0) {
       questions.push({
         questionNumber,
         questionText,
@@ -400,12 +476,15 @@ const parseMCQText = (text) => {
         hasError: false,
         errorMessage: ''
       });
-      console.log(`✓ Added question ${questionNumber}`);
+      console.log(`✅ Successfully added question ${questionNumber}`);
     } else {
-      console.log(`✗ Skipped question ${questionNumber} - missing required fields`);
+      console.log(`❌ Skipped question ${questionNumber} - missing: ${missing.join(', ')}`);
+      console.log('   Full block (first 500 chars):', questionBlock.substring(0, 500));
     }
   }
   
-  console.log('\nTotal questions found:', questions.length);
+  console.log('\n========================================');
+  console.log(`FINAL RESULT: ${questions.length} questions successfully parsed`);
+  console.log('========================================\n');
   return questions;
 };
