@@ -350,14 +350,12 @@ const ExaminationResults = () => {
             >
               Back to Examinations
             </Link>
-            {examination.max_attempts > attempt.attempt_number && (
-              <Link
-                to={`/examinations/${examId}`}
-                className="flex-1 px-6 py-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white font-medium rounded-lg hover:opacity-90 transition text-center"
-              >
-                Attempt Again
-              </Link>
-            )}
+            <Link
+              to={`/examinations/${examId}`}
+              className="flex-1 px-6 py-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white font-medium rounded-lg hover:opacity-90 transition text-center"
+            >
+              Attempt Again
+            </Link>
           </div>
         </div>
       </div>

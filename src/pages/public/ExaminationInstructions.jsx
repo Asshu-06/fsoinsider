@@ -52,7 +52,7 @@ const ExaminationInstructions = () => {
 
       setExamination(examData)
 
-      // Check previous attempts
+      // Check previous attempts (for display only, no longer blocking)
       const { data: attempts, error: attemptsError } = await supabase
         .from('exam_attempts')
         .select('*')
@@ -65,10 +65,8 @@ const ExaminationInstructions = () => {
       const completedAttempts = attempts?.length || 0
       setAttemptCount(completedAttempts)
 
-      // Check if user can attempt
-      if (examData.max_attempts && completedAttempts >= examData.max_attempts) {
-        setCanAttempt(false)
-      }
+      // Always allow attempts - unlimited
+      setCanAttempt(true)
 
     } catch (error) {
       console.error('Error:', error)
@@ -85,10 +83,7 @@ const ExaminationInstructions = () => {
       return
     }
 
-    if (!canAttempt) {
-      alert('You have reached maximum attempts for this examination')
-      return
-    }
+    // Removed attempt limit check - unlimited attempts allowed
 
     try {
       console.log('Starting exam...', { examId, userId: user?.id, attemptCount })
@@ -311,7 +306,7 @@ const ExaminationInstructions = () => {
             </button>
             <button
               onClick={handleStartExam}
-              disabled={!agreedToTerms || !canAttempt}
+              disabled={!agreedToTerms}
               className="flex-1 px-6 py-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white font-medium rounded-lg hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Start Examination
