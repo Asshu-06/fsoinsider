@@ -35,6 +35,7 @@ import AdminExaminations from './pages/admin/Examinations'
 import CreateExamination from './pages/admin/CreateExamination'
 import PreviewQuestions from './pages/admin/PreviewQuestions'
 import AdminExaminationResults from './pages/admin/ExaminationResults'
+import ExamCategories from './pages/admin/ExamCategories'
 
 // Protected Route Component
 const ProtectedRoute = ({ children, requiredRole }) => {
@@ -142,6 +143,7 @@ function App() {
           <Route path="examinations/edit/:id" element={<CreateExamination />} />
           <Route path="examinations/:id/preview" element={<PreviewQuestions />} />
           <Route path="examinations/results" element={<AdminExaminationResults />} />
+          <Route path="exam-categories" element={<ExamCategories />} />
           <Route path="settings" element={<WebsiteSettings />} />
         </Route>
 

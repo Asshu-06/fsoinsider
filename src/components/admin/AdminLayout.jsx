@@ -49,6 +49,7 @@ const AdminLayout = () => {
       subItems: [
         { name: 'All Examinations', path: '/admin/examinations', icon: FileText },
         { name: 'Create Examination', path: '/admin/examinations/create', icon: Plus },
+        { name: 'Categories & Sub-Categories', path: '/admin/exam-categories', icon: FolderOpen },
         { name: 'Examination Results', path: '/admin/examinations/results', icon: BarChart },
       ]
     },
