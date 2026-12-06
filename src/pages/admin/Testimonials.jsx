@@ -11,7 +11,8 @@ const Testimonials = () => {
     name: '',
     role: '',
     content: '',
-    rating: 5
+    rating: 5,
+    published: true
   })
 
   useEffect(() => {
@@ -55,11 +56,11 @@ const Testimonials = () => {
 
       setShowModal(false)
       setEditingTestimonial(null)
-      setFormData({ name: '', role: '', content: '', rating: 5 })
+      setFormData({ name: '', role: '', content: '', rating: 5, published: true })
       fetchTestimonials()
     } catch (error) {
       console.error('Error saving testimonial:', error)
-      alert('Error saving testimonial')
+      alert(`Error saving testimonial: ${error.message}`)
     }
   }
 
@@ -69,7 +70,8 @@ const Testimonials = () => {
       name: testimonial.name,
       role: testimonial.role,
       content: testimonial.content,
-      rating: testimonial.rating
+      rating: testimonial.rating,
+      published: testimonial.published !== undefined ? testimonial.published : true
     })
     setShowModal(true)
   }
@@ -101,7 +103,7 @@ const Testimonials = () => {
         <button
           onClick={() => {
             setEditingTestimonial(null)
-            setFormData({ name: '', role: '', content: '', rating: 5 })
+            setFormData({ name: '', role: '', content: '', rating: 5, published: true })
             setShowModal(true)
           }}
           className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition flex items-center gap-2"
@@ -238,6 +240,18 @@ const Testimonials = () => {
                     <option value={2}>2 Stars</option>
                     <option value={1}>1 Star</option>
                   </select>
+                </div>
+
+                <div>
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={formData.published}
+                      onChange={(e) => setFormData({ ...formData, published: e.target.checked })}
+                      className="w-4 h-4 text-purple-600 rounded focus:ring-2 focus:ring-purple-500"
+                    />
+                    <span className="text-gray-700 font-medium">Publish this testimonial</span>
+                  </label>
                 </div>
               </div>
 

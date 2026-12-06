@@ -253,3 +253,37 @@ Run `fix-settings-storage.sql` in Supabase SQL Editor to create the settings sto
 - Makes bucket public so images are accessible
 - Grants full permissions for development
 - Fixes file path structure for uploads
+
+
+---
+
+## 7. ✅ Fixed Testimonials Save Error
+
+**Issue**: "Error saving testimonial" when trying to add a testimonial in Admin → Testimonials
+
+**Root Cause**: The form was not including the `published` field which has constraints in the database, similar to the YouTube previews issue
+
+**Fix Applied**:
+- Added `published: true` as default value in formData state
+- Added "Publish this testimonial" checkbox in the add/edit modal
+- Updated all form reset calls to include published field
+- Improved error handling to show specific error messages from Supabase
+- Updated `handleEdit()` to properly handle published field
+- Created `fix-testimonials.sql` to ensure table structure and permissions are correct
+
+**Files Created**:
+- `fix-testimonials.sql` - Ensures testimonials table with correct structure
+
+**Files Modified**: 
+- `src/pages/admin/Testimonials.jsx` - Added published field handling and improved error messages
+
+**Setup Required**:
+Run `fix-testimonials.sql` in Supabase SQL Editor to ensure table and permissions are correctly configured.
+
+**What It Does**:
+- Creates testimonials table with all required fields including `published` boolean
+- Grants all permissions for development mode
+- Disables RLS for development
+- Creates updated_at trigger
+- Adds performance indexes
+- Allows admins to control whether testimonials are published or drafts
