@@ -62,19 +62,27 @@ const Checkout = () => {
 
       const totalAmount = getCartTotal()
       
-      // Check for existing purchases first
+      // Check for ALL existing purchases (any status) to avoid duplicates
       const { data: existingPurchases, error: checkError } = await supabase
         .from('purchases')
-        .select('ebook_id')
+        .select('ebook_id, payment_status, id')
         .eq('user_id', user.id)
-        .eq('payment_status', 'completed')
         .in('ebook_id', cart.map(item => item.id))
 
       if (checkError) throw checkError
 
-      // Filter out already purchased items
-      const alreadyPurchasedIds = existingPurchases?.map(p => p.ebook_id) || []
-      const itemsToPurchase = cart.filter(item => !alreadyPurchasedIds.includes(item.id))
+      console.log('Existing purchases:', existingPurchases)
+
+      // Separate completed vs pending/failed purchases
+      const completedIds = existingPurchases
+        ?.filter(p => p.payment_status === 'completed')
+        .map(p => p.ebook_id) || []
+
+      const pendingOrFailedRecords = existingPurchases
+        ?.filter(p => p.payment_status !== 'completed') || []
+
+      // Filter out already completed purchases
+      const itemsToPurchase = cart.filter(item => !completedIds.includes(item.id))
 
       if (itemsToPurchase.length === 0) {
         setError('You have already purchased all items in your cart')
@@ -82,43 +90,43 @@ const Checkout = () => {
         return
       }
 
-      if (alreadyPurchasedIds.length > 0) {
+      if (completedIds.length > 0) {
         const alreadyPurchasedTitles = cart
-          .filter(item => alreadyPurchasedIds.includes(item.id))
+          .filter(item => completedIds.includes(item.id))
           .map(item => item.title)
           .join(', ')
         
-        const confirmProceed = confirm(
+        alert(
           `You have already purchased: ${alreadyPurchasedTitles}\n\n` +
-          `These items will be removed from your cart. Continue with remaining items?`
+          `These items will be removed from your cart.`
         )
-
-        if (!confirmProceed) {
-          setLoading(false)
-          return
-        }
       }
       
-      // Create purchase records for items not yet purchased
+      // For items to purchase, reuse pending/failed records or create new ones
       const purchasePromises = itemsToPurchase.map(async (item) => {
-        // Check if there's a pending purchase record
-        const { data: pendingPurchase, error: pendingError } = await supabase
-          .from('purchases')
-          .select('id')
-          .eq('user_id', user.id)
-          .eq('ebook_id', item.id)
-          .eq('payment_status', 'pending')
-          .maybeSingle()
+        // Check if there's already a pending/failed record for this item
+        const existingRecord = pendingOrFailedRecords.find(p => p.ebook_id === item.id)
 
-        if (pendingError && pendingError.code !== 'PGRST116') {
-          throw pendingError
+        if (existingRecord) {
+          console.log(`Reusing existing purchase record ${existingRecord.id} for ebook ${item.id}`)
+          
+          // Update the existing record to pending status
+          const { data: updated, error: updateError } = await supabase
+            .from('purchases')
+            .update({
+              payment_status: 'pending',
+              amount: item.sale_price || item.price || 0
+            })
+            .eq('id', existingRecord.id)
+            .select()
+            .single()
+
+          if (updateError) throw updateError
+          return updated
         }
 
-        // If pending purchase exists, return it; otherwise create new
-        if (pendingPurchase) {
-          return pendingPurchase
-        }
-
+        // No existing record, create new one
+        console.log(`Creating new purchase record for ebook ${item.id}`)
         const { data, error } = await supabase
           .from('purchases')
           .insert({
@@ -132,23 +140,44 @@ const Checkout = () => {
           .single()
 
         if (error) {
-          // If duplicate key error, try to fetch the existing record
+          // If duplicate key error, fetch the existing record and return it
           if (error.code === '23505') {
-            const { data: existing } = await supabase
+            console.log(`Duplicate detected for ebook ${item.id}, fetching existing record...`)
+            const { data: existing, error: fetchError } = await supabase
               .from('purchases')
-              .select('id')
+              .select('*')
               .eq('user_id', user.id)
               .eq('ebook_id', item.id)
               .single()
+
+            if (fetchError) {
+              console.error('Error fetching existing purchase:', fetchError)
+              throw fetchError
+            }
             
-            if (existing) return existing
+            // Update the existing record to pending
+            const { data: updated, error: updateError } = await supabase
+              .from('purchases')
+              .update({
+                payment_status: 'pending',
+                amount: item.sale_price || item.price || 0
+              })
+              .eq('id', existing.id)
+              .select()
+              .single()
+
+            if (updateError) throw updateError
+            return updated
           }
+          
+          console.error('Error creating purchase:', error)
           throw error
         }
         return data
       })
 
       const purchases = await Promise.all(purchasePromises)
+      console.log('Purchase records ready:', purchases)
 
       // Configure Razorpay options
       const finalAmount = itemsToPurchase.reduce((sum, item) => 
@@ -226,7 +255,17 @@ const Checkout = () => {
       razorpay.open()
     } catch (error) {
       console.error('Payment error:', error)
-      setError(error.message || 'Failed to initiate payment. Please try again.')
+      
+      let errorMessage = 'Failed to initiate payment. Please try again.'
+      
+      // Handle specific error cases
+      if (error.message && error.message.includes('duplicate key')) {
+        errorMessage = 'Some items in your cart have already been purchased. Please refresh the page and try again.'
+      } else if (error.message) {
+        errorMessage = error.message
+      }
+      
+      setError(errorMessage)
       setLoading(false)
     }
   }
