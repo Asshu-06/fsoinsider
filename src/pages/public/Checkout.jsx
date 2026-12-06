@@ -62,8 +62,63 @@ const Checkout = () => {
 
       const totalAmount = getCartTotal()
       
-      // Create purchase records for each item
-      const purchasePromises = cart.map(async (item) => {
+      // Check for existing purchases first
+      const { data: existingPurchases, error: checkError } = await supabase
+        .from('purchases')
+        .select('ebook_id')
+        .eq('user_id', user.id)
+        .eq('payment_status', 'completed')
+        .in('ebook_id', cart.map(item => item.id))
+
+      if (checkError) throw checkError
+
+      // Filter out already purchased items
+      const alreadyPurchasedIds = existingPurchases?.map(p => p.ebook_id) || []
+      const itemsToPurchase = cart.filter(item => !alreadyPurchasedIds.includes(item.id))
+
+      if (itemsToPurchase.length === 0) {
+        setError('You have already purchased all items in your cart')
+        setLoading(false)
+        return
+      }
+
+      if (alreadyPurchasedIds.length > 0) {
+        const alreadyPurchasedTitles = cart
+          .filter(item => alreadyPurchasedIds.includes(item.id))
+          .map(item => item.title)
+          .join(', ')
+        
+        const confirmProceed = confirm(
+          `You have already purchased: ${alreadyPurchasedTitles}\n\n` +
+          `These items will be removed from your cart. Continue with remaining items?`
+        )
+
+        if (!confirmProceed) {
+          setLoading(false)
+          return
+        }
+      }
+      
+      // Create purchase records for items not yet purchased
+      const purchasePromises = itemsToPurchase.map(async (item) => {
+        // Check if there's a pending purchase record
+        const { data: pendingPurchase, error: pendingError } = await supabase
+          .from('purchases')
+          .select('id')
+          .eq('user_id', user.id)
+          .eq('ebook_id', item.id)
+          .eq('payment_status', 'pending')
+          .maybeSingle()
+
+        if (pendingError && pendingError.code !== 'PGRST116') {
+          throw pendingError
+        }
+
+        // If pending purchase exists, return it; otherwise create new
+        if (pendingPurchase) {
+          return pendingPurchase
+        }
+
         const { data, error } = await supabase
           .from('purchases')
           .insert({
@@ -76,19 +131,36 @@ const Checkout = () => {
           .select()
           .single()
 
-        if (error) throw error
+        if (error) {
+          // If duplicate key error, try to fetch the existing record
+          if (error.code === '23505') {
+            const { data: existing } = await supabase
+              .from('purchases')
+              .select('id')
+              .eq('user_id', user.id)
+              .eq('ebook_id', item.id)
+              .single()
+            
+            if (existing) return existing
+          }
+          throw error
+        }
         return data
       })
 
       const purchases = await Promise.all(purchasePromises)
 
       // Configure Razorpay options
+      const finalAmount = itemsToPurchase.reduce((sum, item) => 
+        sum + (item.sale_price || item.price || 0), 0
+      )
+
       const options = {
         key: import.meta.env.VITE_RAZORPAY_KEY_ID,
-        amount: totalAmount * 100, // Amount in paise
+        amount: finalAmount * 100, // Amount in paise
         currency: 'INR',
         name: 'FSO Insider',
-        description: `Purchase of ${cart.length} ebook(s)`,
+        description: `Purchase of ${itemsToPurchase.length} ebook(s)`,
         image: '/logo.png', // Add your logo here
         handler: async function (response) {
           try {
