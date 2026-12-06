@@ -69,22 +69,22 @@ const VacancyAlertsManagement = () => {
     try {
       const fileExt = file.name.split('.').pop()
       const fileName = `${Math.random()}.${fileExt}`
-      const filePath = `vacancies/${fileName}`
+      const filePath = `${fileName}`
 
       const { error: uploadError } = await supabase.storage
-        .from('vacancies')
+        .from('vacancy_alerts')
         .upload(filePath, file)
 
       if (uploadError) throw uploadError
 
       const { data: { publicUrl } } = supabase.storage
-        .from('vacancies')
+        .from('vacancy_alerts')
         .getPublicUrl(filePath)
 
       setFormData({ ...formData, notification_pdf_url: publicUrl })
     } catch (error) {
       console.error('Error uploading PDF:', error)
-      alert('Error uploading PDF')
+      alert(`Error uploading PDF: ${error.message}`)
     } finally {
       setUploadingPdf(false)
     }

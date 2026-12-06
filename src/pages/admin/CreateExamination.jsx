@@ -11,9 +11,11 @@ const CreateExamination = () => {
 
   const [loading, setLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [publishing, setPublishing] = useState(false)
   const [categories, setCategories] = useState([])
   const [subCategories, setSubCategories] = useState([])
   const [filteredSubCategories, setFilteredSubCategories] = useState([])
+  const [importedFiles, setImportedFiles] = useState([])
   const [formData, setFormData] = useState({
     category_id: '',
     subcategory_id: '',
@@ -92,6 +94,17 @@ const CreateExamination = () => {
 
       if (error) throw error
       setFormData(data)
+
+      // Fetch imported files for this examination
+      const { data: filesData, error: filesError } = await supabase
+        .from('exam_import_files')
+        .select('*')
+        .eq('examination_id', id)
+        .order('created_at', { ascending: false })
+
+      if (!filesError && filesData) {
+        setImportedFiles(filesData)
+      }
     } catch (error) {
       console.error('Error fetching examination:', error)
     } finally {
@@ -146,6 +159,30 @@ const CreateExamination = () => {
       alert(error.message || 'Failed to parse file')
     } finally {
       setUploading(false)
+    }
+  }
+
+  const togglePublish = async () => {
+    if (!id) return
+
+    try {
+      setPublishing(true)
+      const newPublishedState = !formData.published
+
+      const { error } = await supabase
+        .from('examinations')
+        .update({ published: newPublishedState })
+        .eq('id', id)
+
+      if (error) throw error
+
+      setFormData({ ...formData, published: newPublishedState })
+      alert(`Examination ${newPublishedState ? 'published' : 'unpublished'} successfully!`)
+    } catch (error) {
+      console.error('Error updating publish status:', error)
+      alert('Error updating publish status')
+    } finally {
+      setPublishing(false)
     }
   }
 
@@ -527,6 +564,57 @@ const CreateExamination = () => {
           </div>
         )}
 
+        {/* Previously Imported Files (Edit Mode Only) */}
+        {isEditing && importedFiles.length > 0 && (
+          <div className="bg-white rounded-lg shadow p-6">
+            <h2 className="text-xl font-bold text-gray-900 mb-4">Previously Imported Files</h2>
+            
+            <div className="space-y-3">
+              {importedFiles.map((file) => (
+                <div key={file.id} className="p-4 border border-gray-200 rounded-lg">
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-medium text-gray-900">{file.file_name}</h3>
+                        <span className={`px-2 py-1 rounded text-xs font-medium ${
+                          file.import_status === 'completed' 
+                            ? 'bg-green-100 text-green-800'
+                            : file.import_status === 'pending'
+                            ? 'bg-yellow-100 text-yellow-800'
+                            : 'bg-red-100 text-red-800'
+                        }`}>
+                          {file.import_status}
+                        </span>
+                      </div>
+                      
+                      <div className="mt-2 text-sm text-gray-600 space-y-1">
+                        <p>Type: {file.file_type}</p>
+                        <p>Questions Extracted: {file.questions_extracted}</p>
+                        <p>Uploaded: {new Date(file.created_at).toLocaleString('en-IN')}</p>
+                        {file.error_message && (
+                          <p className="text-red-600">Error: {file.error_message}</p>
+                        )}
+                      </div>
+                    </div>
+                    
+                    {file.file_url && (
+                      <a
+                        href={file.file_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="ml-4 flex items-center gap-1 px-3 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition text-sm"
+                      >
+                        <Upload className="w-4 h-4" />
+                        View File
+                      </a>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Submit Buttons */}
         <div className="flex items-center gap-4">
           <button
@@ -537,6 +625,31 @@ const CreateExamination = () => {
             <Save className="w-5 h-5" />
             {loading ? 'Saving...' : extractedQuestions.length > 0 ? 'Save & Preview Questions' : 'Save Examination'}
           </button>
+          
+          {isEditing && (
+            <button
+              type="button"
+              onClick={togglePublish}
+              disabled={publishing}
+              className={`flex items-center gap-2 px-6 py-3 rounded-lg transition disabled:opacity-50 ${
+                formData.published
+                  ? 'bg-yellow-600 text-white hover:bg-yellow-700'
+                  : 'bg-green-600 text-white hover:bg-green-700'
+              }`}
+            >
+              {publishing ? (
+                <>
+                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  {formData.published ? 'Unpublishing...' : 'Publishing...'}
+                </>
+              ) : (
+                <>
+                  {formData.published ? 'Unpublish' : 'Publish'}
+                </>
+              )}
+            </button>
+          )}
+          
           <button
             type="button"
             onClick={() => navigate('/admin/examinations')}

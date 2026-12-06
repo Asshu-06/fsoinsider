@@ -80,7 +80,7 @@ const WebsiteSettings = () => {
     try {
       const fileExt = file.name.split('.').pop()
       const fileName = `logo-${Math.random()}.${fileExt}`
-      const filePath = `settings/${fileName}`
+      const filePath = `${fileName}`
 
       const { error: uploadError } = await supabase.storage
         .from('settings')
@@ -93,9 +93,10 @@ const WebsiteSettings = () => {
         .getPublicUrl(filePath)
 
       setFormData({ ...formData, logo_url: publicUrl })
+      alert('Logo uploaded successfully!')
     } catch (error) {
       console.error('Error uploading logo:', error)
-      alert('Error uploading logo')
+      alert(`Error uploading logo: ${error.message}`)
     } finally {
       setUploadingLogo(false)
     }
@@ -109,7 +110,7 @@ const WebsiteSettings = () => {
     try {
       const fileExt = file.name.split('.').pop()
       const fileName = `founder-${Math.random()}.${fileExt}`
-      const filePath = `settings/${fileName}`
+      const filePath = `${fileName}`
 
       const { error: uploadError } = await supabase.storage
         .from('settings')
@@ -122,9 +123,10 @@ const WebsiteSettings = () => {
         .getPublicUrl(filePath)
 
       setFormData({ ...formData, founder_image_url: publicUrl })
+      alert('Founder image uploaded successfully!')
     } catch (error) {
       console.error('Error uploading founder image:', error)
-      alert('Error uploading founder image')
+      alert(`Error uploading founder image: ${error.message}`)
     } finally {
       setUploadingFounderImage(false)
     }

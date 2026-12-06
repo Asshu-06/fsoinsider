@@ -10,7 +10,8 @@ const YouTubePreviews = () => {
   const [formData, setFormData] = useState({
     title: '',
     video_url: '',
-    description: ''
+    description: '',
+    published: true
   })
 
   useEffect(() => {
@@ -54,11 +55,11 @@ const YouTubePreviews = () => {
 
       setShowModal(false)
       setEditingVideo(null)
-      setFormData({ title: '', video_url: '', description: '' })
+      setFormData({ title: '', video_url: '', description: '', published: true })
       fetchVideos()
     } catch (error) {
       console.error('Error saving video:', error)
-      alert('Error saving video')
+      alert(`Error saving video: ${error.message}`)
     }
   }
 
@@ -67,7 +68,8 @@ const YouTubePreviews = () => {
     setFormData({
       title: video.title,
       video_url: video.video_url,
-      description: video.description || ''
+      description: video.description || '',
+      published: video.published !== undefined ? video.published : true
     })
     setShowModal(true)
   }
@@ -99,7 +101,7 @@ const YouTubePreviews = () => {
         <button
           onClick={() => {
             setEditingVideo(null)
-            setFormData({ title: '', video_url: '', description: '' })
+            setFormData({ title: '', video_url: '', description: '', published: true })
             setShowModal(true)
           }}
           className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition flex items-center gap-2"
@@ -216,6 +218,18 @@ const YouTubePreviews = () => {
                     className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
                     placeholder="Enter description"
                   />
+                </div>
+
+                <div>
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={formData.published}
+                      onChange={(e) => setFormData({ ...formData, published: e.target.checked })}
+                      className="w-4 h-4 text-purple-600 rounded focus:ring-2 focus:ring-purple-500"
+                    />
+                    <span className="text-gray-700 font-medium">Publish this video</span>
+                  </label>
                 </div>
               </div>
 

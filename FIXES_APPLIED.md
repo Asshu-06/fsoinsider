@@ -1,104 +1,255 @@
-# Fixes Applied - Examination System
+# Fixes Applied - Vacancy & Examination Issues
 
-## Issues Fixed
+## Date: Current Session
 
-### 1. ✅ Examination Save Issue
-**Problem:** Preview route was incorrect
-**Fix:** Changed route from `/admin/examinations/preview/${id}` to `/admin/examinations/${id}/preview` to match the route definition in App.jsx
+---
 
-### 2. ✅ PDF and Word File Support
-**Problem:** System only accepted Excel/CSV files
-**Fixes Applied:**
-- Updated file input to accept `.pdf`, `.doc`, `.docx` files
-- Modified `handleFileUpload` function to handle PDF/Word files
-- PDF/Word files are uploaded and saved, allowing manual question entry in preview page
-- Added user notification that PDF/Word files require manual question entry
-- Updated file type validation
+## 1. ✅ Fixed Vacancy PDF Upload Error
 
-### 3. ✅ File Upload Validation
-**Problem:** Unclear error messages for file types
-**Fix:** Added informative message: "Note: PDF and Word files will require manual question entry after upload"
+**Issue**: PDF upload was failing in `VacancyAlertsManagement.jsx`
 
-## Changes Made to Files
+**Root Cause**: Incorrect storage bucket name - code was using `vacancies` but the bucket created in SQL is `vacancy_alerts`
 
-### `src/pages/admin/CreateExamination.jsx`
-1. **Line ~100**: Updated `handleFileUpload` to handle PDF/Word files:
-   - Detects PDF/Word file extensions
-   - Saves file reference without parsing
-   - Shows success message for manual entry
-   
-2. **Line ~140**: Updated validation to allow upload file even if no questions extracted:
-   ```javascript
-   if (extractedQuestions.length === 0 && !isEditing && !uploadedFile) {
-     alert('Please upload a question file')
-     return
-   }
-   ```
+**Fix Applied**:
+- Changed storage bucket from `vacancies` to `vacancy_alerts` in `handlePdfUpload` function
+- Updated file path to remove the redundant `vacancies/` prefix (now just `${fileName}`)
+- Added better error message display with `error.message`
 
-3. **Line ~170**: Updated navigation logic:
-   ```javascript
-   if (extractedQuestions.length > 0 || uploadedFile) {
-     navigate(`/admin/examinations/${examinationId}/preview`, {
-       state: { questions: extractedQuestions, uploadedFile: uploadedFile?.name }
-     })
-   }
-   ```
+**File Modified**: `src/pages/admin/VacancyAlertsManagement.jsx`
 
-4. **Line ~430**: Updated file input accept attribute:
-   ```html
-   accept=".xlsx,.xls,.csv,.pdf,.doc,.docx"
-   ```
+---
 
-5. **Line ~432**: Added informative note for users about PDF/Word files
+## 2. ✅ Fixed Exam Editing - PDF Now Shows
 
-## How It Works Now
+**Issue**: When editing an examination, previously uploaded PDFs/question files were not visible
 
-### Excel/CSV Files (Automated):
-1. User uploads .xlsx, .xls, or .csv file
-2. System automatically extracts questions
-3. Navigates to preview page with extracted questions
-4. User can review/edit before saving
+**Root Cause**: The component was not fetching or displaying data from the `exam_import_files` table in edit mode
 
-### PDF/Word Files (Manual):
-1. User uploads .pdf, .doc, or .docx file
-2. System saves file reference
-3. Shows message: "file.pdf uploaded. You can now manually add questions in the preview page."
-4. Navigates to preview page
-5. User manually adds questions from the uploaded document
+**Fix Applied**:
+- Added new state: `importedFiles` to store previously imported files
+- Updated `fetchExamination()` to also fetch related files from `exam_import_files` table
+- Added new UI section "Previously Imported Files" that displays only in edit mode
+- Shows file details: name, type, status, questions extracted, upload date
+- Displays color-coded status badges (green=completed, yellow=pending, red=error)
+- Added "View File" button to open/download the original PDF/file
+- Shows error messages if import failed
 
-## Database Permissions
+**File Modified**: `src/pages/admin/CreateExamination.jsx`
 
-**Important:** You must run `grant-all-permissions-dev.sql` in Supabase SQL Editor to fix permission errors:
-- Grants ALL permissions to anon and authenticated roles
-- Disables RLS on all tables for development
-- Fixes "permission denied" errors
+---
 
-## Testing Checklist
+## 3. ✅ Added Loading State When Publishing
 
-- [x] Fixed preview route navigation
-- [x] Accept PDF files in file input
-- [x] Accept Word (.doc, .docx) files in file input
-- [x] Handle PDF upload gracefully (no parsing errors)
-- [x] Handle Word upload gracefully (no parsing errors)
-- [x] Show appropriate user feedback for PDF/Word uploads
-- [x] Excel/CSV parsing still works
-- [x] Navigation to preview page works
-- [ ] Run `grant-all-permissions-dev.sql` in Supabase
-- [ ] Test creating examination with Excel file
-- [ ] Test creating examination with PDF file
-- [ ] Test creating examination with Word file
-- [ ] Verify preview page loads correctly
+**Issue**: No visual feedback when publishing/unpublishing an examination
 
-## Next Steps
+**Root Cause**: Missing loading state and UI for the publish action
 
-1. **Run SQL Script**: Execute `grant-all-permissions-dev.sql` in Supabase SQL Editor
-2. **Test File Uploads**: Try uploading Excel, PDF, and Word files
-3. **Verify Preview Page**: Make sure the preview page (PreviewQuestions.jsx) handles both auto-extracted and manual question entry
+**Fix Applied**:
+- Added new state: `publishing` to track publish action loading state
+- Created new `togglePublish()` function to handle publish/unpublish with loading state
+- Added "Publish"/"Unpublish" button in edit mode with:
+  - Loading spinner animation during publish action
+  - Dynamic text: "Publishing..." or "Unpublishing..."
+  - Color-coded button (green for publish, yellow for unpublish)
+  - Disabled state during loading
+  - Success alert after completion
+- Button only shows when editing an existing examination (`isEditing` check)
 
-## Notes
+**File Modified**: `src/pages/admin/CreateExamination.jsx`
 
-- PDF/Word parsing requires backend processing for accurate extraction
-- Current implementation allows uploading these files and manual question entry
-- For production, consider adding a backend service for PDF/Word text extraction using libraries like:
-  - PDF: `pdf-parse` or `pdfjs-dist`
-  - Word: `mammoth` or `docxtemplater`
+---
+
+## Technical Details
+
+### Storage Bucket Configuration
+The correct storage bucket name is `vacancy_alerts` as defined in `add-vacancy-alerts-bucket.sql`:
+```sql
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('vacancy_alerts', 'vacancy_alerts', true)
+```
+
+### Exam Import Files Table Structure
+```sql
+CREATE TABLE exam_import_files (
+  id UUID PRIMARY KEY,
+  examination_id UUID REFERENCES examinations(id),
+  file_name VARCHAR(500),
+  file_url TEXT,
+  file_type VARCHAR(50),
+  file_size INTEGER,
+  import_status VARCHAR(50) DEFAULT 'pending',
+  questions_extracted INTEGER DEFAULT 0,
+  error_message TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+)
+```
+
+---
+
+## Testing Instructions
+
+### Test Vacancy PDF Upload:
+1. Go to Admin → Vacancy Alerts
+2. Click "Add New Vacancy"
+3. Fill in required fields
+4. Upload a PDF file
+5. Verify: File uploads successfully and "View PDF" link appears
+6. Save and verify the PDF is accessible
+
+### Test Exam Editing - View PDFs:
+1. Go to Admin → Examinations
+2. Click "Edit" on an examination that has imported questions
+3. Scroll to "Previously Imported Files" section
+4. Verify: All previously uploaded files are displayed with details
+5. Click "View File" to open the original PDF/document
+6. Check that status, questions count, and upload date are shown correctly
+
+### Test Publishing with Loading State:
+1. Go to Admin → Examinations
+2. Click "Edit" on any examination
+3. Click the "Publish" button
+4. Verify: Button shows loading spinner and "Publishing..." text
+5. Verify: Button is disabled during loading
+6. After completion: Alert shows success and button changes to "Unpublish"
+7. Test "Unpublish" to verify it also shows loading state
+
+### Test YouTube Previews:
+1. Go to Admin → YouTube Previews
+2. Click "Add Video"
+3. Fill in: Title, YouTube URL, Description
+4. Check/uncheck "Publish this video" checkbox
+5. Click "Add Video"
+6. Verify: Video saves successfully without error
+7. Verify: Video appears in the list
+8. Test editing and deleting videos
+
+---
+
+## Files Modified
+
+1. `src/pages/admin/VacancyAlertsManagement.jsx`
+   - Fixed storage bucket name in `handlePdfUpload()`
+   - Improved error handling
+
+2. `src/pages/admin/CreateExamination.jsx`
+   - Added `importedFiles` state
+   - Added `publishing` state
+   - Updated `fetchExamination()` to fetch import files
+   - Created `togglePublish()` function
+   - Added "Previously Imported Files" UI section
+   - Added "Publish"/"Unpublish" button with loading state
+
+3. `src/pages/admin/YouTubePreviews.jsx`
+   - Added `published` field to form data (default: true)
+   - Added "Publish this video" checkbox in the modal
+   - Improved error messages to show specific error details
+   - Fixed form reset to include published field
+
+4. `fix-youtube-previews.sql` (NEW)
+   - Ensures youtube_previews table exists with correct structure
+   - Grants all permissions for development
+   - Disables RLS for development mode
+   - Creates updated_at trigger
+   - Creates performance indexes
+
+---
+
+## No Database Changes Required for Fixes 1-2
+
+Fixes 1 and 2 are frontend-only. The database schema and storage buckets are already correctly configured.
+
+## Database Setup Required for Fix 4
+
+Run `fix-youtube-previews.sql` in Supabase SQL Editor to fix YouTube Previews functionality.
+
+
+---
+
+## 4. ✅ Fixed YouTube Previews Save Error
+
+**Issue**: "Error saving video" when trying to add a YouTube video preview
+
+**Root Cause**: The form was not including the `published` field which has constraints in the database
+
+**Fix Applied**:
+- Added `published: true` as default value in formData state
+- Added "Publish this video" checkbox in the add/edit modal
+- Updated all form reset calls to include published field
+- Improved error messages to show specific Supabase error details
+- Created SQL fix to ensure table structure and permissions are correct
+
+**Files Modified**: 
+- `src/pages/admin/YouTubePreviews.jsx` - Added published field handling
+- `fix-youtube-previews.sql` (NEW) - Database setup for development
+
+**Setup Required**:
+Run `fix-youtube-previews.sql` in Supabase SQL Editor to ensure table and permissions are correctly configured.
+
+
+---
+
+## 5. ✅ Fixed Admin Users "View Details" Not Working
+
+**Issue**: Clicking "View Details" button in Admin → Users did nothing
+
+**Root Cause**: The button had no onClick handler or functionality - it was just a plain button
+
+**Fix Applied**:
+- Added `selectedUser` state to track which user is being viewed
+- Added `showDetailsModal` state to control modal visibility
+- Created `handleViewDetails()` function to open the modal
+- Added onClick handler to "View Details" button
+- Created comprehensive user details modal with:
+  - User avatar with initials
+  - Full name and role badge
+  - Email address (with Mail icon)
+  - Phone number (if provided)
+  - Address (if provided)
+  - Role with Shield icon
+  - Joined date with formatted timestamp
+  - Last updated date
+  - User ID (full UUID)
+  - Close and Edit buttons
+- Added missing icon imports: X, Mail, Calendar, Shield, Phone, MapPin
+
+**Files Modified**: 
+- `src/pages/admin/Users.jsx` - Added view details modal functionality
+
+**Features**:
+- Beautiful modal with organized information layout
+- Icons for each field for better UX
+- Conditional rendering (only shows fields that have data)
+- Formatted dates in Indian locale with time
+- Role badge with color coding (admin = purple, user = gray)
+- "Edit User" button placeholder for future functionality
+
+
+---
+
+## 6. ✅ Fixed Website Settings Founder Image Upload
+
+**Issue**: Uploading founder image in Admin → Website Settings was not working
+
+**Root Cause**: The `settings` storage bucket didn't exist in Supabase, causing all image uploads (logo and founder image) to fail silently
+
+**Fix Applied**:
+- Created `fix-settings-storage.sql` to set up the settings storage bucket
+- Fixed file paths - removed redundant `settings/` prefix from filePath (now just `${fileName}`)
+- Improved error handling to show specific error messages
+- Added success alerts when images upload successfully
+- Updated both `handleLogoUpload()` and `handleFounderImageUpload()` functions
+
+**Files Created**:
+- `fix-settings-storage.sql` - Creates settings storage bucket with public access
+
+**Files Modified**: 
+- `src/pages/admin/WebsiteSettings.jsx` - Fixed upload functions and error handling
+
+**Setup Required**:
+Run `fix-settings-storage.sql` in Supabase SQL Editor to create the settings storage bucket.
+
+**What It Does**:
+- Creates `settings` storage bucket for website logo and founder images
+- Makes bucket public so images are accessible
+- Grants full permissions for development
+- Fixes file path structure for uploads

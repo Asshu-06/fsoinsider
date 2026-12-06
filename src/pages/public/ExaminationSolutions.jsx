@@ -496,8 +496,46 @@ const ExaminationSolutions = () => {
                 Previous
               </button>
               
-              <div className="text-sm text-gray-600">
-                Question {currentQuestionIndex + 1} of {filteredQuestions.length}
+              <div className="flex items-center gap-4">
+                <div className="text-sm text-gray-600">
+                  Question {currentQuestionIndex + 1} of {filteredQuestions.length}
+                </div>
+                
+                {/* Filter Buttons - Inline */}
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => { setFilter('all'); setCurrentQuestionIndex(0); }}
+                    className={`px-3 py-1 text-xs font-medium rounded-lg transition ${
+                      filter === 'all' ? 'bg-purple-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    }`}
+                  >
+                    All
+                  </button>
+                  <button
+                    onClick={() => { setFilter('correct'); setCurrentQuestionIndex(0); }}
+                    className={`px-3 py-1 text-xs font-medium rounded-lg transition ${
+                      filter === 'correct' ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    }`}
+                  >
+                    Correct
+                  </button>
+                  <button
+                    onClick={() => { setFilter('incorrect'); setCurrentQuestionIndex(0); }}
+                    className={`px-3 py-1 text-xs font-medium rounded-lg transition ${
+                      filter === 'incorrect' ? 'bg-red-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    }`}
+                  >
+                    Incorrect
+                  </button>
+                  <button
+                    onClick={() => { setFilter('unanswered'); setCurrentQuestionIndex(0); }}
+                    className={`px-3 py-1 text-xs font-medium rounded-lg transition ${
+                      filter === 'unanswered' ? 'bg-gray-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    }`}
+                  >
+                    Unanswered
+                  </button>
+                </div>
               </div>
               
               <button
@@ -508,101 +546,6 @@ const ExaminationSolutions = () => {
                 Next
                 <ChevronRight className="w-5 h-5" />
               </button>
-            </div>
-          </div>
-
-          {/* Right Sidebar - Question Navigator */}
-          <div className="lg:col-span-1">
-            <div className="bg-white rounded-2xl shadow-lg p-6 sticky top-24">
-              <h3 className="font-bold text-gray-900 mb-4">Question Navigator</h3>
-              
-              {/* Filter Buttons */}
-              <div className="space-y-2 mb-4">
-                <button
-                  onClick={() => { setFilter('all'); setCurrentQuestionIndex(0); }}
-                  className={`w-full px-3 py-2 text-sm font-medium rounded-lg transition ${
-                    filter === 'all' ? 'bg-purple-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                  }`}
-                >
-                  All Questions ({questions.length})
-                </button>
-                <button
-                  onClick={() => { setFilter('correct'); setCurrentQuestionIndex(0); }}
-                  className={`w-full px-3 py-2 text-sm font-medium rounded-lg transition ${
-                    filter === 'correct' ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                  }`}
-                >
-                  Correct ({result.correct_answers})
-                </button>
-                <button
-                  onClick={() => { setFilter('incorrect'); setCurrentQuestionIndex(0); }}
-                  className={`w-full px-3 py-2 text-sm font-medium rounded-lg transition ${
-                    filter === 'incorrect' ? 'bg-red-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                  }`}
-                >
-                  Incorrect ({result.incorrect_answers})
-                </button>
-                <button
-                  onClick={() => { setFilter('unanswered'); setCurrentQuestionIndex(0); }}
-                  className={`w-full px-3 py-2 text-sm font-medium rounded-lg transition ${
-                    filter === 'unanswered' ? 'bg-gray-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                  }`}
-                >
-                  Unanswered ({result.unanswered_questions})
-                </button>
-              </div>
-
-              {/* Legend */}
-              <div className="border-t border-gray-200 pt-4 mb-4">
-                <div className="text-xs font-semibold text-gray-600 mb-2">LEGEND</div>
-                <div className="space-y-2 text-xs">
-                  <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 rounded bg-green-500"></div>
-                    <span>Correct</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 rounded bg-red-500"></div>
-                    <span>Incorrect</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 rounded bg-gray-300"></div>
-                    <span>Unanswered</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 rounded ring-2 ring-purple-600 ring-offset-2 bg-green-500"></div>
-                    <span>Current</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Question Grid */}
-              <div className="border-t border-gray-200 pt-4">
-                <div className="grid grid-cols-5 gap-2">
-                  {filteredQuestions.map((question, index) => {
-                    const status = getQuestionStatus(question)
-                    const isCurrent = index === currentQuestionIndex
-                    
-                    return (
-                      <button
-                        key={question.id}
-                        onClick={() => handleQuestionClick(index)}
-                        className={`w-10 h-10 rounded font-medium text-sm transition ${
-                          isCurrent
-                            ? 'ring-2 ring-purple-600 ring-offset-2'
-                            : ''
-                        } ${
-                          status === 'correct' ? 'bg-green-500 text-white hover:bg-green-600' :
-                          status === 'incorrect' ? 'bg-red-500 text-white hover:bg-red-600' :
-                          'bg-gray-300 text-gray-700 hover:bg-gray-400'
-                        }`}
-                        title={`Question ${question.question_number}`}
-                      >
-                        {question.question_number}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
             </div>
           </div>
         </div>
