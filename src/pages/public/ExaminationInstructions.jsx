@@ -83,32 +83,114 @@ const ExaminationInstructions = () => {
       return
     }
 
-    // Removed attempt limit check - unlimited attempts allowed
-
     try {
-      console.log('Starting exam...', { examId, userId: user?.id, attemptCount })
+      console.log('Starting exam...', { examId, userId: user?.id })
       
-      // Create new attempt
-      const nextAttemptNumber = attemptCount + 1
-
-      const { data: attempt, error: attemptError } = await supabase
+      // First, check if there's already an in-progress attempt
+      const { data: inProgressAttempts, error: checkError } = await supabase
         .from('exam_attempts')
-        .insert({
-          examination_id: examId,
-          user_id: user.id,
-          attempt_number: nextAttemptNumber,
-          status: 'in_progress',
-          started_at: new Date().toISOString()
-        })
-        .select()
-        .single()
+        .select('id, attempt_number')
+        .eq('examination_id', examId)
+        .eq('user_id', user.id)
+        .eq('status', 'in_progress')
+        .maybeSingle()
 
-      if (attemptError) {
-        console.error('Error creating attempt:', attemptError)
-        throw new Error(`Failed to create attempt: ${attemptError.message} (Code: ${attemptError.code})`)
+      if (checkError && checkError.code !== 'PGRST116') {
+        console.error('Error checking for in-progress attempts:', checkError)
+        throw checkError
       }
 
-      console.log('Attempt created:', attempt)
+      // If there's an in-progress attempt, resume it
+      if (inProgressAttempts) {
+        console.log('Found existing in-progress attempt:', inProgressAttempts)
+        const confirmResume = confirm(
+          `You have an incomplete attempt (Attempt #${inProgressAttempts.attempt_number}). Do you want to resume it?\n\n` +
+          `Click OK to resume, or Cancel to start a fresh attempt.`
+        )
+        
+        if (confirmResume) {
+          console.log('Resuming existing attempt:', inProgressAttempts.id)
+          navigate(`/examinations/${examId}/attempt/${inProgressAttempts.id}`)
+          return
+        } else {
+          // User chose to start fresh - delete the old in-progress attempt
+          console.log('Deleting old in-progress attempt to start fresh...')
+          const { error: deleteError } = await supabase
+            .from('exam_attempts')
+            .delete()
+            .eq('id', inProgressAttempts.id)
+          
+          if (deleteError) {
+            console.error('Error deleting old attempt:', deleteError)
+            // Continue anyway - we'll handle the duplicate key error below
+          }
+        }
+      }
+
+      // Get the maximum attempt number for this user and exam
+      const { data: maxAttemptData, error: maxAttemptError } = await supabase
+        .from('exam_attempts')
+        .select('attempt_number')
+        .eq('examination_id', examId)
+        .eq('user_id', user.id)
+        .order('attempt_number', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+
+      if (maxAttemptError && maxAttemptError.code !== 'PGRST116') {
+        console.error('Error fetching max attempt:', maxAttemptError)
+        throw maxAttemptError
+      }
+
+      const nextAttemptNumber = maxAttemptData ? maxAttemptData.attempt_number + 1 : 1
+      console.log('Next attempt number will be:', nextAttemptNumber)
+
+      // Create new attempt with retry logic for duplicate key errors
+      let attempt = null
+      let retryCount = 0
+      const maxRetries = 3
+
+      while (!attempt && retryCount < maxRetries) {
+        try {
+          const attemptNumber = nextAttemptNumber + retryCount
+          console.log(`Creating attempt #${attemptNumber} (retry ${retryCount})...`)
+
+          const { data: attemptData, error: attemptError } = await supabase
+            .from('exam_attempts')
+            .insert({
+              examination_id: examId,
+              user_id: user.id,
+              attempt_number: attemptNumber,
+              status: 'in_progress',
+              started_at: new Date().toISOString()
+            })
+            .select()
+            .single()
+
+          if (attemptError) {
+            if (attemptError.code === '23505') {
+              // Duplicate key error - increment and retry
+              console.warn(`Attempt #${attemptNumber} already exists, trying next number...`)
+              retryCount++
+              continue
+            } else {
+              throw attemptError
+            }
+          }
+
+          attempt = attemptData
+          console.log('Attempt created successfully:', attempt)
+        } catch (error) {
+          if (retryCount >= maxRetries - 1) {
+            throw error
+          }
+          retryCount++
+        }
+      }
+
+      if (!attempt) {
+        throw new Error('Failed to create attempt after multiple retries')
+      }
 
       // Create attempt answers for all questions
       const { data: questions, error: questionsError } = await supabase
@@ -137,10 +219,9 @@ const ExaminationInstructions = () => {
 
         if (answersError) {
           console.error('Error creating attempt answers:', answersError)
-          // Don't throw error here - answers will be created on-the-fly if needed
           console.warn('Continuing without pre-creating answers...')
         } else {
-          console.log('Attempt answers created')
+          console.log('Attempt answers created successfully')
         }
       }
 
@@ -149,7 +230,7 @@ const ExaminationInstructions = () => {
       navigate(`/examinations/${examId}/attempt/${attempt.id}`)
     } catch (error) {
       console.error('Error starting exam:', error)
-      alert(`Error starting examination: ${error.message}\n\nPlease check the console for details.`)
+      alert(`Error starting examination: ${error.message}\n\nPlease try refreshing the page or contact support.`)
     }
   }
 
