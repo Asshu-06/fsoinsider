@@ -17,7 +17,7 @@ const FSSAIUpdates = () => {
         .from('fssai_updates')
         .select('*')
         .eq('published', true)
-        .order('published_date', { ascending: false })
+        .order('update_date', { ascending: false })
 
       if (error) throw error
       setUpdates(data || [])
@@ -79,7 +79,7 @@ const FSSAIUpdates = () => {
                     <div className="flex items-center gap-4 text-sm text-gray-500 mb-3">
                       <div className="flex items-center gap-1">
                         <Calendar className="w-4 h-4" />
-                        {new Date(update.published_date).toLocaleDateString()}
+                        {new Date(update.update_date).toLocaleDateString()}
                       </div>
                       {update.category && (
                         <span className="px-2 py-1 bg-purple-100 text-purple-600 rounded-lg text-xs font-medium">
@@ -92,9 +92,9 @@ const FSSAIUpdates = () => {
                       {update.description}
                     </p>
 
-                    {update.link && (
+                    {update.official_link && (
                       <a
-                        href={update.link}
+                        href={update.official_link}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-2 text-purple-600 hover:text-purple-700 font-medium"
