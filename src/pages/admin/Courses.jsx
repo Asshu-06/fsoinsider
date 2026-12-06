@@ -368,7 +368,7 @@ const Courses = () => {
 
       {/* Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 overflow-y-auto">
+        <div className="fixed inset-0 bg-white/40 backdrop-blur-md flex items-center justify-center z-50 overflow-y-auto">
           <div className="bg-white rounded-lg p-6 w-full max-w-2xl m-4">
             <h2 className="text-xl font-bold text-gray-900 mb-4">
               {editingCourse ? 'Edit Course' : 'Add New Course'}

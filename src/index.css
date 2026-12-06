@@ -18,6 +18,8 @@
       sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    background: linear-gradient(to bottom right, #f9fafb, #eff6ff, #faf5ff);
+    background-attachment: fixed;
   }
 
   html {

@@ -1,0 +1,319 @@
+import { useState, useEffect } from 'react'
+import { useParams, Link, useNavigate } from 'react-router-dom'
+import { ArrowLeft, Book, FileText, Languages, ShoppingCart, Download, Eye } from 'lucide-react'
+import { supabase } from '../../lib/supabase'
+import { useCart } from '../../context/CartContext'
+import PDFPreview from '../../components/PDFPreview'
+
+const EbookDetail = () => {
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const { addToCart, isInCart } = useCart()
+  const [ebook, setEbook] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [selectedImage, setSelectedImage] = useState(null)
+  const [showPDFPreview, setShowPDFPreview] = useState(false)
+  const [addingToCart, setAddingToCart] = useState(false)
+
+  useEffect(() => {
+    fetchEbook()
+  }, [id])
+
+  const fetchEbook = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('ebooks')
+        .select(`
+          *,
+          category:ebook_categories(id, name)
+        `)
+        .eq('id', id)
+        .eq('published', true)
+        .single()
+
+      if (error) throw error
+      
+      // Get public URL for PDF if it exists
+      if (data.pdf_url) {
+        // Check if it's already a full URL
+        if (!data.pdf_url.startsWith('http')) {
+          // It's a storage path, convert to public URL
+          const { data: urlData } = supabase.storage
+            .from('ebooks')
+            .getPublicUrl(data.pdf_url)
+          
+          if (urlData?.publicUrl) {
+            data.pdf_url = urlData.publicUrl
+          }
+        }
+        console.log('PDF URL:', data.pdf_url)
+      }
+      
+      setEbook(data)
+      setSelectedImage(data.featured_image_url || data.cover_image_url)
+    } catch (error) {
+      console.error('Error fetching ebook:', error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-xl text-gray-600">Loading...</div>
+      </div>
+    )
+  }
+
+  if (!ebook) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <Book className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+          <div className="text-xl text-gray-600 mb-4">Ebook not found</div>
+          <Link
+            to="/ebooks"
+            className="inline-flex items-center gap-2 px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition"
+          >
+            <ArrowLeft className="w-5 h-5" />
+            Back to Ebooks
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
+  const gallery = ebook.gallery || []
+  const allImages = [
+    ebook.featured_image_url,
+    ebook.cover_image_url,
+    ...gallery
+  ].filter(Boolean)
+
+  const handleAddToCart = () => {
+    setAddingToCart(true)
+    addToCart({
+      id: ebook.id,
+      title: ebook.title,
+      price: ebook.sale_price || ebook.price || 0,
+      sale_price: ebook.sale_price,
+      original_price: ebook.original_price,
+      featured_image_url: ebook.featured_image_url || ebook.cover_image_url,
+      type: 'ebook'
+    })
+    
+    setTimeout(() => {
+      setAddingToCart(false)
+      alert('✅ Added to cart successfully!')
+    }, 500)
+  }
+
+  const handleBuyNow = () => {
+    handleAddToCart()
+    setTimeout(() => {
+      navigate('/cart')
+    }, 600)
+  }
+
+  const inCart = isInCart(ebook?.id)
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      {/* Breadcrumb */}
+      <section className="bg-white border-b">
+        <div className="container mx-auto px-4 py-4">
+          <div className="flex items-center gap-2 text-sm">
+            <Link to="/" className="text-gray-600 hover:text-purple-600">Home</Link>
+            <span className="text-gray-400">/</span>
+            <Link to="/ebooks" className="text-gray-600 hover:text-purple-600">Ebooks</Link>
+            <span className="text-gray-400">/</span>
+            <span className="text-purple-600 font-medium">{ebook.title}</span>
+          </div>
+        </div>
+      </section>
+
+      {/* Main Content */}
+      <section className="container mx-auto px-4 py-8">
+        <button
+          onClick={() => navigate('/ebooks')}
+          className="inline-flex items-center gap-2 text-purple-600 hover:text-purple-700 mb-6"
+        >
+          <ArrowLeft className="w-5 h-5" />
+          Back to Ebooks
+        </button>
+
+        <div className="grid lg:grid-cols-2 gap-8">
+          {/* Left: Images */}
+          <div>
+            <div className="bg-white rounded-2xl shadow-lg p-6 mb-4">
+              <img
+                src={selectedImage || '/placeholder-ebook.jpg'}
+                alt={ebook.title}
+                className="w-full h-96 object-contain rounded-lg"
+              />
+            </div>
+
+            {allImages.length > 1 && (
+              <div className="grid grid-cols-4 gap-2">
+                {allImages.map((img, index) => (
+                  <button
+                    key={index}
+                    onClick={() => setSelectedImage(img)}
+                    className={`rounded-lg overflow-hidden border-2 transition ${
+                      selectedImage === img ? 'border-purple-600' : 'border-gray-200'
+                    }`}
+                  >
+                    <img
+                      src={img}
+                      alt={`Preview ${index + 1}`}
+                      className="w-full h-20 object-cover"
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Right: Details */}
+          <div>
+            <div className="bg-white rounded-2xl shadow-lg p-6">
+              {ebook.category && (
+                <div className="mb-3">
+                  <span className="inline-block text-sm font-semibold text-purple-600 bg-purple-100 px-3 py-1 rounded-full">
+                    {ebook.category.name}
+                  </span>
+                </div>
+              )}
+
+              <h1 className="text-3xl font-bold text-gray-900 mb-4">
+                {ebook.title}
+              </h1>
+
+              {ebook.short_description && (
+                <p className="text-gray-700 text-lg mb-6">
+                  {ebook.short_description}
+                </p>
+              )}
+
+              {/* Pricing */}
+              <div className="mb-6 pb-6 border-b">
+                {ebook.original_price && ebook.sale_price && ebook.original_price > ebook.sale_price ? (
+                  <div>
+                    <div className="flex items-center gap-3 mb-2">
+                      <span className="text-2xl text-gray-400 line-through">
+                        ₹{ebook.original_price.toLocaleString()}
+                      </span>
+                      <span className="text-4xl font-bold text-purple-600">
+                        ₹{ebook.sale_price.toLocaleString()}
+                      </span>
+                    </div>
+                    <div className="inline-block px-3 py-1 bg-green-100 text-green-700 rounded-full text-sm font-semibold">
+                      Save ₹{(ebook.original_price - ebook.sale_price).toLocaleString()}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-4xl font-bold text-purple-600">
+                    ₹{(ebook.sale_price || ebook.price || 0).toLocaleString()}
+                  </div>
+                )}
+              </div>
+
+              {/* Quick Info */}
+              <div className="grid grid-cols-2 gap-4 mb-6">
+                {ebook.pages && (
+                  <div className="flex items-center gap-2 text-gray-700">
+                    <FileText className="w-5 h-5 text-purple-600" />
+                    <span>{ebook.pages} Pages</span>
+                  </div>
+                )}
+                {ebook.language && (
+                  <div className="flex items-center gap-2 text-gray-700">
+                    <Languages className="w-5 h-5 text-purple-600" />
+                    <span>{ebook.language}</span>
+                  </div>
+                )}
+                {ebook.file_size && (
+                  <div className="flex items-center gap-2 text-gray-700">
+                    <Download className="w-5 h-5 text-purple-600" />
+                    <span>{ebook.file_size}</span>
+                  </div>
+                )}
+              </div>
+
+              {/* CTA Buttons */}
+              <div className="space-y-3">
+                {ebook.pdf_url && (
+                  <button
+                    onClick={() => setShowPDFPreview(true)}
+                    className="w-full px-6 py-3 bg-gradient-to-r from-green-600 to-teal-600 text-white font-semibold rounded-lg hover:opacity-90 transition flex items-center justify-center gap-2"
+                  >
+                    <Eye className="w-5 h-5" />
+                    Preview PDF
+                  </button>
+                )}
+                
+                <button
+                  onClick={handleAddToCart}
+                  disabled={addingToCart || inCart}
+                  className={`w-full px-6 py-3 ${
+                    inCart
+                      ? 'bg-gray-400 cursor-not-allowed'
+                      : 'bg-gradient-to-r from-purple-600 to-blue-600 hover:opacity-90'
+                  } text-white font-semibold rounded-lg transition flex items-center justify-center gap-2`}
+                >
+                  <ShoppingCart className="w-5 h-5" />
+                  {addingToCart ? 'Adding...' : inCart ? 'In Cart' : 'Add to Cart'}
+                </button>
+                
+                <button
+                  onClick={handleBuyNow}
+                  className="w-full px-6 py-3 bg-white border-2 border-purple-600 text-purple-600 font-semibold rounded-lg hover:bg-purple-50 transition"
+                >
+                  Buy Now
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Description */}
+        {ebook.description && (
+          <div className="mt-8 bg-white rounded-2xl shadow-lg p-6">
+            <h2 className="text-2xl font-bold text-gray-900 mb-4">About This Ebook</h2>
+            <div className="text-gray-700 whitespace-pre-line">
+              {ebook.description}
+            </div>
+          </div>
+        )}
+
+        {/* FAQ */}
+        {ebook.faq && ebook.faq.length > 0 && (
+          <div className="mt-8 bg-white rounded-2xl shadow-lg p-6">
+            <h2 className="text-2xl font-bold text-gray-900 mb-4">Frequently Asked Questions</h2>
+            <div className="space-y-4">
+              {ebook.faq.map((faq, index) => (
+                <div key={index} className="border-b pb-4 last:border-b-0">
+                  <h3 className="font-semibold text-gray-900 mb-2">{faq.title}</h3>
+                  <p className="text-gray-600">{faq.description}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* PDF Preview Modal */}
+      {ebook && ebook.pdf_url && (
+        <PDFPreview
+          pdfUrl={ebook.pdf_url}
+          isOpen={showPDFPreview}
+          onClose={() => setShowPDFPreview(false)}
+          previewMode="limited"
+        />
+      )}
+    </div>
+  )
+}
+
+export default EbookDetail

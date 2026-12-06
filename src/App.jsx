@@ -13,10 +13,18 @@ import VacancyAlerts from './pages/public/VacancyAlerts'
 import VacancyDetails from './pages/public/VacancyDetails'
 import PublicCourses from './pages/public/Courses'
 import PublicEbooks from './pages/public/Ebooks'
+import EbookDetail from './pages/public/EbookDetail'
+import Cart from './pages/public/Cart'
+import Checkout from './pages/public/Checkout'
+import MyBooks from './pages/public/MyBooks'
+import PublicFreeResources from './pages/public/FreeResources'
 import PublicExaminations from './pages/public/Examinations'
 import ExaminationInstructions from './pages/public/ExaminationInstructions'
 import ExaminationInterface from './pages/public/ExaminationInterface'
 import ExaminationResults from './pages/public/ExaminationResults'
+import PublicFSSAIUpdates from './pages/public/FSSAIUpdates'
+import PublicBlogs from './pages/public/Blogs'
+import About from './pages/public/About'
 import Login from './pages/auth/Login'
 import Register from './pages/auth/Register'
 
@@ -27,6 +35,7 @@ import AdminCourses from './pages/admin/Courses'
 import VacancyAlertsManagement from './pages/admin/VacancyAlertsManagement'
 import FSSAIUpdates from './pages/admin/FSSAIUpdates'
 import AdminEbooks from './pages/admin/Ebooks'
+import EbookCategories from './pages/admin/EbookCategories'
 import FreeResources from './pages/admin/FreeResources'
 import Blogs from './pages/admin/Blogs'
 import FAQ from './pages/admin/FAQ'
@@ -36,6 +45,12 @@ import CreateExamination from './pages/admin/CreateExamination'
 import PreviewQuestions from './pages/admin/PreviewQuestions'
 import AdminExaminationResults from './pages/admin/ExaminationResults'
 import ExamCategories from './pages/admin/ExamCategories'
+import YouTubePreviews from './pages/admin/YouTubePreviews'
+import Testimonials from './pages/admin/Testimonials'
+import Users from './pages/admin/Users'
+import Purchases from './pages/admin/Purchases'
+import SupportTickets from './pages/admin/SupportTickets'
+import Sessions from './pages/admin/Sessions'
 
 // Protected Route Component
 const ProtectedRoute = ({ children, requiredRole }) => {
@@ -106,9 +121,17 @@ function App() {
           <Route index element={<Home />} />
           <Route path="courses" element={<PublicCourses />} />
           <Route path="ebooks" element={<PublicEbooks />} />
+          <Route path="ebooks/:id" element={<EbookDetail />} />
+          <Route path="cart" element={<Cart />} />
+          <Route path="checkout" element={<Checkout />} />
+          <Route path="my-books" element={<MyBooks />} />
+          <Route path="free-resources" element={<PublicFreeResources />} />
           <Route path="examinations" element={<PublicExaminations />} />
           <Route path="vacancy-alerts" element={<VacancyAlerts />} />
           <Route path="vacancy-alerts/:id" element={<VacancyDetails />} />
+          <Route path="fssai-updates" element={<PublicFSSAIUpdates />} />
+          <Route path="blogs" element={<PublicBlogs />} />
+          <Route path="about" element={<About />} />
         </Route>
 
         {/* Examination Routes (outside PublicLayout for full-screen experience) */}
@@ -134,6 +157,7 @@ function App() {
           <Route path="courses" element={<AdminCourses />} />
           <Route path="vacancy-alerts" element={<VacancyAlertsManagement />} />
           <Route path="fssai-updates" element={<FSSAIUpdates />} />
+          <Route path="ebook-categories" element={<EbookCategories />} />
           <Route path="ebooks" element={<AdminEbooks />} />
           <Route path="free-resources" element={<FreeResources />} />
           <Route path="blogs" element={<Blogs />} />
@@ -144,6 +168,12 @@ function App() {
           <Route path="examinations/:id/preview" element={<PreviewQuestions />} />
           <Route path="examinations/results" element={<AdminExaminationResults />} />
           <Route path="exam-categories" element={<ExamCategories />} />
+          <Route path="youtube-previews" element={<YouTubePreviews />} />
+          <Route path="testimonials" element={<Testimonials />} />
+          <Route path="users" element={<Users />} />
+          <Route path="purchases" element={<Purchases />} />
+          <Route path="support-tickets" element={<SupportTickets />} />
+          <Route path="sessions" element={<Sessions />} />
           <Route path="settings" element={<WebsiteSettings />} />
         </Route>
 

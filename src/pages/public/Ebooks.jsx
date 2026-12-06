@@ -16,7 +16,10 @@ const Ebooks = () => {
     try {
       let query = supabase
         .from('ebooks')
-        .select('*')
+        .select(`
+          *,
+          category:ebook_categories(id, name)
+        `)
         .eq('published', true)
         .order('created_at', { ascending: false })
 
@@ -91,9 +94,9 @@ const Ebooks = () => {
                 key={ebook.id}
                 className="bg-white rounded-2xl shadow-lg hover:shadow-xl transition overflow-hidden"
               >
-                {ebook.cover_image_url ? (
+                {(ebook.featured_image_url || ebook.cover_image_url) ? (
                   <img
-                    src={ebook.cover_image_url}
+                    src={ebook.featured_image_url || ebook.cover_image_url}
                     alt={ebook.title}
                     className="w-full h-64 object-cover"
                   />
@@ -104,18 +107,44 @@ const Ebooks = () => {
                 )}
 
                 <div className="p-6">
+                  {ebook.category && (
+                    <div className="mb-2">
+                      <span className="text-xs font-semibold text-purple-600 bg-purple-100 px-2 py-1 rounded">
+                        {ebook.category.name}
+                      </span>
+                    </div>
+                  )}
+
                   <h3 className="text-lg font-bold text-gray-900 mb-2 line-clamp-2">
                     {ebook.title}
                   </h3>
 
                   <p className="text-gray-600 text-sm mb-4 line-clamp-2">
-                    {ebook.description}
+                    {ebook.short_description || ebook.description}
                   </p>
 
+                  {ebook.pages && (
+                    <div className="text-xs text-gray-500 mb-2">
+                      📄 {ebook.pages} pages
+                      {ebook.language && ` • ${ebook.language}`}
+                    </div>
+                  )}
+
                   <div className="flex items-center justify-between mb-4">
-                    <span className="text-2xl font-bold text-purple-600">
-                      ₹{ebook.price.toLocaleString()}
-                    </span>
+                    {ebook.original_price && ebook.sale_price && ebook.original_price > ebook.sale_price ? (
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm text-gray-400 line-through">
+                          ₹{ebook.original_price.toLocaleString()}
+                        </span>
+                        <span className="text-2xl font-bold text-purple-600">
+                          ₹{ebook.sale_price.toLocaleString()}
+                        </span>
+                      </div>
+                    ) : (
+                      <span className="text-2xl font-bold text-purple-600">
+                        ₹{(ebook.sale_price || ebook.price || 0).toLocaleString()}
+                      </span>
+                    )}
                   </div>
 
                   <Link

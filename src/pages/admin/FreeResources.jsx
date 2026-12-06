@@ -9,11 +9,13 @@ const FreeResources = () => {
   const [showModal, setShowModal] = useState(false)
   const [editingResource, setEditingResource] = useState(null)
   const [uploadingFile, setUploadingFile] = useState(false)
+  const [uploadingThumbnail, setUploadingThumbnail] = useState(false)
   const [formData, setFormData] = useState({
     title: '',
     description: '',
     resource_type: 'pdf',
     file_url: '',
+    thumbnail_url: '',
     visible: true
   })
 
@@ -57,30 +59,103 @@ const FreeResources = () => {
     }
   }
 
-  const handleFileUpload = async (e) => {
+  const handleThumbnailUpload = async (e) => {
     const file = e.target.files[0]
     if (!file) return
 
-    setUploadingFile(true)
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      alert('Please select an image file for thumbnail')
+      return
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      alert('Thumbnail image should be less than 5MB')
+      return
+    }
+
+    setUploadingThumbnail(true)
     try {
       const fileExt = file.name.split('.').pop()
-      const fileName = `${Math.random()}.${fileExt}`
-      const filePath = `resources/${fileName}`
+      const fileName = `thumbnail_${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`
+      const filePath = `${fileName}`
 
-      const { error: uploadError } = await supabase.storage
+      console.log('Uploading thumbnail to resources bucket:', fileName)
+
+      const { data: uploadData, error: uploadError } = await supabase.storage
         .from('resources')
-        .upload(filePath, file)
+        .upload(filePath, file, {
+          cacheControl: '3600',
+          upsert: true
+        })
 
-      if (uploadError) throw uploadError
+      if (uploadError) {
+        console.error('Upload error:', uploadError)
+        throw uploadError
+      }
+
+      console.log('Thumbnail upload successful:', uploadData)
 
       const { data: { publicUrl } } = supabase.storage
         .from('resources')
         .getPublicUrl(filePath)
 
+      console.log('Thumbnail Public URL:', publicUrl)
+
+      setFormData({ ...formData, thumbnail_url: publicUrl })
+      alert('Thumbnail uploaded successfully!')
+    } catch (error) {
+      console.error('Error uploading thumbnail:', error)
+      alert('Error uploading thumbnail: ' + (error.message || 'Unknown error'))
+    } finally {
+      setUploadingThumbnail(false)
+    }
+  }
+
+  const handleFileUpload = async (e) => {
+    const file = e.target.files[0]
+    if (!file) return
+
+    // Validate file size (max 100MB for resources)
+    if (file.size > 100 * 1024 * 1024) {
+      alert('File size should be less than 100MB')
+      return
+    }
+
+    setUploadingFile(true)
+    try {
+      const fileExt = file.name.split('.').pop()
+      const fileName = `${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`
+      const filePath = `${fileName}`
+
+      console.log('Uploading file to resources bucket:', fileName)
+
+      const { data: uploadData, error: uploadError } = await supabase.storage
+        .from('resources')
+        .upload(filePath, file, {
+          cacheControl: '3600',
+          upsert: true
+        })
+
+      if (uploadError) {
+        console.error('Upload error:', uploadError)
+        throw uploadError
+      }
+
+      console.log('Upload successful:', uploadData)
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('resources')
+        .getPublicUrl(filePath)
+
+      console.log('Public URL:', publicUrl)
+
       setFormData({ ...formData, file_url: publicUrl })
+      alert('File uploaded successfully!')
     } catch (error) {
       console.error('Error uploading file:', error)
-      alert('Error uploading file')
+      alert('Error uploading file: ' + (error.message || 'Unknown error. Make sure the "resources" bucket exists in Supabase Storage.'))
     } finally {
       setUploadingFile(false)
     }
@@ -112,6 +187,7 @@ const FreeResources = () => {
         description: '',
         resource_type: 'pdf',
         file_url: '',
+        thumbnail_url: '',
         visible: true
       })
       fetchResources()
@@ -128,6 +204,7 @@ const FreeResources = () => {
       description: resource.description || '',
       resource_type: resource.resource_type,
       file_url: resource.file_url,
+      thumbnail_url: resource.thumbnail_url || '',
       visible: resource.visible
     })
     setShowModal(true)
@@ -184,6 +261,7 @@ const FreeResources = () => {
               description: '',
               resource_type: 'pdf',
               file_url: '',
+              thumbnail_url: '',
               visible: true
             })
             setShowModal(true)
@@ -312,7 +390,7 @@ const FreeResources = () => {
       </div>
 
       {showModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 overflow-y-auto">
+        <div className="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm flex items-center justify-center z-50 overflow-y-auto">
           <div className="bg-white rounded-lg p-6 w-full max-w-2xl m-4">
             <h2 className="text-xl font-bold text-gray-900 mb-4">
               {editingResource ? 'Edit Resource' : 'Add New Resource'}
@@ -370,7 +448,7 @@ const FreeResources = () => {
                       type="file"
                       onChange={handleFileUpload}
                       disabled={uploadingFile}
-                      className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
                     />
                     {uploadingFile && (
                       <div className="px-4 py-2 text-gray-500">Uploading...</div>
@@ -386,6 +464,26 @@ const FreeResources = () => {
                       <ExternalLink className="w-4 h-4" />
                       View File
                     </a>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-gray-700 font-medium mb-2">
+                    Thumbnail Image *
+                  </label>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleThumbnailUpload}
+                    disabled={uploadingThumbnail}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100"
+                  />
+                  <p className="text-xs text-gray-500 mt-1">Upload a preview image for this resource (max 5MB)</p>
+                  {uploadingThumbnail && <p className="text-sm text-gray-500 mt-1">Uploading thumbnail...</p>}
+                  {formData.thumbnail_url && (
+                    <div className="mt-2">
+                      <img src={formData.thumbnail_url} alt="Thumbnail" className="w-32 h-32 object-cover rounded border" />
+                    </div>
                   )}
                 </div>
 

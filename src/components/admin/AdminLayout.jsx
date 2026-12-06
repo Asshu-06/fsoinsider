@@ -12,7 +12,7 @@ const AdminLayout = () => {
   const location = useLocation()
   const navigate = useNavigate()
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
-  const [expandedMenus, setExpandedMenus] = useState(['course', 'examinations'])
+  const [expandedMenus, setExpandedMenus] = useState(['course', 'examinations', 'ebooks'])
 
   const isActive = (path) => location.pathname === path
 
@@ -63,10 +63,13 @@ const AdminLayout = () => {
       path: '/admin/fssai-updates', 
       icon: FileText 
     },
-    { 
-      name: 'Ebooks', 
-      path: '/admin/ebooks', 
-      icon: Book 
+    {
+      name: 'Ebooks',
+      icon: Book,
+      subItems: [
+        { name: 'Ebook Categories', path: '/admin/ebook-categories', icon: FolderOpen },
+        { name: 'Ebooks List', path: '/admin/ebooks', icon: Book },
+      ]
     },
     { 
       name: 'Free Resources', 
@@ -121,7 +124,7 @@ const AdminLayout = () => {
   ]
 
   return (
-    <div className="min-h-screen bg-gray-100">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50/30 to-purple-50/30 backdrop-blur-3xl">
       {/* Top Header */}
       <header className="bg-white border-b fixed top-0 left-0 right-0 z-30">
         <div className="flex items-center justify-between px-4 h-16">
