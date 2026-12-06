@@ -12,6 +12,7 @@ import Home from './pages/public/Home'
 import VacancyAlerts from './pages/public/VacancyAlerts'
 import VacancyDetails from './pages/public/VacancyDetails'
 import PublicCourses from './pages/public/Courses'
+import CourseDetail from './pages/public/CourseDetail'
 import PublicEbooks from './pages/public/Ebooks'
 import EbookDetail from './pages/public/EbookDetail'
 import Cart from './pages/public/Cart'
@@ -120,6 +121,7 @@ function App() {
         <Route path="/" element={<PublicLayout />}>
           <Route index element={<Home />} />
           <Route path="courses" element={<PublicCourses />} />
+          <Route path="courses/:id" element={<CourseDetail />} />
           <Route path="ebooks" element={<PublicEbooks />} />
           <Route path="ebooks/:id" element={<EbookDetail />} />
           <Route path="cart" element={<Cart />} />
