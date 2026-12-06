@@ -11,10 +11,7 @@ const Navigation = () => {
   const navItems = [
     { name: 'Home', path: '/' },
     { name: 'Study Material', path: null, hasDropdown: true },
-    { name: 'Ebooks', path: '/ebooks' },
-    { name: 'Courses', path: '/courses' },
     { name: 'Examinations', path: '/examinations' },
-    { name: 'Free Resources', path: '/free-resources' },
     { name: 'Vacancy Updates', path: '/vacancy-alerts' },
     { name: 'FSSAI Updates', path: '/fssai-updates' },
     { name: 'Blogs', path: '/blogs' },
@@ -51,6 +48,12 @@ const Navigation = () => {
                           className="block px-4 py-2 hover:bg-gray-100 transition"
                         >
                           Courses
+                        </Link>
+                        <Link
+                          to="/video-previews"
+                          className="block px-4 py-2 hover:bg-gray-100 transition"
+                        >
+                          Video Previews
                         </Link>
                         <Link
                           to="/free-resources"

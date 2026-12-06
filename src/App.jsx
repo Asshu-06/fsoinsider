@@ -27,6 +27,8 @@ import ExaminationSolutions from './pages/public/ExaminationSolutions'
 import PublicFSSAIUpdates from './pages/public/FSSAIUpdates'
 import PublicBlogs from './pages/public/Blogs'
 import About from './pages/public/About'
+import VideoPreviews from './pages/public/VideoPreviews'
+import BookSession from './pages/public/BookSession'
 import Login from './pages/auth/Login'
 import Register from './pages/auth/Register'
 
@@ -134,6 +136,8 @@ function App() {
           <Route path="vacancy-alerts/:id" element={<VacancyDetails />} />
           <Route path="fssai-updates" element={<PublicFSSAIUpdates />} />
           <Route path="blogs" element={<PublicBlogs />} />
+          <Route path="video-previews" element={<VideoPreviews />} />
+          <Route path="book-session" element={<BookSession />} />
           <Route path="about" element={<About />} />
         </Route>
 
