@@ -54,6 +54,168 @@ const Checkout = () => {
     setError('')
 
     try {
+      // Check if using dummy test keys (development mode)
+      const isDevelopmentMode = import.meta.env.VITE_RAZORPAY_KEY_ID === 'rzp_test_1234567890abcd'
+
+      if (isDevelopmentMode) {
+        // Development mode - simulate payment without Razorpay
+        console.log('Development mode: Simulating payment...')
+        await handleDevelopmentPayment()
+        return
+      }
+
+      // Production/Real Razorpay mode
+      await handleRazorpayPayment()
+    } catch (error) {
+      console.error('Payment error:', error)
+      
+      let errorMessage = 'Failed to initiate payment. Please try again.'
+      
+      // Handle specific error cases
+      if (error.message && error.message.includes('duplicate key')) {
+        errorMessage = 'Some items in your cart have already been purchased. Please refresh the page and try again.'
+      } else if (error.message) {
+        errorMessage = error.message
+      }
+      
+      setError(errorMessage)
+      setLoading(false)
+    }
+  }
+
+  const handleDevelopmentPayment = async () => {
+    const totalAmount = getCartTotal()
+    
+    // Check for ALL existing purchases (any status) to avoid duplicates
+    const { data: existingPurchases, error: checkError } = await supabase
+      .from('purchases')
+      .select('ebook_id, payment_status, id')
+      .eq('user_id', user.id)
+      .in('ebook_id', cart.map(item => item.id))
+
+    if (checkError) throw checkError
+
+    // Separate completed vs pending/failed purchases
+    const completedIds = existingPurchases
+      ?.filter(p => p.payment_status === 'completed')
+      .map(p => p.ebook_id) || []
+
+    const pendingOrFailedRecords = existingPurchases
+      ?.filter(p => p.payment_status !== 'completed') || []
+
+    // Filter out already completed purchases
+    const itemsToPurchase = cart.filter(item => !completedIds.includes(item.id))
+
+    if (itemsToPurchase.length === 0) {
+      setError('You have already purchased all items in your cart')
+      setLoading(false)
+      return
+    }
+
+    if (completedIds.length > 0) {
+      const alreadyPurchasedTitles = cart
+        .filter(item => completedIds.includes(item.id))
+        .map(item => item.title)
+        .join(', ')
+      
+      alert(
+        `You have already purchased: ${alreadyPurchasedTitles}\n\n` +
+        `These items will be removed from your cart.`
+      )
+    }
+    
+    // Create/update purchase records
+    const purchases = []
+    
+    for (const item of itemsToPurchase) {
+      try {
+        const existingRecord = pendingOrFailedRecords.find(p => p.ebook_id === item.id)
+
+        if (existingRecord) {
+          const { data: updated, error: updateError } = await supabase
+            .from('purchases')
+            .update({
+              payment_status: 'completed',
+              amount: item.sale_price || item.price || 0,
+              razorpay_payment_id: 'dev_payment_' + Date.now(),
+              razorpay_order_id: 'dev_order_' + Date.now()
+            })
+            .eq('id', existingRecord.id)
+            .select()
+            .single()
+
+          if (updateError) throw updateError
+          purchases.push(updated)
+        } else {
+          const { data, error } = await supabase
+            .from('purchases')
+            .insert({
+              user_id: user.id,
+              ebook_id: item.id,
+              amount: item.sale_price || item.price || 0,
+              currency: 'INR',
+              payment_status: 'completed',
+              razorpay_payment_id: 'dev_payment_' + Date.now(),
+              razorpay_order_id: 'dev_order_' + Date.now()
+            })
+            .select()
+            .single()
+
+          if (error) {
+            if (error.code === '23505') {
+              const { data: existing } = await supabase
+                .from('purchases')
+                .select('*')
+                .eq('user_id', user.id)
+                .eq('ebook_id', item.id)
+                .single()
+
+              if (existing) {
+                const { data: updated } = await supabase
+                  .from('purchases')
+                  .update({
+                    payment_status: 'completed',
+                    amount: item.sale_price || item.price || 0
+                  })
+                  .eq('id', existing.id)
+                  .select()
+                  .single()
+                
+                purchases.push(updated)
+                continue
+              }
+            }
+            throw error
+          }
+          purchases.push(data)
+        }
+      } catch (itemError) {
+        console.error(`Error processing item ${item.id}:`, itemError)
+        throw itemError
+      }
+    }
+
+    // Clear cart and redirect
+    clearCart()
+    alert('Development Mode: Payment simulated successfully!')
+    navigate('/my-books?payment=success')
+  }
+
+  const handleRazorpayPayment = async () => {
+    if (!user) {
+      setError('Please login to continue')
+      return
+    }
+
+    if (cart.length === 0) {
+      setError('Your cart is empty')
+      return
+    }
+
+    setLoading(true)
+    setError('')
+
+    try {
       // Load Razorpay script
       const scriptLoaded = await loadRazorpayScript()
       if (!scriptLoaded) {
@@ -103,81 +265,96 @@ const Checkout = () => {
       }
       
       // For items to purchase, reuse pending/failed records or create new ones
-      const purchasePromises = itemsToPurchase.map(async (item) => {
-        // Check if there's already a pending/failed record for this item
-        const existingRecord = pendingOrFailedRecords.find(p => p.ebook_id === item.id)
+      const purchases = []
+      
+      for (const item of itemsToPurchase) {
+        try {
+          // Check if there's already a pending/failed record for this item
+          const existingRecord = pendingOrFailedRecords.find(p => p.ebook_id === item.id)
 
-        if (existingRecord) {
-          console.log(`Reusing existing purchase record ${existingRecord.id} for ebook ${item.id}`)
-          
-          // Update the existing record to pending status
-          const { data: updated, error: updateError } = await supabase
-            .from('purchases')
-            .update({
-              payment_status: 'pending',
-              amount: item.sale_price || item.price || 0
-            })
-            .eq('id', existingRecord.id)
-            .select()
-            .single()
-
-          if (updateError) throw updateError
-          return updated
-        }
-
-        // No existing record, create new one
-        console.log(`Creating new purchase record for ebook ${item.id}`)
-        const { data, error } = await supabase
-          .from('purchases')
-          .insert({
-            user_id: user.id,
-            ebook_id: item.id,
-            amount: item.sale_price || item.price || 0,
-            currency: 'INR',
-            payment_status: 'pending'
-          })
-          .select()
-          .single()
-
-        if (error) {
-          // If duplicate key error, fetch the existing record and return it
-          if (error.code === '23505') {
-            console.log(`Duplicate detected for ebook ${item.id}, fetching existing record...`)
-            const { data: existing, error: fetchError } = await supabase
-              .from('purchases')
-              .select('*')
-              .eq('user_id', user.id)
-              .eq('ebook_id', item.id)
-              .single()
-
-            if (fetchError) {
-              console.error('Error fetching existing purchase:', fetchError)
-              throw fetchError
-            }
+          if (existingRecord) {
+            console.log(`Reusing existing purchase record ${existingRecord.id} for ebook ${item.id}`)
             
-            // Update the existing record to pending
+            // Update the existing record to pending status
             const { data: updated, error: updateError } = await supabase
               .from('purchases')
               .update({
                 payment_status: 'pending',
                 amount: item.sale_price || item.price || 0
               })
-              .eq('id', existing.id)
+              .eq('id', existingRecord.id)
               .select()
               .single()
 
-            if (updateError) throw updateError
-            return updated
+            if (updateError) {
+              console.error('Error updating purchase:', updateError)
+              throw updateError
+            }
+            purchases.push(updated)
+            continue
+          }
+
+          // No existing record, create new one
+          console.log(`Creating new purchase record for ebook ${item.id}`)
+          const { data, error } = await supabase
+            .from('purchases')
+            .insert({
+              user_id: user.id,
+              ebook_id: item.id,
+              amount: item.sale_price || item.price || 0,
+              currency: 'INR',
+              payment_status: 'pending'
+            })
+            .select()
+            .single()
+
+          if (error) {
+            // If duplicate key error, fetch and update the existing record
+            if (error.code === '23505') {
+              console.log(`Duplicate detected for ebook ${item.id}, fetching existing record...`)
+              const { data: existing, error: fetchError } = await supabase
+                .from('purchases')
+                .select('*')
+                .eq('user_id', user.id)
+                .eq('ebook_id', item.id)
+                .single()
+
+              if (fetchError) {
+                console.error('Error fetching existing purchase:', fetchError)
+                throw new Error(`Unable to process purchase for ${item.title}. Please try again.`)
+              }
+              
+              // Update the existing record to pending
+              const { data: updated, error: updateError } = await supabase
+                .from('purchases')
+                .update({
+                  payment_status: 'pending',
+                  amount: item.sale_price || item.price || 0
+                })
+                .eq('id', existing.id)
+                .select()
+                .single()
+
+              if (updateError) {
+                console.error('Error updating existing purchase:', updateError)
+                throw new Error(`Unable to process purchase for ${item.title}. Please try again.`)
+              }
+              purchases.push(updated)
+              continue
+            }
+            
+            console.error('Error creating purchase:', error)
+            throw new Error(`Unable to create purchase record for ${item.title}. Please try again.`)
           }
           
-          console.error('Error creating purchase:', error)
-          throw error
+          purchases.push(data)
+        } catch (itemError) {
+          console.error(`Error processing item ${item.id}:`, itemError)
+          throw itemError
         }
-        return data
-      })
-
-      const purchases = await Promise.all(purchasePromises)
-      console.log('Purchase records ready:', purchases)
+      }
+      
+      console.log('All purchase records ready:', purchases)
 
       // Configure Razorpay options
       const finalAmount = itemsToPurchase.reduce((sum, item) => 
@@ -254,19 +431,8 @@ const Checkout = () => {
 
       razorpay.open()
     } catch (error) {
-      console.error('Payment error:', error)
-      
-      let errorMessage = 'Failed to initiate payment. Please try again.'
-      
-      // Handle specific error cases
-      if (error.message && error.message.includes('duplicate key')) {
-        errorMessage = 'Some items in your cart have already been purchased. Please refresh the page and try again.'
-      } else if (error.message) {
-        errorMessage = error.message
-      }
-      
-      setError(errorMessage)
-      setLoading(false)
+      console.error('Razorpay payment error:', error)
+      throw error
     }
   }
 

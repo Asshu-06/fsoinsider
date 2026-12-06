@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { Award, Clock, CheckCircle, XCircle, Circle, Flag, TrendingUp, FileText } from 'lucide-react'
+import { Award, Clock, CheckCircle, XCircle, Circle, Flag, TrendingUp, FileText, BarChart3, Target, Users, Trophy } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
+import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 
 const ExaminationResults = () => {
   const { examId, attemptId } = useParams()
@@ -15,6 +16,9 @@ const ExaminationResults = () => {
   const [correctAnswers, setCorrectAnswers] = useState({})
   const [loading, setLoading] = useState(true)
   const [showSolutions, setShowSolutions] = useState(false)
+  const [performanceStats, setPerformanceStats] = useState(null)
+  const [subjectPerformance, setSubjectPerformance] = useState([])
+  const [topicPerformance, setTopicPerformance] = useState([])
 
   useEffect(() => {
     fetchResults()
@@ -52,6 +56,30 @@ const ExaminationResults = () => {
       if (resultError) throw resultError
       setResult(resultData)
 
+      // Fetch performance statistics for the examination
+      const { data: statsData, error: statsError } = await supabase
+        .rpc('get_exam_performance_stats', { p_examination_id: examId })
+
+      if (!statsError && statsData && statsData.length > 0) {
+        setPerformanceStats(statsData[0])
+      }
+
+      // Fetch subject-wise performance
+      const { data: subjectData, error: subjectError } = await supabase
+        .rpc('get_subject_wise_performance', { p_attempt_id: attemptId })
+
+      if (!subjectError && subjectData) {
+        setSubjectPerformance(subjectData)
+      }
+
+      // Fetch topic-wise performance
+      const { data: topicData, error: topicError } = await supabase
+        .rpc('get_topic_wise_performance', { p_attempt_id: attemptId })
+
+      if (!topicError && topicData) {
+        setTopicPerformance(topicData)
+      }
+
       // Fetch questions
       const { data: questionsData, error: questionsError } = await supabase
         .from('exam_questions')
@@ -62,6 +90,8 @@ const ExaminationResults = () => {
           explanation,
           marks,
           display_order,
+          subject,
+          topic,
           exam_question_options(
             id,
             option_key,
@@ -86,7 +116,8 @@ const ExaminationResults = () => {
         answersMap[answer.question_id] = {
           selected: answer.selected_option,
           isCorrect: answer.is_correct,
-          marksObtained: answer.marks_obtained
+          marksObtained: answer.marks_obtained,
+          timeSpent: answer.time_spent_seconds || 0
         }
       })
       setUserAnswers(answersMap)
@@ -130,9 +161,25 @@ const ExaminationResults = () => {
   const isPassed = result.pass_status === true
   const isFailed = result.pass_status === false
 
+  // Prepare chart data
+  const performanceDonutData = [
+    { name: 'Correct', value: result.correct_answers, color: '#10b981' },
+    { name: 'Incorrect', value: result.incorrect_answers, color: '#ef4444' },
+    { name: 'Unanswered', value: result.unanswered_questions, color: '#9ca3af' }
+  ]
+
+  // Format average time per question
+  const formatAvgTime = (seconds) => {
+    if (!seconds) return '0s'
+    if (seconds < 60) return `${Math.round(seconds)}s`
+    const mins = Math.floor(seconds / 60)
+    const secs = Math.round(seconds % 60)
+    return `${mins}m ${secs}s`
+  }
+
   return (
     <div className="min-h-screen bg-gray-50 py-8">
-      <div className="container mx-auto px-4 max-w-6xl">
+      <div className="container mx-auto px-4 max-w-7xl">
         {/* Result Header */}
         <div className={`rounded-2xl p-8 text-white mb-6 ${
           isPassed ? 'bg-gradient-to-r from-green-600 to-emerald-600' :
@@ -162,62 +209,305 @@ const ExaminationResults = () => {
           </div>
         </div>
 
-        {/* Score Summary */}
-        <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
-          <h2 className="text-2xl font-bold mb-6">Your Performance</h2>
-          
-          <div className="grid md:grid-cols-4 gap-4 mb-6">
-            <div className="text-center p-4 bg-blue-50 rounded-lg">
-              <div className="text-3xl font-bold text-blue-600">{result.percentage.toFixed(2)}%</div>
-              <div className="text-sm text-gray-600 mt-1">Percentage</div>
+        {/* Key Performance Metrics */}
+        <div className="grid md:grid-cols-4 gap-4 mb-6">
+          <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-2xl shadow-lg p-6 text-white">
+            <div className="flex items-center justify-between mb-2">
+              <Trophy className="w-8 h-8 opacity-80" />
+              <div className="text-3xl font-bold">{result.rank || 'N/A'}</div>
             </div>
-            <div className="text-center p-4 bg-purple-50 rounded-lg">
-              <div className="text-3xl font-bold text-purple-600">
-                {result.total_marks_obtained} / {result.total_marks}
+            <div className="text-purple-100">Your Rank</div>
+            {performanceStats && (
+              <div className="text-xs text-purple-200 mt-1">
+                Out of {performanceStats.unique_students} students
               </div>
-              <div className="text-sm text-gray-600 mt-1">Marks Obtained</div>
+            )}
+          </div>
+
+          <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl shadow-lg p-6 text-white">
+            <div className="flex items-center justify-between mb-2">
+              <Target className="w-8 h-8 opacity-80" />
+              <div className="text-3xl font-bold">{result.percentile?.toFixed(1) || 0}%</div>
             </div>
-            <div className="text-center p-4 bg-green-50 rounded-lg">
-              <div className="text-3xl font-bold text-green-600">{result.accuracy?.toFixed(2) || 0}%</div>
-              <div className="text-sm text-gray-600 mt-1">Accuracy</div>
-            </div>
-            <div className="text-center p-4 bg-orange-50 rounded-lg">
-              <div className="text-3xl font-bold text-orange-600">{formatTime(result.time_taken_seconds)}</div>
-              <div className="text-sm text-gray-600 mt-1">Time Taken</div>
+            <div className="text-blue-100">Percentile</div>
+            <div className="text-xs text-blue-200 mt-1">
+              Better than {result.percentile?.toFixed(0) || 0}% students
             </div>
           </div>
 
-          <div className="grid md:grid-cols-4 gap-4">
-            <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-lg">
-              <FileText className="w-8 h-8 text-gray-600" />
-              <div>
-                <div className="text-2xl font-bold">{result.total_questions}</div>
-                <div className="text-sm text-gray-600">Total Questions</div>
+          <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-2xl shadow-lg p-6 text-white">
+            <div className="flex items-center justify-between mb-2">
+              <Award className="w-8 h-8 opacity-80" />
+              <div className="text-3xl font-bold">
+                {result.total_marks_obtained} / {result.total_marks}
               </div>
             </div>
-            <div className="flex items-center gap-3 p-4 bg-green-50 rounded-lg">
-              <CheckCircle className="w-8 h-8 text-green-600" />
-              <div>
-                <div className="text-2xl font-bold text-green-600">{result.correct_answers}</div>
-                <div className="text-sm text-gray-600">Correct</div>
-              </div>
+            <div className="text-green-100">Score</div>
+            <div className="text-xs text-green-200 mt-1">
+              {result.percentage.toFixed(2)}% | Accuracy: {result.accuracy?.toFixed(2) || 0}%
             </div>
-            <div className="flex items-center gap-3 p-4 bg-red-50 rounded-lg">
-              <XCircle className="w-8 h-8 text-red-600" />
-              <div>
-                <div className="text-2xl font-bold text-red-600">{result.incorrect_answers}</div>
-                <div className="text-sm text-gray-600">Incorrect</div>
-              </div>
+          </div>
+
+          <div className="bg-gradient-to-br from-orange-500 to-orange-600 rounded-2xl shadow-lg p-6 text-white">
+            <div className="flex items-center justify-between mb-2">
+              <Clock className="w-8 h-8 opacity-80" />
+              <div className="text-3xl font-bold">{formatTime(result.time_taken_seconds)}</div>
             </div>
-            <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-lg">
-              <Circle className="w-8 h-8 text-gray-600" />
-              <div>
-                <div className="text-2xl font-bold text-gray-600">{result.unanswered_questions}</div>
-                <div className="text-sm text-gray-600">Unanswered</div>
-              </div>
+            <div className="text-orange-100">Time Taken</div>
+            <div className="text-xs text-orange-200 mt-1">
+              Avg: {formatAvgTime(result.average_time_per_question)}/question
             </div>
           </div>
         </div>
+
+        {/* Detailed Statistics Row */}
+        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <div className="bg-white rounded-2xl shadow-lg p-6">
+            <div className="flex items-center gap-3 mb-3">
+              <FileText className="w-6 h-6 text-gray-600" />
+              <div className="text-sm text-gray-600 font-medium">Questions</div>
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-sm">
+              <div>
+                <div className="text-2xl font-bold text-gray-900">{result.total_questions}</div>
+                <div className="text-gray-500">Total</div>
+              </div>
+              <div>
+                <div className="text-2xl font-bold text-blue-600">{result.attempted_questions}</div>
+                <div className="text-gray-500">Attempted</div>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl shadow-lg p-6">
+            <div className="flex items-center gap-3 mb-3">
+              <CheckCircle className="w-6 h-6 text-green-600" />
+              <div className="text-sm text-gray-600 font-medium">Correct</div>
+            </div>
+            <div className="text-3xl font-bold text-green-600 mb-1">{result.correct_answers}</div>
+            <div className="text-sm text-gray-500">
+              +{(result.correct_answers * examination.marks_per_question).toFixed(2)} marks
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl shadow-lg p-6">
+            <div className="flex items-center gap-3 mb-3">
+              <XCircle className="w-6 h-6 text-red-600" />
+              <div className="text-sm text-gray-600 font-medium">Incorrect</div>
+            </div>
+            <div className="text-3xl font-bold text-red-600 mb-1">{result.incorrect_answers}</div>
+            <div className="text-sm text-gray-500">
+              {result.negative_marks_deducted > 0 ? `-${result.negative_marks_deducted.toFixed(2)} marks` : 'No penalty'}
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl shadow-lg p-6">
+            <div className="flex items-center gap-3 mb-3">
+              <Circle className="w-6 h-6 text-gray-400" />
+              <div className="text-sm text-gray-600 font-medium">Unanswered</div>
+            </div>
+            <div className="text-3xl font-bold text-gray-600 mb-1">{result.unanswered_questions}</div>
+            <div className="text-sm text-gray-500">Not attempted</div>
+          </div>
+        </div>
+
+        {/* Performance Comparison */}
+        {performanceStats && (
+          <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
+            <div className="flex items-center gap-2 mb-4">
+              <Users className="w-6 h-6 text-purple-600" />
+              <h2 className="text-2xl font-bold">Performance Comparison</h2>
+            </div>
+            
+            <div className="grid md:grid-cols-3 gap-6">
+              <div className="text-center p-4 bg-green-50 rounded-lg">
+                <div className="text-sm text-gray-600 mb-1">Topper Score</div>
+                <div className="text-3xl font-bold text-green-600">{performanceStats.highest_score}</div>
+                <div className="text-xs text-gray-500 mt-1">
+                  {((performanceStats.highest_score / result.total_marks) * 100).toFixed(1)}%
+                </div>
+              </div>
+              
+              <div className="text-center p-4 bg-blue-50 rounded-lg">
+                <div className="text-sm text-gray-600 mb-1">Average Score</div>
+                <div className="text-3xl font-bold text-blue-600">{performanceStats.avg_score?.toFixed(2)}</div>
+                <div className="text-xs text-gray-500 mt-1">
+                  {performanceStats.avg_percentage?.toFixed(1)}%
+                </div>
+              </div>
+              
+              <div className="text-center p-4 bg-purple-50 rounded-lg">
+                <div className="text-sm text-gray-600 mb-1">Your Score</div>
+                <div className="text-3xl font-bold text-purple-600">{result.total_marks_obtained}</div>
+                <div className="text-xs text-gray-500 mt-1">
+                  {result.percentage.toFixed(1)}%
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-4 p-3 bg-gray-50 rounded-lg">
+              <div className="text-sm text-gray-600">
+                <span className="font-medium">Total Attempts:</span> {performanceStats.total_attempts} | 
+                <span className="font-medium ml-2">Unique Students:</span> {performanceStats.unique_students}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Visual Analytics */}
+        <div className="grid md:grid-cols-2 gap-6 mb-6">
+          {/* Performance Donut Chart */}
+          <div className="bg-white rounded-2xl shadow-lg p-6">
+            <div className="flex items-center gap-2 mb-4">
+              <BarChart3 className="w-6 h-6 text-purple-600" />
+              <h3 className="text-xl font-bold">Question-wise Breakdown</h3>
+            </div>
+            
+            <ResponsiveContainer width="100%" height={300}>
+              <PieChart>
+                <Pie
+                  data={performanceDonutData}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={60}
+                  outerRadius={100}
+                  paddingAngle={5}
+                  dataKey="value"
+                  label={({ name, value, percent }) => `${name}: ${value} (${(percent * 100).toFixed(0)}%)`}
+                >
+                  {performanceDonutData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={entry.color} />
+                  ))}
+                </Pie>
+                <Tooltip />
+              </PieChart>
+            </ResponsiveContainer>
+
+            <div className="flex justify-center gap-6 mt-4 text-sm">
+              <div className="flex items-center gap-2">
+                <div className="w-4 h-4 rounded bg-green-500"></div>
+                <span>Correct ({result.correct_answers})</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-4 h-4 rounded bg-red-500"></div>
+                <span>Incorrect ({result.incorrect_answers})</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-4 h-4 rounded bg-gray-400"></div>
+                <span>Unanswered ({result.unanswered_questions})</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Subject-wise Performance Bar Chart */}
+          {subjectPerformance.length > 0 && (
+            <div className="bg-white rounded-2xl shadow-lg p-6">
+              <div className="flex items-center gap-2 mb-4">
+                <TrendingUp className="w-6 h-6 text-blue-600" />
+                <h3 className="text-xl font-bold">Subject-wise Performance</h3>
+              </div>
+              
+              <ResponsiveContainer width="100%" height={300}>
+                <BarChart data={subjectPerformance}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="subject" angle={-45} textAnchor="end" height={80} />
+                  <YAxis />
+                  <Tooltip />
+                  <Legend />
+                  <Bar dataKey="correct_answers" fill="#10b981" name="Correct" />
+                  <Bar dataKey="incorrect_answers" fill="#ef4444" name="Incorrect" />
+                  <Bar dataKey="unanswered" fill="#9ca3af" name="Unanswered" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </div>
+
+        {/* Subject-wise Detailed Analysis */}
+        {subjectPerformance.length > 0 && (
+          <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
+            <h3 className="text-xl font-bold mb-4">Subject-wise Analysis</h3>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead className="bg-gray-50">
+                  <tr>
+                    <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700">Subject</th>
+                    <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700">Total</th>
+                    <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700">Correct</th>
+                    <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700">Incorrect</th>
+                    <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700">Unanswered</th>
+                    <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700">Marks</th>
+                    <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700">Accuracy</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-200">
+                  {subjectPerformance.map((subject, index) => (
+                    <tr key={index} className="hover:bg-gray-50">
+                      <td className="px-4 py-3 text-sm font-medium text-gray-900">{subject.subject}</td>
+                      <td className="px-4 py-3 text-sm text-center text-gray-700">{subject.total_questions}</td>
+                      <td className="px-4 py-3 text-sm text-center text-green-600 font-medium">{subject.correct_answers}</td>
+                      <td className="px-4 py-3 text-sm text-center text-red-600 font-medium">{subject.incorrect_answers}</td>
+                      <td className="px-4 py-3 text-sm text-center text-gray-500">{subject.unanswered}</td>
+                      <td className="px-4 py-3 text-sm text-center font-medium text-gray-900">{subject.marks_obtained}</td>
+                      <td className="px-4 py-3 text-sm text-center">
+                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                          subject.accuracy >= 70 ? 'bg-green-100 text-green-700' :
+                          subject.accuracy >= 50 ? 'bg-yellow-100 text-yellow-700' :
+                          'bg-red-100 text-red-700'
+                        }`}>
+                          {subject.accuracy.toFixed(1)}%
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* Topic-wise Detailed Analysis */}
+        {topicPerformance.length > 0 && (
+          <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
+            <h3 className="text-xl font-bold mb-4">Topic-wise Analysis</h3>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead className="bg-gray-50">
+                  <tr>
+                    <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700">Subject</th>
+                    <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700">Topic</th>
+                    <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700">Total</th>
+                    <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700">Correct</th>
+                    <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700">Incorrect</th>
+                    <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700">Marks</th>
+                    <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700">Accuracy</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-200">
+                  {topicPerformance.map((topic, index) => (
+                    <tr key={index} className="hover:bg-gray-50">
+                      <td className="px-4 py-3 text-sm text-gray-700">{topic.subject}</td>
+                      <td className="px-4 py-3 text-sm font-medium text-gray-900">{topic.topic}</td>
+                      <td className="px-4 py-3 text-sm text-center text-gray-700">{topic.total_questions}</td>
+                      <td className="px-4 py-3 text-sm text-center text-green-600 font-medium">{topic.correct_answers}</td>
+                      <td className="px-4 py-3 text-sm text-center text-red-600 font-medium">{topic.incorrect_answers}</td>
+                      <td className="px-4 py-3 text-sm text-center font-medium text-gray-900">{topic.marks_obtained}</td>
+                      <td className="px-4 py-3 text-sm text-center">
+                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                          topic.accuracy >= 70 ? 'bg-green-100 text-green-700' :
+                          topic.accuracy >= 50 ? 'bg-yellow-100 text-yellow-700' :
+                          'bg-red-100 text-red-700'
+                        }`}>
+                          {topic.accuracy.toFixed(1)}%
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
 
         {/* Solutions Toggle */}
         <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
@@ -226,12 +516,20 @@ const ExaminationResults = () => {
               <h3 className="text-xl font-bold">Review Your Answers</h3>
               <p className="text-gray-600 text-sm mt-1">View detailed solutions and explanations</p>
             </div>
-            <button
-              onClick={() => setShowSolutions(!showSolutions)}
-              className="px-6 py-3 bg-purple-600 text-white font-medium rounded-lg hover:bg-purple-700 transition"
-            >
-              {showSolutions ? 'Hide Solutions' : 'Show Solutions'}
-            </button>
+            <div className="flex gap-3">
+              <button
+                onClick={() => navigate(`/examinations/${examId}/attempt/${attemptId}/solutions`)}
+                className="px-6 py-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white font-medium rounded-lg hover:opacity-90 transition"
+              >
+                📖 View Solutions (Testbook Style)
+              </button>
+              <button
+                onClick={() => setShowSolutions(!showSolutions)}
+                className="px-6 py-3 bg-purple-600 text-white font-medium rounded-lg hover:bg-purple-700 transition"
+              >
+                {showSolutions ? 'Hide Solutions' : 'Show Solutions (Quick View)'}
+              </button>
+            </div>
           </div>
         </div>
 

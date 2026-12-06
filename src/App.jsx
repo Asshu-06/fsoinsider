@@ -23,6 +23,7 @@ import PublicExaminations from './pages/public/Examinations'
 import ExaminationInstructions from './pages/public/ExaminationInstructions'
 import ExaminationInterface from './pages/public/ExaminationInterface'
 import ExaminationResults from './pages/public/ExaminationResults'
+import ExaminationSolutions from './pages/public/ExaminationSolutions'
 import PublicFSSAIUpdates from './pages/public/FSSAIUpdates'
 import PublicBlogs from './pages/public/Blogs'
 import About from './pages/public/About'
@@ -140,6 +141,7 @@ function App() {
         <Route path="/examinations/:examId" element={<ExaminationInstructions />} />
         <Route path="/examinations/:examId/attempt/:attemptId" element={<ExaminationInterface />} />
         <Route path="/examinations/:examId/results/:attemptId" element={<ExaminationResults />} />
+        <Route path="/examinations/:examId/attempt/:attemptId/solutions" element={<ExaminationSolutions />} />
 
         {/* Auth Routes */}
         <Route path="/login" element={<Login />} />

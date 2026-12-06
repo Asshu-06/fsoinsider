@@ -33,6 +33,8 @@ const MyBooks = () => {
 
   const fetchPurchases = async (userId) => {
     try {
+      console.log('Fetching purchases for user:', userId)
+      
       const { data, error } = await supabase
         .from('purchases')
         .select(`
@@ -46,18 +48,25 @@ const MyBooks = () => {
             cover_image_url,
             pdf_url,
             pages,
-            language,
-            author
+            language
           )
         `)
         .eq('user_id', userId)
         .eq('payment_status', 'completed')
         .order('purchased_at', { ascending: false })
 
-      if (error) throw error
+      console.log('Purchases query result:', { data, error })
+
+      if (error) {
+        console.error('Error fetching purchases:', error)
+        throw error
+      }
+      
+      console.log('Fetched purchases:', data?.length || 0)
       setPurchases(data || [])
     } catch (error) {
       console.error('Error fetching purchases:', error)
+      alert(`Error loading your books: ${error.message}`)
     } finally {
       setLoading(false)
     }
