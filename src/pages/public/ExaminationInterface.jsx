@@ -210,10 +210,20 @@ const ExaminationInterface = () => {
   }
 
   const handleAnswerSelect = (questionId, optionKey) => {
-    setAnswers(prev => ({
-      ...prev,
-      [questionId]: optionKey
-    }))
+    setAnswers(prev => {
+      const currentAnswer = prev[questionId]
+      // If clicking the same option, deselect it
+      if (currentAnswer === optionKey) {
+        const newAnswers = { ...prev }
+        delete newAnswers[questionId]
+        return newAnswers
+      }
+      // Otherwise, select the new option
+      return {
+        ...prev,
+        [questionId]: optionKey
+      }
+    })
   }
 
   const handleMarkForReview = (questionId) => {

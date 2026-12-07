@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Plus, Search, Edit, Trash2 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
+import { showToast } from '../../utils/toast'
 
 const CourseCategories = () => {
   const [categories, setCategories] = useState([])
@@ -76,9 +77,10 @@ const CourseCategories = () => {
       setEditingCategory(null)
       setFormData({ name: '', description: '' })
       fetchCategories()
+      showToast.success(editingCategory ? 'Category updated successfully!' : 'Category created successfully!')
     } catch (error) {
       console.error('Error saving category:', error)
-      alert('Error saving category')
+      showToast.error('Error saving category')
     }
   }
 
@@ -102,9 +104,10 @@ const CourseCategories = () => {
 
       if (error) throw error
       fetchCategories()
+      showToast.success('Category deleted successfully!')
     } catch (error) {
       console.error('Error deleting category:', error)
-      alert('Error deleting category')
+      showToast.error('Error deleting category')
     }
   }
 

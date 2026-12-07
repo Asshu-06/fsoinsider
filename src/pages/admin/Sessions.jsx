@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Video, Plus, X, Edit, Trash2, Calendar, Clock } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
+import { showToast } from '../../utils/toast'
 
 const Sessions = () => {
   const [showModal, setShowModal] = useState(false)
@@ -87,9 +88,10 @@ const Sessions = () => {
         topic: '',
         status: 'scheduled'
       })
+      showToast.success(editingSession ? 'Session updated successfully!' : 'Session scheduled successfully!')
     } catch (error) {
       console.error('Error saving session:', error)
-      alert('Failed to save session')
+      showToast.error('Failed to save session')
     }
   }
 
@@ -118,9 +120,10 @@ const Sessions = () => {
 
       if (error) throw error
       await fetchSessions()
+      showToast.success('Session deleted successfully!')
     } catch (error) {
       console.error('Error deleting session:', error)
-      alert('Failed to delete session')
+      showToast.error('Failed to delete session')
     }
   }
 

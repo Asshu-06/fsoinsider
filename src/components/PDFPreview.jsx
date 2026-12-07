@@ -5,7 +5,7 @@ import * as pdfjsLib from 'pdfjs-dist'
 // Set the worker
 pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs'
 
-const PDFPreview = ({ pdfUrl, isOpen, onClose, previewMode = 'full' }) => {
+const PDFPreview = ({ pdfUrl, isOpen, onClose, previewMode = 'full', previewPages = 0, previewType = 'pages' }) => {
   const [pdf, setPdf] = useState(null)
   const [currentPage, setCurrentPage] = useState(1)
   const [totalPages, setTotalPages] = useState(0)
@@ -40,10 +40,19 @@ const PDFPreview = ({ pdfUrl, isOpen, onClose, previewMode = 'full' }) => {
       setPdf(pdfDoc)
       setTotalPages(pdfDoc.numPages)
       
-      // Calculate max allowed pages based on preview mode
+      // Calculate max allowed pages based on preview settings
       let maxPages = pdfDoc.numPages
       if (previewMode === 'limited') {
-        maxPages = Math.ceil(pdfDoc.numPages * 0.2) // 20% of pages
+        if (previewPages > 0) {
+          if (previewType === 'percentage') {
+            maxPages = Math.ceil((previewPages / 100) * pdfDoc.numPages)
+          } else {
+            maxPages = Math.min(previewPages, pdfDoc.numPages)
+          }
+        } else {
+          // Default to 20% if no preview settings
+          maxPages = Math.ceil(pdfDoc.numPages * 0.2)
+        }
       }
       setMaxAllowedPages(maxPages)
       

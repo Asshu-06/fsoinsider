@@ -10,13 +10,20 @@ const Courses = () => {
   const [showModal, setShowModal] = useState(false)
   const [editingCourse, setEditingCourse] = useState(null)
   const [uploadingImage, setUploadingImage] = useState(false)
+  const [uploadingVideo, setUploadingVideo] = useState(false)
+  const [uploadingVideoThumbnail, setUploadingVideoThumbnail] = useState(false)
   const [formData, setFormData] = useState({
     category_id: '',
     title: '',
     description: '',
     price: '',
     image_url: '',
-    published: false
+    published: false,
+    video_url: '',
+    video_duration: '',
+    video_thumbnail_url: '',
+    is_paid: true,
+    preview_video_url: ''
   })
 
   useEffect(() => {
@@ -109,6 +116,76 @@ const Courses = () => {
     }
   }
 
+  const handleVideoUpload = async (e) => {
+    const file = e.target.files[0]
+    if (!file) return
+
+    if (!file.type.startsWith('video/')) {
+      alert('Please select a video file')
+      return
+    }
+
+    setUploadingVideo(true)
+    try {
+      const fileExt = file.name.split('.').pop()
+      const fileName = `video_${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`
+      const filePath = `courses/${fileName}`
+
+      const { error: uploadError } = await supabase.storage
+        .from('courses')
+        .upload(filePath, file)
+
+      if (uploadError) throw uploadError
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('courses')
+        .getPublicUrl(filePath)
+
+      setFormData({ ...formData, video_url: publicUrl })
+      alert('Video uploaded successfully!')
+    } catch (error) {
+      console.error('Error uploading video:', error)
+      alert('Error uploading video: ' + (error.message || 'Unknown error'))
+    } finally {
+      setUploadingVideo(false)
+    }
+  }
+
+  const handleVideoThumbnailUpload = async (e) => {
+    const file = e.target.files[0]
+    if (!file) return
+
+    if (!file.type.startsWith('image/')) {
+      alert('Please select an image file')
+      return
+    }
+
+    setUploadingVideoThumbnail(true)
+    try {
+      const fileExt = file.name.split('.').pop()
+      const fileName = `thumbnail_${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`
+      const filePath = `courses/${fileName}`
+
+      const { error: uploadError } = await supabase.storage
+        .from('courses')
+        .upload(filePath, file)
+
+      if (uploadError) throw uploadError
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('courses')
+        .getPublicUrl(filePath)
+
+      setFormData({ ...formData, video_thumbnail_url: publicUrl })
+      alert('Thumbnail uploaded successfully!')
+    } catch (error) {
+      console.error('Error uploading thumbnail:', error)
+      alert('Error uploading thumbnail: ' + (error.message || 'Unknown error'))
+    } finally {
+      setUploadingVideoThumbnail(false)
+    }
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
 
@@ -116,7 +193,9 @@ const Courses = () => {
       const courseData = {
         ...formData,
         price: parseFloat(formData.price) || 0,
-        category_id: formData.category_id || null
+        category_id: formData.category_id || null,
+        video_duration: parseInt(formData.video_duration) || null,
+        is_paid: formData.is_paid
       }
 
       if (editingCourse) {
@@ -142,7 +221,12 @@ const Courses = () => {
         description: '',
         price: '',
         image_url: '',
-        published: false
+        published: false,
+        video_url: '',
+        video_duration: '',
+        video_thumbnail_url: '',
+        is_paid: true,
+        preview_video_url: ''
       })
       fetchCourses()
     } catch (error) {
@@ -159,7 +243,12 @@ const Courses = () => {
       description: course.description || '',
       price: course.price.toString(),
       image_url: course.image_url || '',
-      published: course.published
+      published: course.published,
+      video_url: course.video_url || '',
+      video_duration: course.video_duration?.toString() || '',
+      video_thumbnail_url: course.video_thumbnail_url || '',
+      is_paid: course.is_paid !== undefined ? course.is_paid : true,
+      preview_video_url: course.preview_video_url || ''
     })
     setShowModal(true)
   }
@@ -461,7 +550,95 @@ const Courses = () => {
                   )}
                 </div>
 
-                <div className="flex items-center gap-2">
+                {/* Video Section */}
+                <div className="border-t pt-4">
+                  <h3 className="font-semibold text-gray-900 mb-3">🎥 Course Video</h3>
+                  
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-gray-700 font-medium mb-2">
+                        Course Video
+                      </label>
+                      <input
+                        type="file"
+                        accept="video/*"
+                        onChange={handleVideoUpload}
+                        disabled={uploadingVideo}
+                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                      />
+                      {uploadingVideo && <p className="text-sm text-gray-500 mt-1">Uploading video...</p>}
+                      {formData.video_url && (
+                        <p className="text-sm text-green-600 mt-1">✓ Video uploaded</p>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-gray-700 font-medium mb-2">
+                          Video Duration (seconds)
+                        </label>
+                        <input
+                          type="number"
+                          value={formData.video_duration}
+                          onChange={(e) => setFormData({ ...formData, video_duration: e.target.value })}
+                          min="0"
+                          placeholder="e.g., 1800"
+                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                      </div>
+                      
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          id="is_paid"
+                          checked={formData.is_paid}
+                          onChange={(e) => setFormData({ ...formData, is_paid: e.target.checked })}
+                          className="w-4 h-4 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
+                        />
+                        <label htmlFor="is_paid" className="text-gray-700 font-medium">
+                          Paid Video (Requires Purchase)
+                        </label>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-gray-700 font-medium mb-2">
+                        Video Thumbnail
+                      </label>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleVideoThumbnailUpload}
+                        disabled={uploadingVideoThumbnail}
+                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                      />
+                      {uploadingVideoThumbnail && <p className="text-sm text-gray-500 mt-1">Uploading thumbnail...</p>}
+                      {formData.video_thumbnail_url && (
+                        <img
+                          src={formData.video_thumbnail_url}
+                          alt="Video thumbnail"
+                          className="mt-2 w-32 h-20 object-cover rounded"
+                        />
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="block text-gray-700 font-medium mb-2">
+                        Preview Video URL (Optional)
+                      </label>
+                      <input
+                        type="url"
+                        value={formData.preview_video_url}
+                        onChange={(e) => setFormData({ ...formData, preview_video_url: e.target.value })}
+                        placeholder="https://youtube.com/watch?v=..."
+                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                      <p className="text-xs text-gray-500 mt-1">URL to a preview video (e.g., YouTube) that users can watch without payment</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 border-t pt-4">
                   <input
                     type="checkbox"
                     id="published"

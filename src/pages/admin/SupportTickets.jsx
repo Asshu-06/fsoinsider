@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Headphones, Plus, X, Edit, Trash2, Clock, CheckCircle, AlertCircle } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
+import { showToast } from '../../utils/toast'
 
 const SupportTickets = () => {
   const [showModal, setShowModal] = useState(false)
@@ -70,9 +71,10 @@ const SupportTickets = () => {
       setShowModal(false)
       setEditingTicket(null)
       setFormData({ subject: '', priority: 'medium', description: '', status: 'open' })
+      showToast.success(editingTicket ? 'Ticket updated successfully!' : 'Ticket created successfully!')
     } catch (error) {
       console.error('Error saving ticket:', error)
-      alert('Failed to save ticket')
+      showToast.error('Failed to save ticket')
     }
   }
 
@@ -98,9 +100,10 @@ const SupportTickets = () => {
 
       if (error) throw error
       await fetchTickets()
+      showToast.success('Ticket deleted successfully!')
     } catch (error) {
       console.error('Error deleting ticket:', error)
-      alert('Failed to delete ticket')
+      showToast.error('Failed to delete ticket')
     }
   }
 

@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { Upload, Download, ArrowLeft, Save, FileSpreadsheet } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { parseExcelFile, parseCSVFile, generateSampleTemplate, validateFileType, parsePDFFile, parseWordFile } from '../../utils/fileParser'
+import { showToast } from '../../utils/toast'
 
 const CreateExamination = () => {
   const navigate = useNavigate()
@@ -117,7 +118,7 @@ const CreateExamination = () => {
     if (!file) return
 
     if (!validateFileType(file)) {
-      alert('Invalid file type. Please upload Excel (.xlsx, .xls), CSV, PDF, or Word (.doc, .docx) file.')
+      showToast.error('Invalid file type. Please upload Excel (.xlsx, .xls), CSV, PDF, or Word (.doc, .docx) file.')
       return
     }
 
@@ -148,15 +149,15 @@ const CreateExamination = () => {
         const totalMarks = result.questions.length * formData.marks_per_question
         setFormData(prev => ({ ...prev, total_marks: totalMarks }))
 
-        alert(`Successfully extracted ${result.questions.length} questions from ${file.name}!`)
+        showToast.success(`Successfully extracted ${result.questions.length} questions from ${file.name}!`)
       } else {
         setParseErrors(result.errors || [result.message])
-        alert('Failed to parse file. Please check the format.')
+        showToast.error('Failed to parse file. Please check the format.')
       }
     } catch (error) {
       console.error('Error parsing file:', error)
       setParseErrors([error.message])
-      alert(error.message || 'Failed to parse file')
+      showToast.error(error.message || 'Failed to parse file')
     } finally {
       setUploading(false)
     }
@@ -177,10 +178,10 @@ const CreateExamination = () => {
       if (error) throw error
 
       setFormData({ ...formData, published: newPublishedState })
-      alert(`Examination ${newPublishedState ? 'published' : 'unpublished'} successfully!`)
+      showToast.success(`Examination ${newPublishedState ? 'published' : 'unpublished'} successfully!`)
     } catch (error) {
       console.error('Error updating publish status:', error)
-      alert('Error updating publish status')
+      showToast.error('Error updating publish status')
     } finally {
       setPublishing(false)
     }
@@ -190,12 +191,12 @@ const CreateExamination = () => {
     e.preventDefault()
 
     if (!formData.title || !formData.duration_minutes) {
-      alert('Please fill in all required fields')
+      showToast.warning('Please fill in all required fields')
       return
     }
 
     if (extractedQuestions.length === 0 && !isEditing) {
-      alert('Please upload a question file with questions')
+      showToast.warning('Please upload a question file with questions')
       return
     }
 
@@ -252,7 +253,7 @@ const CreateExamination = () => {
           state: { questions: extractedQuestions }
         })
       } else {
-        alert('Examination saved successfully!')
+        showToast.success('Examination saved successfully!')
         navigate('/admin/examinations')
       }
     } catch (error) {
@@ -276,7 +277,8 @@ const CreateExamination = () => {
         errorMessage += '\nHint: ' + error.hint
       }
       
-      alert(errorMessage + '\n\nCheck console for full details.')
+      showToast.error(errorMessage)
+      console.log('Check console for full details.')
     } finally {
       setLoading(false)
     }

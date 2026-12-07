@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { MessageSquare, Plus, X, Edit, Trash2, Star } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
+import { showToast } from '../../utils/toast'
 
 const Testimonials = () => {
   const [testimonials, setTestimonials] = useState([])
@@ -58,9 +59,10 @@ const Testimonials = () => {
       setEditingTestimonial(null)
       setFormData({ name: '', role: '', content: '', rating: 5, published: true })
       fetchTestimonials()
+      showToast.success(editingTestimonial ? 'Testimonial updated successfully!' : 'Testimonial added successfully!')
     } catch (error) {
       console.error('Error saving testimonial:', error)
-      alert(`Error saving testimonial: ${error.message}`)
+      showToast.error(`Error saving testimonial: ${error.message}`)
     }
   }
 
@@ -87,9 +89,10 @@ const Testimonials = () => {
 
       if (error) throw error
       fetchTestimonials()
+      showToast.success('Testimonial deleted successfully!')
     } catch (error) {
       console.error('Error deleting testimonial:', error)
-      alert('Error deleting testimonial')
+      showToast.error('Error deleting testimonial')
     }
   }
 

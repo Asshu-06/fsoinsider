@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Video, Plus, X, Edit, Trash2 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
+import { showToast } from '../../utils/toast'
 
 const YouTubePreviews = () => {
   const [videos, setVideos] = useState([])
@@ -57,9 +58,10 @@ const YouTubePreviews = () => {
       setEditingVideo(null)
       setFormData({ title: '', video_url: '', description: '', published: true })
       fetchVideos()
+      showToast.success(editingVideo ? 'Video updated successfully!' : 'Video added successfully!')
     } catch (error) {
       console.error('Error saving video:', error)
-      alert(`Error saving video: ${error.message}`)
+      showToast.error(`Error saving video: ${error.message}`)
     }
   }
 
@@ -85,9 +87,10 @@ const YouTubePreviews = () => {
 
       if (error) throw error
       fetchVideos()
+      showToast.success('Video deleted successfully!')
     } catch (error) {
       console.error('Error deleting video:', error)
-      alert('Error deleting video')
+      showToast.error('Error deleting video')
     }
   }
 

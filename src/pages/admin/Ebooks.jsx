@@ -33,7 +33,9 @@ const Ebooks = () => {
     meta_keywords: '',
     meta_description: '',
     faq: [],
-    published: false
+    published: false,
+    preview_pages: '',
+    preview_type: 'pages'
   })
   const [faqInput, setFaqInput] = useState({ title: '', description: '' })
 
@@ -358,7 +360,9 @@ const Ebooks = () => {
         original_price: parseFloat(formData.original_price) || 0,
         sale_price: parseFloat(formData.sale_price) || 0,
         pages: parseInt(formData.pages) || null,
-        category_id: formData.category_id || null
+        category_id: formData.category_id || null,
+        preview_pages: parseInt(formData.preview_pages) || 0,
+        preview_type: formData.preview_type || 'pages'
       }
 
       if (editingEbook) {
@@ -407,7 +411,9 @@ const Ebooks = () => {
       meta_keywords: '',
       meta_description: '',
       faq: [],
-      published: false
+      published: false,
+      preview_pages: '',
+      preview_type: 'pages'
     })
     setFaqInput({ title: '', description: '' })
   }
@@ -432,7 +438,9 @@ const Ebooks = () => {
       meta_keywords: ebook.meta_keywords || '',
       meta_description: ebook.meta_description || '',
       faq: ebook.faq || [],
-      published: ebook.published
+      published: ebook.published,
+      preview_pages: ebook.preview_pages?.toString() || '',
+      preview_type: ebook.preview_type || 'pages'
     })
     setShowModal(true)
   }
@@ -900,6 +908,46 @@ const Ebooks = () => {
                       placeholder="499"
                       className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
+                  </div>
+                </div>
+
+                {/* Preview Controls */}
+                <div className="border-t pt-4">
+                  <h3 className="font-semibold text-gray-900 mb-3">📖 Preview Settings</h3>
+                  <p className="text-sm text-gray-600 mb-4">Control how many pages users can preview before purchasing</p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-gray-700 font-medium mb-2">
+                        Preview Type
+                      </label>
+                      <select
+                        value={formData.preview_type}
+                        onChange={(e) => setFormData({ ...formData, preview_type: e.target.value })}
+                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      >
+                        <option value="pages">Number of Pages</option>
+                        <option value="percentage">Percentage of Pages</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-gray-700 font-medium mb-2">
+                        {formData.preview_type === 'pages' ? 'Number of Preview Pages' : 'Preview Percentage'}
+                      </label>
+                      <input
+                        type="number"
+                        value={formData.preview_pages}
+                        onChange={(e) => setFormData({ ...formData, preview_pages: e.target.value })}
+                        min="0"
+                        max={formData.preview_type === 'percentage' ? '100' : undefined}
+                        placeholder={formData.preview_type === 'pages' ? 'e.g., 10' : 'e.g., 20'}
+                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      />
+                      <p className="text-xs text-gray-500 mt-1">
+                        {formData.preview_type === 'pages' 
+                          ? 'Set to 0 to disable preview' 
+                          : 'Enter percentage (1-100)'}
+                      </p>
+                    </div>
                   </div>
                 </div>
 

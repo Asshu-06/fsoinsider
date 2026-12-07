@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Search, Clock, FileText, Award, Play, Lock } from 'lucide-react'
+import { Search, Clock, FileText, Award, Play, Lock, TrendingUp, CheckCircle, XCircle, Eye } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 
 const Examinations = () => {
@@ -11,6 +11,9 @@ const Examinations = () => {
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('')
   const [user, setUser] = useState(null)
+  const [myAttempts, setMyAttempts] = useState([])
+  const [loadingAttempts, setLoadingAttempts] = useState(true)
+  const [showMyAttempts, setShowMyAttempts] = useState(false)
 
   useEffect(() => {
     checkUser()
@@ -21,6 +24,47 @@ const Examinations = () => {
   const checkUser = async () => {
     const { data: { user } } = await supabase.auth.getUser()
     setUser(user)
+    if (user) {
+      fetchMyAttempts(user.id)
+    }
+  }
+
+  const fetchMyAttempts = async (userId) => {
+    try {
+      setLoadingAttempts(true)
+      const { data, error } = await supabase
+        .from('exam_attempts')
+        .select(`
+          *,
+          examinations(
+            id,
+            title,
+            duration_minutes,
+            total_marks,
+            exam_categories(name)
+          ),
+          exam_results(
+            total_marks_obtained,
+            percentage,
+            pass_status,
+            correct_answers,
+            incorrect_answers,
+            rank,
+            percentile
+          )
+        `)
+        .eq('user_id', userId)
+        .eq('status', 'completed')
+        .order('submitted_at', { ascending: false })
+        .limit(10)
+
+      if (error) throw error
+      setMyAttempts(data || [])
+    } catch (error) {
+      console.error('Error fetching my attempts:', error)
+    } finally {
+      setLoadingAttempts(false)
+    }
   }
 
   const fetchCategories = async () => {
@@ -108,7 +152,7 @@ const Examinations = () => {
       {/* Search and Filter */}
       <section className="container mx-auto px-4 -mt-8 relative z-20">
         <div className="bg-white rounded-2xl shadow-xl p-6">
-          <div className="grid md:grid-cols-2 gap-4">
+          <div className="grid md:grid-cols-3 gap-4">
             <div className="relative">
               <input
                 type="text"
@@ -131,12 +175,142 @@ const Examinations = () => {
                 </option>
               ))}
             </select>
+            {user && myAttempts.length > 0 && (
+              <button
+                onClick={() => setShowMyAttempts(!showMyAttempts)}
+                className={`px-4 py-3 rounded-lg font-medium transition ${
+                  showMyAttempts
+                    ? 'bg-purple-600 text-white hover:bg-purple-700'
+                    : 'border border-gray-300 text-gray-700 hover:bg-gray-50'
+                }`}
+              >
+                {showMyAttempts ? 'Show All Tests' : `My Attempts (${myAttempts.length})`}
+              </button>
+            )}
           </div>
         </div>
       </section>
 
-      {/* Examinations Grid */}
-      <section className="container mx-auto px-4 py-12">
+      {/* My Attempted Tests Section */}
+      {user && showMyAttempts && (
+        <section className="container mx-auto px-4 py-12">
+          <h2 className="text-3xl font-bold text-gray-900 mb-6">My Attempted Tests</h2>
+          
+          {loadingAttempts ? (
+            <div className="text-center py-12">
+              <div className="text-xl text-gray-600">Loading your attempts...</div>
+            </div>
+          ) : myAttempts.length === 0 ? (
+            <div className="text-center py-12 bg-white rounded-2xl shadow-lg">
+              <FileText className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+              <div className="text-xl text-gray-600 mb-2">No attempted tests yet</div>
+              <p className="text-gray-500">Start taking tests to see your attempts here</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {myAttempts.map((attempt) => {
+                const result = attempt.exam_results?.[0]
+                const exam = attempt.examinations
+                const isPassed = result?.pass_status === true
+                
+                return (
+                  <div
+                    key={attempt.id}
+                    className="bg-white rounded-2xl shadow-lg hover:shadow-xl transition p-6"
+                  >
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-2">
+                          <h3 className="text-xl font-bold text-gray-900">{exam?.title}</h3>
+                          {result && (
+                            <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                              isPassed
+                                ? 'bg-green-100 text-green-700'
+                                : 'bg-red-100 text-red-700'
+                            }`}>
+                              {isPassed ? 'Passed' : 'Failed'}
+                            </span>
+                          )}
+                        </div>
+                        
+                        {exam?.exam_categories && (
+                          <span className="text-sm text-gray-600 mb-3 inline-block">
+                            {exam.exam_categories.name}
+                          </span>
+                        )}
+                        
+                        <div className="grid grid-cols-2 md:grid-cols-5 gap-3 text-sm mt-3">
+                          <div>
+                            <span className="text-gray-600">Score:</span>
+                            <span className="ml-2 font-bold text-purple-600">
+                              {result?.total_marks_obtained || 0} / {exam?.total_marks}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-gray-600">Percentage:</span>
+                            <span className="ml-2 font-bold text-blue-600">
+                              {result?.percentage?.toFixed(2) || 0}%
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-gray-600">Rank:</span>
+                            <span className="ml-2 font-bold text-orange-600">
+                              {result?.rank || 'N/A'}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-gray-600">Correct:</span>
+                            <span className="ml-2 font-bold text-green-600">
+                              {result?.correct_answers || 0}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-gray-600">Incorrect:</span>
+                            <span className="ml-2 font-bold text-red-600">
+                              {result?.incorrect_answers || 0}
+                            </span>
+                          </div>
+                        </div>
+                        
+                        <div className="text-xs text-gray-500 mt-2">
+                          Attempted on: {new Date(attempt.submitted_at).toLocaleDateString('en-IN', {
+                            day: 'numeric',
+                            month: 'short',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                          })}
+                        </div>
+                      </div>
+                      
+                      <div className="flex flex-col gap-2">
+                        <button
+                          onClick={() => navigate(`/examinations/${exam.id}/results/${attempt.id}`)}
+                          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition flex items-center justify-center gap-2 whitespace-nowrap"
+                        >
+                          <Eye className="w-4 h-4" />
+                          View Report
+                        </button>
+                        <button
+                          onClick={() => navigate(`/examinations/${exam.id}/attempt/${attempt.id}/solutions`)}
+                          className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition flex items-center justify-center gap-2 whitespace-nowrap"
+                        >
+                          <FileText className="w-4 h-4" />
+                          View Solutions
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Examinations Grid - Only show when not viewing my attempts */}
+      {!showMyAttempts && (
+        <section className="container mx-auto px-4 py-12">
         {loading ? (
           <div className="text-center py-12">
             <div className="text-xl text-gray-600">Loading examinations...</div>
@@ -216,6 +390,7 @@ const Examinations = () => {
           </div>
         )}
       </section>
+      )}
     </div>
   )
 }

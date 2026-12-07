@@ -19,6 +19,7 @@ const ExaminationResults = () => {
   const [performanceStats, setPerformanceStats] = useState(null)
   const [subjectPerformance, setSubjectPerformance] = useState([])
   const [topicPerformance, setTopicPerformance] = useState([])
+  const [revealedQuestions, setRevealedQuestions] = useState({}) // Track which questions have revealed answers
 
   useEffect(() => {
     fetchResults()
@@ -148,6 +149,13 @@ const ExaminationResults = () => {
     const minutes = Math.floor((seconds % 3600) / 60)
     const secs = seconds % 60
     return `${hours}h ${minutes}m ${secs}s`
+  }
+
+  const handleRevealAnswer = (questionId) => {
+    setRevealedQuestions(prev => ({
+      ...prev,
+      [questionId]: true
+    }))
   }
 
   if (loading || !examination || !result || !attempt) {
@@ -541,6 +549,7 @@ const ExaminationResults = () => {
               const correctAnswer = correctAnswers[question.id]
               const isCorrect = userAnswer?.isCorrect
               const wasAnswered = userAnswer?.selected !== null && userAnswer?.selected !== undefined
+              const isRevealed = revealedQuestions[question.id] || false
 
               return (
                 <div
@@ -582,11 +591,14 @@ const ExaminationResults = () => {
                         const isUserSelected = userAnswer?.selected === option.option_key
                         const isCorrectOption = correctAnswer === option.option_key
                         
+                        // Show correct answer only if revealed
+                        const showCorrectAnswer = isRevealed
+                        
                         return (
                           <div
                             key={option.id}
                             className={`p-3 rounded-lg border-2 ${
-                              isCorrectOption ? 'border-green-500 bg-green-50' :
+                              showCorrectAnswer && isCorrectOption ? 'border-green-500 bg-green-50' :
                               isUserSelected && !isCorrect ? 'border-red-500 bg-red-50' :
                               'border-gray-200'
                             }`}
@@ -594,7 +606,7 @@ const ExaminationResults = () => {
                             <div className="flex items-start gap-2">
                               <span className="font-medium">{option.option_key}.</span>
                               <span className="flex-1">{option.option_text}</span>
-                              {isCorrectOption && (
+                              {showCorrectAnswer && isCorrectOption && (
                                 <span className="text-xs bg-green-600 text-white px-2 py-1 rounded">
                                   Correct Answer
                                 </span>
@@ -615,8 +627,20 @@ const ExaminationResults = () => {
                       })}
                   </div>
 
-                  {/* Explanation */}
-                  {question.explanation && (
+                  {/* Reveal Answer Button */}
+                  {!isRevealed && (
+                    <div className="mt-4 ml-9">
+                      <button
+                        onClick={() => handleRevealAnswer(question.id)}
+                        className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm font-medium"
+                      >
+                        Reveal Answer & Explanation
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Explanation - Only show if revealed */}
+                  {isRevealed && question.explanation && (
                     <div className="mt-4 ml-9 p-4 bg-blue-50 rounded-lg border border-blue-200">
                       <div className="flex items-start gap-2">
                         <TrendingUp className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />

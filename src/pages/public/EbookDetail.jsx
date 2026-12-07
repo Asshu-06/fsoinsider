@@ -4,6 +4,7 @@ import { ArrowLeft, Book, FileText, Languages, ShoppingCart, Download, Eye } fro
 import { supabase } from '../../lib/supabase'
 import { useCart } from '../../context/CartContext'
 import PDFPreview from '../../components/PDFPreview'
+import { showToast } from '../../utils/toast'
 
 const EbookDetail = () => {
   const { id } = useParams()
@@ -93,27 +94,33 @@ const EbookDetail = () => {
 
   const handleAddToCart = () => {
     setAddingToCart(true)
-    addToCart({
-      id: ebook.id,
-      title: ebook.title,
-      price: ebook.sale_price || ebook.price || 0,
-      sale_price: ebook.sale_price,
-      original_price: ebook.original_price,
-      featured_image_url: ebook.featured_image_url || ebook.cover_image_url,
-      type: 'ebook'
-    })
-    
-    setTimeout(() => {
-      setAddingToCart(false)
-      alert('✅ Added to cart successfully!')
-    }, 500)
+    try {
+      addToCart({
+        id: ebook.id,
+        title: ebook.title,
+        price: ebook.sale_price || ebook.price || 0,
+        sale_price: ebook.sale_price,
+        original_price: ebook.original_price,
+        featured_image_url: ebook.featured_image_url || ebook.cover_image_url,
+        type: 'ebook'
+      })
+      
+      showToast.success('✅ Added to cart successfully!')
+    } catch (error) {
+      console.error('Error adding to cart:', error)
+      showToast.error('Failed to add to cart. Please try again.')
+    } finally {
+      setTimeout(() => {
+        setAddingToCart(false)
+      }, 500)
+    }
   }
 
   const handleBuyNow = () => {
     handleAddToCart()
     setTimeout(() => {
       navigate('/cart')
-    }, 600)
+    }, 800)
   }
 
   const inCart = isInCart(ebook?.id)
@@ -310,6 +317,8 @@ const EbookDetail = () => {
           isOpen={showPDFPreview}
           onClose={() => setShowPDFPreview(false)}
           previewMode="limited"
+          previewPages={ebook.preview_pages || 0}
+          previewType={ebook.preview_type || 'pages'}
         />
       )}
     </div>

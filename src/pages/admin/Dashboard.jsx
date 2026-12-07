@@ -12,7 +12,11 @@ const Dashboard = () => {
     freeResources: 0,
     users: 0,
     faq: 0,
-    blogs: 0
+    blogs: 0,
+    totalPurchases: 0,
+    ebookPurchases: 0,
+    coursePurchases: 0,
+    totalRevenue: 0
   })
   const [courseSales, setCourseSales] = useState([])
   const [ebookSales, setEbookSales] = useState([])
@@ -33,7 +37,8 @@ const Dashboard = () => {
         resourcesRes,
         usersRes,
         faqRes,
-        blogsRes
+        blogsRes,
+        purchasesRes
       ] = await Promise.all([
         supabase.from('courses').select('id', { count: 'exact', head: true }),
         supabase.from('ebooks').select('id', { count: 'exact', head: true }),
@@ -42,8 +47,15 @@ const Dashboard = () => {
         supabase.from('free_resources').select('id', { count: 'exact', head: true }),
         supabase.from('profiles').select('id', { count: 'exact', head: true }),
         supabase.from('faq').select('id', { count: 'exact', head: true }),
-        supabase.from('blogs').select('id', { count: 'exact', head: true })
+        supabase.from('blogs').select('id', { count: 'exact', head: true }),
+        supabase.from('purchases').select('id, amount, purchase_type').eq('payment_status', 'completed')
       ])
+
+      // Calculate purchase statistics
+      const purchases = purchasesRes.data || []
+      const ebookPurchases = purchases.filter(p => p.purchase_type === 'ebook')
+      const coursePurchases = purchases.filter(p => p.purchase_type === 'course')
+      const totalRevenue = purchases.reduce((sum, p) => sum + (p.amount || 0), 0)
 
       setStats({
         courses: coursesRes.count || 0,
@@ -53,7 +65,11 @@ const Dashboard = () => {
         freeResources: resourcesRes.count || 0,
         users: usersRes.count || 0,
         faq: faqRes.count || 0,
-        blogs: blogsRes.count || 0
+        blogs: blogsRes.count || 0,
+        totalPurchases: purchases.length,
+        ebookPurchases: ebookPurchases.length,
+        coursePurchases: coursePurchases.length,
+        totalRevenue: totalRevenue
       })
 
       // Fetch sales data for charts
@@ -114,6 +130,9 @@ const Dashboard = () => {
   const statCards = [
     { name: 'Courses', value: stats.courses, icon: BookOpen, color: 'bg-blue-500' },
     { name: 'Ebooks', value: stats.ebooks, icon: Book, color: 'bg-blue-500' },
+    { name: 'Course Purchases', value: stats.coursePurchases, icon: BookOpen, color: 'bg-green-500' },
+    { name: 'Ebook Purchases', value: stats.ebookPurchases, icon: Book, color: 'bg-green-500' },
+    { name: 'Total Revenue', value: `₹${stats.totalRevenue.toLocaleString()}`, icon: BookOpen, color: 'bg-purple-500' },
     { name: 'FSSAI Updates', value: stats.fssaiUpdates, icon: FileText, color: 'bg-blue-500' },
     { name: 'Vacancy Alerts', value: stats.vacancyAlerts, icon: Briefcase, color: 'bg-blue-500' },
     { name: 'Free Resources', value: stats.freeResources, icon: Files, color: 'bg-blue-500' },

@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Book, Download, Eye, ArrowLeft, Loader2, CheckCircle } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
+import ProtectedPDFViewer from '../../components/ProtectedPDFViewer'
+import { showToast } from '../../utils/toast'
 
 const MyBooks = () => {
   const [searchParams] = useSearchParams()
@@ -11,6 +13,7 @@ const MyBooks = () => {
   const [loading, setLoading] = useState(true)
   const [user, setUser] = useState(null)
   const [downloading, setDownloading] = useState({})
+  const [viewingPDF, setViewingPDF] = useState(null) // For protected viewer
 
   useEffect(() => {
     checkUserAndFetchPurchases()
@@ -48,7 +51,9 @@ const MyBooks = () => {
             cover_image_url,
             pdf_url,
             pages,
-            language
+            language,
+            preview_pages,
+            preview_type
           )
         `)
         .eq('user_id', userId)
@@ -66,76 +71,30 @@ const MyBooks = () => {
       setPurchases(data || [])
     } catch (error) {
       console.error('Error fetching purchases:', error)
-      alert(`Error loading your books: ${error.message}`)
+      showToast.error(`Error loading your books: ${error.message}`)
     } finally {
       setLoading(false)
     }
   }
 
-  const handleDownload = async (purchase) => {
+  // Removed handleDownload - downloads are disabled for protection
+
+  const handleViewPDF = (purchase) => {
     if (!purchase.ebook.pdf_url) {
-      alert('PDF file not available for this ebook')
+      showToast.error('PDF file not available for this ebook')
       return
     }
 
-    setDownloading(prev => ({ ...prev, [purchase.id]: true }))
-
-    try {
-      let downloadUrl = purchase.ebook.pdf_url
-
-      // Check if it's a storage path or full URL
-      if (!downloadUrl.startsWith('http')) {
-        // It's a storage path, get signed URL
-        const { data, error } = await supabase.storage
-          .from('ebooks')
-          .createSignedUrl(downloadUrl, 60) // 60 seconds expiry
-
-        if (error) throw error
-        downloadUrl = data.signedUrl
-      }
-
-      // Create a temporary link and trigger download
-      const link = document.createElement('a')
-      link.href = downloadUrl
-      link.download = `${purchase.ebook.title}.pdf`
-      link.target = '_blank'
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-
-    } catch (error) {
-      console.error('Download error:', error)
-      alert('Failed to download. Please try again.')
-    } finally {
-      setDownloading(prev => ({ ...prev, [purchase.id]: false }))
-    }
-  }
-
-  const handleViewPDF = async (purchase) => {
-    if (!purchase.ebook.pdf_url) {
-      alert('PDF file not available for this ebook')
-      return
-    }
-
-    try {
-      let viewUrl = purchase.ebook.pdf_url
-
-      // Check if it's a storage path or full URL
-      if (!viewUrl.startsWith('http')) {
-        // It's a storage path, get public URL
-        const { data } = supabase.storage
-          .from('ebooks')
-          .getPublicUrl(viewUrl)
-
-        viewUrl = data.publicUrl
-      }
-
-      // Open in new tab
-      window.open(viewUrl, '_blank')
-    } catch (error) {
-      console.error('View error:', error)
-      alert('Failed to open PDF. Please try again.')
-    }
+    // Open in protected viewer
+    setViewingPDF({
+      pdfUrl: purchase.ebook.pdf_url,
+      title: purchase.ebook.title,
+      ebookId: purchase.ebook.id,
+      purchaseId: purchase.id,
+      previewPages: 0, // Full access for purchased books
+      previewType: 'pages',
+      totalPages: purchase.ebook.pages || 0
+    })
   }
 
   if (loading) {
@@ -252,30 +211,16 @@ const MyBooks = () => {
                     {/* Action Buttons */}
                     <div className="space-y-2">
                       <button
-                        onClick={() => handleDownload(purchase)}
-                        disabled={downloading[purchase.id]}
-                        className="w-full px-4 py-2 bg-gradient-to-r from-purple-600 to-blue-600 text-white font-medium rounded-lg hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                      >
-                        {downloading[purchase.id] ? (
-                          <>
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                            Downloading...
-                          </>
-                        ) : (
-                          <>
-                            <Download className="w-4 h-4" />
-                            Download PDF
-                          </>
-                        )}
-                      </button>
-
-                      <button
                         onClick={() => handleViewPDF(purchase)}
-                        className="w-full px-4 py-2 border border-purple-600 text-purple-600 font-medium rounded-lg hover:bg-purple-50 transition flex items-center justify-center gap-2"
+                        className="w-full px-4 py-2 bg-gradient-to-r from-purple-600 to-blue-600 text-white font-medium rounded-lg hover:opacity-90 transition flex items-center justify-center gap-2"
                       >
                         <Eye className="w-4 h-4" />
-                        View Online
+                        Read Online (Protected)
                       </button>
+
+                      <p className="text-xs text-center text-gray-500">
+                        🔒 Download disabled for content protection
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -297,6 +242,18 @@ const MyBooks = () => {
           </Link>
         </div>
       </section>
+
+      {/* Protected PDF Viewer */}
+      {viewingPDF && (
+        <ProtectedPDFViewer
+          pdfUrl={viewingPDF.pdfUrl}
+          ebookTitle={viewingPDF.title}
+          ebookId={viewingPDF.ebookId}
+          purchaseId={viewingPDF.purchaseId}
+          previewPages={viewingPDF.previewPages}
+          onClose={() => setViewingPDF(null)}
+        />
+      )}
     </div>
   )
 }

@@ -548,6 +548,55 @@ const ExaminationSolutions = () => {
               </button>
             </div>
           </div>
+
+          {/* Question Navigator Sidebar - Right Side */}
+          <div className="lg:col-span-1">
+            <div className="bg-white rounded-2xl shadow-lg p-6 sticky top-24">
+              <h3 className="font-bold text-gray-900 mb-4">Question Palette</h3>
+              
+              {/* Legend */}
+              <div className="space-y-2 mb-4 text-xs">
+                <div className="flex items-center gap-2">
+                  <div className="w-5 h-5 rounded bg-green-500"></div>
+                  <span>Correct</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="w-5 h-5 rounded bg-red-500"></div>
+                  <span>Incorrect</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="w-5 h-5 rounded bg-gray-300"></div>
+                  <span>Unanswered</span>
+                </div>
+              </div>
+
+              {/* Question Grid */}
+              <div className="grid grid-cols-5 gap-2">
+                {filteredQuestions.map((question, index) => {
+                  const status = getQuestionStatus(question)
+                  const isCurrent = index === currentQuestionIndex
+                  
+                  return (
+                    <button
+                      key={question.id}
+                      onClick={() => handleQuestionClick(index)}
+                      className={`w-9 h-9 rounded font-medium text-xs transition ${
+                        isCurrent
+                          ? 'ring-2 ring-purple-600 ring-offset-2'
+                          : ''
+                      } ${
+                        status === 'correct' ? 'bg-green-500 text-white hover:bg-green-600' :
+                        status === 'incorrect' ? 'bg-red-500 text-white hover:bg-red-600' :
+                        'bg-gray-300 text-gray-700 hover:bg-gray-400'
+                      }`}
+                    >
+                      {question.question_number}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
