@@ -54,6 +54,7 @@ import AdminExaminations from './pages/admin/Examinations'
 import CreateExamination from './pages/admin/CreateExamination'
 import BulkUploadExams from './pages/admin/BulkUploadExams'
 import PreviewQuestions from './pages/admin/PreviewQuestions'
+import ManageExamQuestions from './pages/admin/ManageExamQuestions'
 import AdminExaminationResults from './pages/admin/ExaminationResults'
 import ExamCategories from './pages/admin/ExamCategories'
 import YouTubePreviews from './pages/admin/YouTubePreviews'
@@ -190,6 +191,7 @@ function App() {
           <Route path="examinations/bulk-upload" element={<BulkUploadExams />} />
           <Route path="examinations/edit/:id" element={<CreateExamination />} />
           <Route path="examinations/:id/preview" element={<PreviewQuestions />} />
+          <Route path="examinations/:examId/questions" element={<ManageExamQuestions />} />
           <Route path="examinations/results" element={<AdminExaminationResults />} />
           <Route path="exam-categories" element={<ExamCategories />} />
           <Route path="examination-bundles" element={<AdminExaminationBundles />} />

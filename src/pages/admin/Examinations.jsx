@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { Plus, Search, Edit, Trash2, Copy, Eye, EyeOff, Archive, BarChart2, Upload } from 'lucide-react'
+import { Plus, Search, Edit, Trash2, Copy, Eye, EyeOff, Archive, BarChart2, Upload, List } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 
 const Examinations = () => {
@@ -384,6 +384,13 @@ const Examinations = () => {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right">
                     <div className="flex items-center justify-end gap-2">
+                      <Link
+                        to={`/admin/examinations/${exam.id}/questions`}
+                        className="text-green-600 hover:text-green-900"
+                        title="Manage Questions"
+                      >
+                        <List className="w-5 h-5" />
+                      </Link>
                       <Link
                         to={`/admin/examinations/edit/${exam.id}`}
                         className="text-blue-600 hover:text-blue-900"

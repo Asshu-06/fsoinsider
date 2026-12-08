@@ -216,6 +216,9 @@ const ExaminationSolutions = () => {
   const wasAnswered = userAnswer?.selected !== null && userAnswer?.selected !== undefined
   const isRevealed = revealedQuestions[currentQuestion.id] || false
   const clickedOption = selectedOptions[currentQuestion.id]
+  
+  // Show user's selection even before revealing (like Testbook)
+  const showUserSelection = wasAnswered && !isRevealed
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -301,7 +304,7 @@ const ExaminationSolutions = () => {
                     let badge = null
                     
                     if (isRevealed) {
-                      // After revealing
+                      // After revealing - show correct answer and user's wrong answer
                       if (isCorrectOption) {
                         optionStyle = 'border-green-500 bg-green-50'
                         textStyle = 'text-green-900 font-medium'
@@ -339,8 +342,8 @@ const ExaminationSolutions = () => {
                         )
                       }
                     } else {
-                      // Before revealing - show like exam interface
-                      if (isUserSelected) {
+                      // Before revealing - only show user's answer if they attempted
+                      if (showUserSelection && isUserSelected) {
                         optionStyle = 'border-purple-400 bg-purple-50'
                         textStyle = 'text-purple-900'
                         badge = (
@@ -348,7 +351,8 @@ const ExaminationSolutions = () => {
                             Your Answer
                           </span>
                         )
-                      } else if (isClickedOption) {
+                      } else if (!showUserSelection && isClickedOption) {
+                        // For unanswered questions, show clicked options
                         optionStyle = 'border-purple-600 bg-purple-50'
                         textStyle = 'text-purple-900'
                       }
@@ -377,15 +381,15 @@ const ExaminationSolutions = () => {
                   })}
               </div>
 
-              {/* Reveal Button (for unanswered questions) */}
-              {!isRevealed && !wasAnswered && (
+              {/* Reveal Button (for ALL questions before revealing) */}
+              {!isRevealed && (
                 <div className="mt-6 flex items-center justify-center">
                   <button
                     onClick={() => handleRevealAnswer(currentQuestion.id)}
-                    className="px-6 py-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white font-medium rounded-lg hover:opacity-90 transition flex items-center gap-2"
+                    className="px-6 py-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white font-medium rounded-lg hover:opacity-90 transition flex items-center gap-2 shadow-lg"
                   >
                     <Lightbulb className="w-5 h-5" />
-                    Reveal Answer & Explanation
+                    {wasAnswered ? 'Reveal Correct Answer & Explanation' : 'Reveal Answer & Explanation'}
                   </button>
                 </div>
               )}
@@ -445,11 +449,21 @@ const ExaminationSolutions = () => {
                 </div>
               )}
 
-              {/* Unanswered Warning - Shows before reveal */}
-              {!isRevealed && !wasAnswered && (
-                <div className="mt-6 p-4 bg-yellow-50 rounded-lg border border-yellow-200">
-                  <p className="text-yellow-800 text-sm font-medium">
-                    ⚠️ You did not answer this question during the exam. Click an option or use "Reveal Answer" to see the solution.
+              {/* Info Message - Shows before reveal */}
+              {!isRevealed && (
+                <div className={`mt-6 p-4 rounded-lg border ${
+                  wasAnswered 
+                    ? 'bg-blue-50 border-blue-200' 
+                    : 'bg-yellow-50 border-yellow-200'
+                }`}>
+                  <p className={`text-sm font-medium ${
+                    wasAnswered ? 'text-blue-800' : 'text-yellow-800'
+                  }`}>
+                    {wasAnswered ? (
+                      <>💡 Click "Reveal Correct Answer" to see if you got it right and view the explanation.</>
+                    ) : (
+                      <>⚠️ You did not answer this question during the exam. Click "Reveal Answer" to see the solution.</>
+                    )}
                   </p>
                 </div>
               )}
