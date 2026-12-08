@@ -9,11 +9,14 @@ export default defineConfig({
   },
   plugins: [react()],
   optimizeDeps: {
-    exclude: ['pdfjs-dist']
+    include: ['pdfjs-dist', 'react-pageflip']
   },
   build: {
     commonjsOptions: {
-      include: [/pdfjs-dist/, /node_modules/]
+      include: [/pdfjs-dist/, /react-pageflip/, /node_modules/]
     }
+  },
+  worker: {
+    format: 'es'
   }
 })

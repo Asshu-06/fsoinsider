@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Book, Download, Eye, ArrowLeft, Loader2, CheckCircle } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
-import ProtectedPDFViewer from '../../components/ProtectedPDFViewer'
+import EbookFlipbookReader from '../../components/EbookFlipbookReader'
 import { showToast } from '../../utils/toast'
 
 const MyBooks = () => {
@@ -79,22 +79,53 @@ const MyBooks = () => {
 
   // Removed handleDownload - downloads are disabled for protection
 
-  const handleViewPDF = (purchase) => {
+  const handleViewPDF = async (purchase) => {
     if (!purchase.ebook.pdf_url) {
       showToast.error('PDF file not available for this ebook')
       return
     }
 
-    // Open in protected viewer
-    setViewingPDF({
-      pdfUrl: purchase.ebook.pdf_url,
-      title: purchase.ebook.title,
-      ebookId: purchase.ebook.id,
-      purchaseId: purchase.id,
-      previewPages: 0, // Full access for purchased books
-      previewType: 'pages',
-      totalPages: purchase.ebook.pages || 0
-    })
+    try {
+      // Extract the file path from the URL
+      let pdfPath = purchase.ebook.pdf_url
+      
+      // If it's a Supabase storage URL, extract the path
+      if (pdfPath.includes('/storage/v1/object/public/ebooks/')) {
+        pdfPath = pdfPath.split('/storage/v1/object/public/ebooks/')[1]
+      } else if (pdfPath.includes('ebooks/')) {
+        pdfPath = pdfPath.split('ebooks/').pop()
+      }
+
+      console.log('Generating signed URL for path:', pdfPath)
+
+      // Generate a signed URL for secure access (valid for 1 hour)
+      const { data, error } = await supabase.storage
+        .from('ebooks')
+        .createSignedUrl(pdfPath, 3600) // 1 hour expiry
+
+      if (error) {
+        console.error('Error generating signed URL:', error)
+        // Fall back to direct URL if signed URL fails
+        setViewingPDF({
+          pdfUrl: purchase.ebook.pdf_url,
+          title: purchase.ebook.title,
+          ebookId: purchase.ebook.id,
+          purchaseId: purchase.id
+        })
+      } else {
+        console.log('Signed URL generated:', data.signedUrl)
+        // Open in flipbook reader with signed URL
+        setViewingPDF({
+          pdfUrl: data.signedUrl,
+          title: purchase.ebook.title,
+          ebookId: purchase.ebook.id,
+          purchaseId: purchase.id
+        })
+      }
+    } catch (error) {
+      console.error('Error preparing PDF:', error)
+      showToast.error('Error loading PDF')
+    }
   }
 
   if (loading) {
@@ -215,11 +246,11 @@ const MyBooks = () => {
                         className="w-full px-4 py-2 bg-gradient-to-r from-purple-600 to-blue-600 text-white font-medium rounded-lg hover:opacity-90 transition flex items-center justify-center gap-2"
                       >
                         <Eye className="w-4 h-4" />
-                        Read Online (Protected)
+                        Read Now (Flipbook)
                       </button>
 
                       <p className="text-xs text-center text-gray-500">
-                        🔒 Download disabled for content protection
+                        📖 Interactive flipbook reader with bookmarks
                       </p>
                     </div>
                   </div>
@@ -243,14 +274,14 @@ const MyBooks = () => {
         </div>
       </section>
 
-      {/* Protected PDF Viewer */}
+      {/* Flipbook Reader */}
       {viewingPDF && (
-        <ProtectedPDFViewer
-          pdfUrl={viewingPDF.pdfUrl}
-          ebookTitle={viewingPDF.title}
+        <EbookFlipbookReader
           ebookId={viewingPDF.ebookId}
-          purchaseId={viewingPDF.purchaseId}
-          previewPages={viewingPDF.previewPages}
+          pdfUrl={viewingPDF.pdfUrl}
+          title={viewingPDF.title}
+          userEmail={user?.email}
+          isPurchased={true}
           onClose={() => setViewingPDF(null)}
         />
       )}
