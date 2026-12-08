@@ -54,8 +54,8 @@ const Checkout = () => {
     setError('')
 
     try {
-      // Check if using dummy test keys (development mode)
-      const isDevelopmentMode = import.meta.env.VITE_RAZORPAY_KEY_ID === 'rzp_test_1234567890abcd'
+      // Check if development mode is enabled
+      const isDevelopmentMode = import.meta.env.VITE_DEV_MODE === 'true'
 
       if (isDevelopmentMode) {
         // Development mode - simulate payment without Razorpay

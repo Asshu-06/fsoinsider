@@ -1,0 +1,437 @@
+import { useState, useEffect } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Package, FileText, Clock, Award, ShoppingCart, CheckCircle, Calendar, ArrowLeft, Loader } from 'lucide-react'
+import { supabase } from '../../lib/supabase'
+import { showToast } from '../../utils/toast'
+
+const ExaminationBundleDetail = () => {
+  const navigate = useNavigate()
+  const { bundleId } = useParams()
+  
+  const [bundle, setBundle] = useState(null)
+  const [exams, setExams] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [user, setUser] = useState(null)
+  const [hasPurchased, setHasPurchased] = useState(false)
+  const [purchasing, setPurchasing] = useState(false)
+
+  useEffect(() => {
+    checkUser()
+    fetchBundleDetails()
+  }, [bundleId])
+
+  const checkUser = async () => {
+    const { data: { user } } = await supabase.auth.getUser()
+    setUser(user)
+    
+    if (user) {
+      checkPurchaseStatus(user.id)
+    }
+  }
+
+  const checkPurchaseStatus = async (userId) => {
+    try {
+      const { data, error } = await supabase
+        .from('bundle_purchases')
+        .select('*')
+        .eq('user_id', userId)
+        .eq('bundle_id', bundleId)
+        .eq('purchase_status', 'completed')
+        .maybeSingle()
+
+      if (error && error.code !== 'PGRST116') throw error
+
+      setHasPurchased(!!data)
+    } catch (error) {
+      console.error('Error checking purchase status:', error)
+    }
+  }
+
+  const fetchBundleDetails = async () => {
+    try {
+      setLoading(true)
+      
+      // Fetch bundle
+      const { data: bundleData, error: bundleError } = await supabase
+        .from('exam_bundles')
+        .select('*')
+        .eq('id', bundleId)
+        .eq('status', 'published')
+        .single()
+
+      if (bundleError) throw bundleError
+
+      setBundle(bundleData)
+
+      // Fetch exams in bundle
+      const { data: examsData, error: examsError } = await supabase
+        .from('bundle_exams')
+        .select(`
+          *,
+          examinations (
+            id,
+            title,
+            description,
+            duration_minutes,
+            total_marks,
+            exam_questions (count)
+          )
+        `)
+        .eq('bundle_id', bundleId)
+        .order('display_order')
+
+      if (examsError) throw examsError
+
+      setExams(examsData || [])
+    } catch (error) {
+      console.error('Error fetching bundle details:', error)
+      showToast.error('Bundle not found')
+      navigate('/examination-bundles')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handlePurchase = async () => {
+    if (!user) {
+      showToast.warning('Please login to purchase')
+      navigate('/login')
+      return
+    }
+
+    setPurchasing(true)
+
+    try {
+      // Check if development mode is enabled
+      const isDevelopmentMode = import.meta.env.VITE_DEV_MODE === 'true'
+
+      if (isDevelopmentMode) {
+        // Development mode - simulate purchase without Razorpay
+        console.log('Development mode: Simulating bundle purchase...')
+        
+        // Check if already purchased
+        const { data: existing } = await supabase
+          .from('bundle_purchases')
+          .select('id')
+          .eq('user_id', user.id)
+          .eq('bundle_id', bundle.id)
+          .eq('purchase_status', 'completed')
+          .single()
+
+        if (existing) {
+          showToast.info('You already own this bundle!')
+          setHasPurchased(true)
+          navigate('/my-examination-papers')
+          return
+        }
+
+        // Create purchase record
+        const { error: purchaseError } = await supabase
+          .from('bundle_purchases')
+          .insert({
+            user_id: user.id,
+            bundle_id: bundle.id,
+            amount_paid: bundle.price,
+            purchase_status: 'completed'
+          })
+
+        if (purchaseError) throw purchaseError
+
+        showToast.success('Purchase successful! (Development Mode)')
+        setHasPurchased(true)
+        navigate('/my-examination-papers')
+        return
+      }
+
+      // Production mode - use Razorpay Edge Functions
+      // Create Razorpay order
+      const { data: orderData, error: orderError } = await supabase
+        .functions.invoke('create-bundle-order', {
+          body: {
+            bundleId: bundle.id,
+            amount: bundle.price
+          }
+        })
+
+      if (orderError) throw orderError
+
+      // Open Razorpay payment
+      const options = {
+        key: import.meta.env.VITE_RAZORPAY_KEY_ID,
+        amount: bundle.price * 100,
+        currency: 'INR',
+        name: 'FSO Insider',
+        description: bundle.title,
+        order_id: orderData.orderId,
+        handler: async function (response) {
+          // Verify payment
+          try {
+            const { error: verifyError } = await supabase
+              .functions.invoke('verify-bundle-payment', {
+                body: {
+                  razorpay_order_id: response.razorpay_order_id,
+                  razorpay_payment_id: response.razorpay_payment_id,
+                  razorpay_signature: response.razorpay_signature,
+                  bundleId: bundle.id
+                }
+              })
+
+            if (verifyError) throw verifyError
+
+            showToast.success('Purchase successful!')
+            setHasPurchased(true)
+            navigate('/my-examination-papers')
+          } catch (error) {
+            console.error('Payment verification failed:', error)
+            showToast.error('Payment verification failed. Please contact support.')
+          }
+        },
+        prefill: {
+          email: user.email
+        },
+        theme: {
+          color: '#7C3AED'
+        }
+      }
+
+      const razorpay = new window.Razorpay(options)
+      razorpay.open()
+    } catch (error) {
+      console.error('Error initiating purchase:', error)
+      showToast.error('Failed to initiate purchase')
+    } finally {
+      setPurchasing(false)
+    }
+  }
+
+  const getDiscountPercentage = () => {
+    if (!bundle?.original_price || bundle.original_price <= bundle.price) return 0
+    return Math.round(((bundle.original_price - bundle.price) / bundle.original_price) * 100)
+  }
+
+  const getTotalQuestions = () => {
+    return exams.reduce((sum, exam) => {
+      return sum + (exam.examinations?.exam_questions?.[0]?.count || 0)
+    }, 0)
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader className="w-12 h-12 animate-spin text-purple-600" />
+      </div>
+    )
+  }
+
+  if (!bundle) {
+    return null
+  }
+
+  const discount = getDiscountPercentage()
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      {/* Page Banner */}
+      <section className="bg-gradient-to-r from-green-100 via-blue-100 to-purple-100 py-12">
+        <div className="container mx-auto px-4">
+          <button
+            onClick={() => navigate('/examination-bundles')}
+            className="flex items-center gap-2 text-gray-700 hover:text-purple-600 mb-4 transition"
+          >
+            <ArrowLeft className="w-5 h-5" />
+            Back to Bundles
+          </button>
+          
+          <div className="text-center">
+            <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
+              {bundle.title}
+            </h1>
+            <p className="text-gray-600">
+              <Link to="/" className="hover:text-purple-600">HOME</Link>
+              <span className="mx-2">/</span>
+              <Link to="/examination-bundles" className="hover:text-purple-600">BUNDLES</Link>
+              <span className="mx-2">/</span>
+              <span className="text-purple-600 font-medium">DETAILS</span>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Content */}
+      <section className="container mx-auto px-4 py-12">
+        <div className="grid lg:grid-cols-3 gap-8">
+          {/* Main Content */}
+          <div className="lg:col-span-2 space-y-6">
+            {/* Description */}
+            <div className="bg-white rounded-2xl shadow-lg p-6">
+              <h2 className="text-2xl font-bold text-gray-900 mb-4">About This Bundle</h2>
+              <p className="text-gray-600 leading-relaxed">
+                {bundle.description || 'Complete examination preparation bundle with multiple mock tests.'}
+              </p>
+            </div>
+
+            {/* Bundle Stats */}
+            <div className="bg-white rounded-2xl shadow-lg p-6">
+              <h2 className="text-2xl font-bold text-gray-900 mb-4">Bundle Includes</h2>
+              <div className="grid md:grid-cols-3 gap-4">
+                <div className="p-4 bg-purple-50 rounded-lg text-center">
+                  <Package className="w-8 h-8 text-purple-600 mx-auto mb-2" />
+                  <p className="text-2xl font-bold text-gray-900">{exams.length}</p>
+                  <p className="text-sm text-gray-600">Mock Tests</p>
+                </div>
+                <div className="p-4 bg-blue-50 rounded-lg text-center">
+                  <FileText className="w-8 h-8 text-blue-600 mx-auto mb-2" />
+                  <p className="text-2xl font-bold text-gray-900">{getTotalQuestions()}</p>
+                  <p className="text-sm text-gray-600">Total Questions</p>
+                </div>
+                <div className="p-4 bg-green-50 rounded-lg text-center">
+                  <Calendar className="w-8 h-8 text-green-600 mx-auto mb-2" />
+                  <p className="text-2xl font-bold text-gray-900">
+                    {bundle.validity_days || '∞'}
+                  </p>
+                  <p className="text-sm text-gray-600">
+                    {bundle.validity_days ? 'Days Access' : 'Lifetime Access'}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Exams List */}
+            <div className="bg-white rounded-2xl shadow-lg p-6">
+              <h2 className="text-2xl font-bold text-gray-900 mb-4">
+                Included Examinations ({exams.length})
+              </h2>
+              <div className="space-y-3">
+                {exams.map((exam, index) => (
+                  <div
+                    key={exam.id}
+                    className="p-4 border border-gray-200 rounded-lg hover:border-purple-300 hover:bg-purple-50/50 transition"
+                  >
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-3 mb-2">
+                          <span className="px-2 py-1 bg-purple-100 text-purple-700 text-xs font-medium rounded">
+                            #{index + 1}
+                          </span>
+                          <h3 className="font-medium text-gray-900">
+                            {exam.examinations.title}
+                          </h3>
+                        </div>
+                        <div className="flex items-center gap-4 text-sm text-gray-600">
+                          <span className="flex items-center gap-1">
+                            <FileText className="w-4 h-4" />
+                            {exam.examinations.exam_questions?.[0]?.count || 0} Questions
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <Clock className="w-4 h-4" />
+                            {exam.examinations.duration_minutes} Min
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <Award className="w-4 h-4" />
+                            {exam.examinations.total_marks} Marks
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Sidebar - Purchase Card */}
+          <div className="lg:col-span-1">
+            <div className="bg-white rounded-2xl shadow-lg p-6 sticky top-6">
+              {/* Thumbnail */}
+              {bundle.thumbnail_url && (
+                <img
+                  src={bundle.thumbnail_url}
+                  alt={bundle.title}
+                  className="w-full h-48 object-cover rounded-lg mb-4"
+                />
+              )}
+
+              {/* Price */}
+              <div className="mb-6">
+                <div className="flex items-baseline gap-3 mb-2">
+                  <span className="text-4xl font-bold text-gray-900">
+                    ₹{bundle.price}
+                  </span>
+                  {bundle.original_price && bundle.original_price > bundle.price && (
+                    <span className="text-xl text-gray-400 line-through">
+                      ₹{bundle.original_price}
+                    </span>
+                  )}
+                </div>
+                {discount > 0 && (
+                  <div className="inline-block px-3 py-1 bg-red-100 text-red-700 rounded-full text-sm font-medium">
+                    Save {discount}% (₹{bundle.original_price - bundle.price})
+                  </div>
+                )}
+              </div>
+
+              {/* Features */}
+              <div className="space-y-3 mb-6">
+                <div className="flex items-center gap-3 text-gray-700">
+                  <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0" />
+                  <span className="text-sm">{exams.length} Complete Mock Tests</span>
+                </div>
+                <div className="flex items-center gap-3 text-gray-700">
+                  <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0" />
+                  <span className="text-sm">{getTotalQuestions()} Practice Questions</span>
+                </div>
+                <div className="flex items-center gap-3 text-gray-700">
+                  <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0" />
+                  <span className="text-sm">Detailed Solutions & Explanations</span>
+                </div>
+                <div className="flex items-center gap-3 text-gray-700">
+                  <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0" />
+                  <span className="text-sm">
+                    {bundle.validity_days 
+                      ? `${bundle.validity_days} Days Access` 
+                      : 'Lifetime Access'}
+                  </span>
+                </div>
+              </div>
+
+              {/* Purchase Button */}
+              {hasPurchased ? (
+                <button
+                  onClick={() => navigate('/my-examination-papers')}
+                  className="w-full px-6 py-4 bg-green-600 text-white rounded-lg hover:bg-green-700 transition font-medium flex items-center justify-center gap-2 text-lg"
+                >
+                  <CheckCircle className="w-6 h-6" />
+                  Access Your Papers
+                </button>
+              ) : (
+                <button
+                  onClick={handlePurchase}
+                  disabled={purchasing}
+                  className="w-full px-6 py-4 bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-lg hover:opacity-90 transition font-medium flex items-center justify-center gap-2 text-lg disabled:opacity-50"
+                >
+                  {purchasing ? (
+                    <>
+                      <Loader className="w-6 h-6 animate-spin" />
+                      Processing...
+                    </>
+                  ) : (
+                    <>
+                      <ShoppingCart className="w-6 h-6" />
+                      Buy Now
+                    </>
+                  )}
+                </button>
+              )}
+
+              <p className="text-xs text-gray-500 text-center mt-3">
+                Secure payment powered by Razorpay
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+export default ExaminationBundleDetail

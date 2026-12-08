@@ -49,6 +49,7 @@ const AdminLayout = () => {
       subItems: [
         { name: 'All Examinations', path: '/admin/examinations', icon: FileText },
         { name: 'Create Examination', path: '/admin/examinations/create', icon: Plus },
+        { name: 'Examination Bundles', path: '/admin/examination-bundles', icon: BookOpen },
         { name: 'Categories & Sub-Categories', path: '/admin/exam-categories', icon: FolderOpen },
         { name: 'Examination Results', path: '/admin/examinations/results', icon: BarChart },
       ]
@@ -126,41 +127,41 @@ const AdminLayout = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50/30 to-purple-50/30 backdrop-blur-3xl">
       {/* Top Header */}
-      <header className="bg-white border-b fixed top-0 left-0 right-0 z-30">
-        <div className="flex items-center justify-between px-4 h-16">
+      <header className="bg-white border-b fixed top-0 left-0 right-0 z-30 shadow-sm">
+        <div className="flex items-center justify-between px-2 sm:px-4 h-14 sm:h-16">
           {/* Logo and Sidebar Toggle */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-4">
             <button
               onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-              className="p-2 hover:bg-gray-100 rounded-lg transition"
+              className="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition"
             >
               {sidebarCollapsed ? <Menu className="w-5 h-5" /> : <X className="w-5 h-5" />}
             </button>
-            <Link to="/admin" className="text-xl font-bold text-navy">
+            <Link to="/admin" className="text-lg sm:text-xl font-bold text-navy truncate">
               FSO INSIDER
             </Link>
           </div>
 
           {/* Right Actions */}
-          <div className="flex items-center gap-3">
-            <button className="p-2 hover:bg-gray-100 rounded-lg transition">
+          <div className="flex items-center gap-1 sm:gap-3">
+            <button className="hidden sm:block p-2 hover:bg-gray-100 rounded-lg transition">
               <Maximize className="w-5 h-5 text-gray-600" />
             </button>
             <Link
               to="/"
-              className="p-2 hover:bg-gray-100 rounded-lg transition"
+              className="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition"
               title="Visit Website"
             >
-              <Home className="w-5 h-5 text-gray-600" />
+              <Home className="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" />
             </Link>
             <button
               onClick={handleLogout}
-              className="p-2 hover:bg-gray-100 rounded-lg transition"
+              className="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition"
               title="Logout"
             >
-              <LogOut className="w-5 h-5 text-gray-600" />
+              <LogOut className="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" />
             </button>
-            <div className="w-10 h-10 bg-gradient-to-br from-purple-600 to-blue-600 rounded-full flex items-center justify-center text-white font-medium">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-purple-600 to-blue-600 rounded-full flex items-center justify-center text-white font-medium text-sm">
               A
             </div>
           </div>
@@ -169,11 +170,11 @@ const AdminLayout = () => {
 
       {/* Sidebar */}
       <aside
-        className={`fixed left-0 top-16 bottom-0 bg-white border-r transition-all duration-300 overflow-y-auto z-20 ${
-          sidebarCollapsed ? 'w-20' : 'w-64'
+        className={`fixed left-0 top-14 sm:top-16 bottom-0 bg-white border-r transition-all duration-300 overflow-y-auto z-20 ${
+          sidebarCollapsed ? '-translate-x-full sm:translate-x-0 sm:w-20' : 'w-64'
         }`}
       >
-        <nav className="p-4">
+        <nav className="p-2 sm:p-4">
           {menuItems.map((item) => (
             <div key={item.name}>
               {item.subItems ? (
@@ -238,14 +239,22 @@ const AdminLayout = () => {
 
       {/* Main Content */}
       <main
-        className={`pt-16 transition-all duration-300 ${
-          sidebarCollapsed ? 'ml-20' : 'ml-64'
+        className={`pt-14 sm:pt-16 transition-all duration-300 ${
+          sidebarCollapsed ? 'ml-0 sm:ml-20' : 'ml-0 sm:ml-64'
         }`}
       >
-        <div className="p-6">
+        <div className="p-3 sm:p-4 md:p-6">
           <Outlet />
         </div>
       </main>
+
+      {/* Mobile Overlay */}
+      {!sidebarCollapsed && (
+        <div
+          className="fixed inset-0 bg-black bg-opacity-50 z-10 sm:hidden"
+          onClick={() => setSidebarCollapsed(true)}
+        />
+      )}
     </div>
   )
 }

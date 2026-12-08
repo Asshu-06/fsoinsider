@@ -22,6 +22,10 @@ import Checkout from './pages/public/Checkout'
 import MyBooks from './pages/public/MyBooks'
 import PublicFreeResources from './pages/public/FreeResources'
 import PublicExaminations from './pages/public/Examinations'
+import PurchasedExams from './pages/public/PurchasedExams'
+import PublicExaminationBundles from './pages/public/ExaminationBundles'
+import ExaminationBundleDetail from './pages/public/ExaminationBundleDetail'
+import MyExaminationPapers from './pages/public/MyExaminationPapers'
 import ExaminationInstructions from './pages/public/ExaminationInstructions'
 import ExaminationInterface from './pages/public/ExaminationInterface'
 import ExaminationResults from './pages/public/ExaminationResults'
@@ -48,6 +52,7 @@ import FAQ from './pages/admin/FAQ'
 import WebsiteSettings from './pages/admin/WebsiteSettings'
 import AdminExaminations from './pages/admin/Examinations'
 import CreateExamination from './pages/admin/CreateExamination'
+import BulkUploadExams from './pages/admin/BulkUploadExams'
 import PreviewQuestions from './pages/admin/PreviewQuestions'
 import AdminExaminationResults from './pages/admin/ExaminationResults'
 import ExamCategories from './pages/admin/ExamCategories'
@@ -57,6 +62,9 @@ import Users from './pages/admin/Users'
 import Purchases from './pages/admin/Purchases'
 import SupportTickets from './pages/admin/SupportTickets'
 import Sessions from './pages/admin/Sessions'
+import AdminExaminationBundles from './pages/admin/ExaminationBundles'
+import CreateExaminationBundle from './pages/admin/CreateExaminationBundle'
+import ManageBundleExams from './pages/admin/ManageBundleExams'
 
 // Protected Route Component
 const ProtectedRoute = ({ children, requiredRole }) => {
@@ -135,6 +143,10 @@ function App() {
           <Route path="my-books" element={<MyBooks />} />
           <Route path="free-resources" element={<PublicFreeResources />} />
           <Route path="examinations" element={<PublicExaminations />} />
+          <Route path="purchased-exams" element={<PurchasedExams />} />
+          <Route path="examination-bundles" element={<PublicExaminationBundles />} />
+          <Route path="examination-bundles/:bundleId" element={<ExaminationBundleDetail />} />
+          <Route path="my-examination-papers" element={<MyExaminationPapers />} />
           <Route path="vacancy-alerts" element={<VacancyAlerts />} />
           <Route path="vacancy-alerts/:id" element={<VacancyDetails />} />
           <Route path="fssai-updates" element={<PublicFSSAIUpdates />} />
@@ -175,10 +187,15 @@ function App() {
           <Route path="faq" element={<FAQ />} />
           <Route path="examinations" element={<AdminExaminations />} />
           <Route path="examinations/create" element={<CreateExamination />} />
+          <Route path="examinations/bulk-upload" element={<BulkUploadExams />} />
           <Route path="examinations/edit/:id" element={<CreateExamination />} />
           <Route path="examinations/:id/preview" element={<PreviewQuestions />} />
           <Route path="examinations/results" element={<AdminExaminationResults />} />
           <Route path="exam-categories" element={<ExamCategories />} />
+          <Route path="examination-bundles" element={<AdminExaminationBundles />} />
+          <Route path="examination-bundles/create" element={<CreateExaminationBundle />} />
+          <Route path="examination-bundles/edit/:id" element={<CreateExaminationBundle />} />
+          <Route path="examination-bundles/:bundleId/manage" element={<ManageBundleExams />} />
           <Route path="youtube-previews" element={<YouTubePreviews />} />
           <Route path="testimonials" element={<Testimonials />} />
           <Route path="users" element={<Users />} />

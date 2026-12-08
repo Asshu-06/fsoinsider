@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { Plus, Search, Edit, Trash2, Copy, Eye, EyeOff, Archive, BarChart2 } from 'lucide-react'
+import { Plus, Search, Edit, Trash2, Copy, Eye, EyeOff, Archive, BarChart2, Upload } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 
 const Examinations = () => {
@@ -223,13 +223,22 @@ const Examinations = () => {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold text-gray-900">All Examinations</h1>
-        <Link
-          to="/admin/examinations/create"
-          className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-        >
-          <Plus className="w-5 h-5" />
-          Create Examination
-        </Link>
+        <div className="flex gap-3">
+          <Link
+            to="/admin/examinations/bulk-upload"
+            className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition"
+          >
+            <Upload className="w-5 h-5" />
+            Bulk Upload
+          </Link>
+          <Link
+            to="/admin/examinations/create"
+            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
+          >
+            <Plus className="w-5 h-5" />
+            Create Examination
+          </Link>
+        </div>
       </div>
 
       {/* Filters */}

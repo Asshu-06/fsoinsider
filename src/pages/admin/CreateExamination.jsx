@@ -31,6 +31,8 @@ const CreateExamination = () => {
     max_attempts: 1,
     is_free: true,
     price: 0,
+    requires_payment: false,
+    access_duration_days: null,
     published: false
   })
 
@@ -468,33 +470,78 @@ const CreateExamination = () => {
         <div className="bg-white rounded-lg shadow p-6">
           <h2 className="text-xl font-bold text-gray-900 mb-4">Access & Pricing</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
+            <div className="md:col-span-2">
               <label className="flex items-center gap-2">
                 <input
                   type="checkbox"
                   checked={formData.is_free}
-                  onChange={(e) => setFormData({ ...formData, is_free: e.target.checked, price: e.target.checked ? 0 : formData.price })}
+                  onChange={(e) => setFormData({ 
+                    ...formData, 
+                    is_free: e.target.checked, 
+                    requires_payment: !e.target.checked ? formData.requires_payment : false,
+                    price: e.target.checked ? 0 : formData.price 
+                  })}
                   className="w-4 h-4 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
                 />
-                <span className="text-gray-700 font-medium">Free Access</span>
+                <span className="text-gray-700 font-medium">Free Access (No Payment Required)</span>
               </label>
+              <p className="text-sm text-gray-500 mt-1 ml-6">
+                Free exams are accessible to all users without payment
+              </p>
             </div>
 
             {!formData.is_free && (
-              <div>
-                <label className="block text-gray-700 font-medium mb-2">
-                  Price (₹) *
-                </label>
-                <input
-                  type="number"
-                  value={formData.price}
-                  onChange={(e) => setFormData({ ...formData, price: parseFloat(e.target.value) })}
-                  required={!formData.is_free}
-                  min="0"
-                  step="0.01"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
+              <>
+                <div className="md:col-span-2">
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={formData.requires_payment}
+                      onChange={(e) => setFormData({ ...formData, requires_payment: e.target.checked })}
+                      className="w-4 h-4 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
+                    />
+                    <span className="text-gray-700 font-medium">🔒 Locked - Requires Payment</span>
+                  </label>
+                  <p className="text-sm text-gray-500 mt-1 ml-6">
+                    If enabled, users must purchase access to attempt this exam
+                  </p>
+                </div>
+
+                <div>
+                  <label className="block text-gray-700 font-medium mb-2">
+                    Price (₹) *
+                  </label>
+                  <input
+                    type="number"
+                    value={formData.price}
+                    onChange={(e) => setFormData({ ...formData, price: parseFloat(e.target.value) })}
+                    required={!formData.is_free}
+                    min="0"
+                    step="0.01"
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-gray-700 font-medium mb-2">
+                    Access Duration (Days)
+                  </label>
+                  <input
+                    type="number"
+                    value={formData.access_duration_days || ''}
+                    onChange={(e) => setFormData({ 
+                      ...formData, 
+                      access_duration_days: e.target.value ? parseInt(e.target.value) : null 
+                    })}
+                    min="1"
+                    placeholder="Leave empty for lifetime access"
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                  <p className="text-sm text-gray-500 mt-1">
+                    How many days user can access after purchase. Leave empty for lifetime access.
+                  </p>
+                </div>
+              </>
             )}
           </div>
         </div>

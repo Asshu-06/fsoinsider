@@ -14,6 +14,7 @@ const Examinations = () => {
   const [myAttempts, setMyAttempts] = useState([])
   const [loadingAttempts, setLoadingAttempts] = useState(true)
   const [showMyAttempts, setShowMyAttempts] = useState(false)
+  const [userExamAccess, setUserExamAccess] = useState([]) // Track user's exam access
 
   useEffect(() => {
     checkUser()
@@ -26,6 +27,22 @@ const Examinations = () => {
     setUser(user)
     if (user) {
       fetchMyAttempts(user.id)
+      fetchUserExamAccess(user.id)
+    }
+  }
+
+  const fetchUserExamAccess = async (userId) => {
+    try {
+      const { data, error } = await supabase
+        .from('user_exam_access')
+        .select('examination_id, access_expires_at, is_active')
+        .eq('user_id', userId)
+        .eq('is_active', true)
+
+      if (error) throw error
+      setUserExamAccess(data || [])
+    } catch (error) {
+      console.error('Error fetching exam access:', error)
     }
   }
 
@@ -122,13 +139,32 @@ const Examinations = () => {
     return exam.exam_questions?.[0]?.count || 0
   }
 
-  const handleStartExam = (examId) => {
+  const handleStartExam = async (exam) => {
     if (!user) {
       alert('Please login to take the examination')
       navigate('/login')
       return
     }
-    navigate(`/examinations/${examId}`)
+
+    // Check if exam requires payment
+    if (exam.requires_payment && !exam.is_free) {
+      // Check if user has access
+      const hasAccess = userExamAccess.find(
+        access => access.examination_id === exam.id && 
+        access.is_active && 
+        (!access.access_expires_at || new Date(access.access_expires_at) > new Date())
+      )
+
+      if (!hasAccess) {
+        // Redirect to purchase flow
+        alert(`This is a paid mock test. Price: ₹${exam.price}\nAccess Duration: ${exam.access_duration_days ? exam.access_duration_days + ' days' : 'Lifetime'}\n\nPlease purchase access to attempt this exam.`)
+        // You can redirect to a purchase page or open a payment modal here
+        // For now, we'll just show an alert
+        return
+      }
+    }
+
+    navigate(`/examinations/${exam.id}`)
   }
 
   return (
@@ -322,71 +358,116 @@ const Examinations = () => {
           </div>
         ) : (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {examinations.map((exam) => (
-              <div
-                key={exam.id}
-                className="bg-white rounded-2xl shadow-lg hover:shadow-xl transition overflow-hidden"
-              >
-                <div className="bg-gradient-to-r from-purple-600 to-blue-600 p-6 text-white">
-                  <div className="flex items-start justify-between mb-2">
-                    <div className="flex flex-col gap-1">
-                      {exam.exam_categories && (
-                        <span className="px-3 py-1 bg-white/20 backdrop-blur-sm text-white text-xs font-medium rounded-full w-fit">
-                          {exam.exam_categories.name}
+            {examinations.map((exam) => {
+              const hasAccess = exam.is_free || !exam.requires_payment || 
+                userExamAccess.find(
+                  access => access.examination_id === exam.id && 
+                  access.is_active && 
+                  (!access.access_expires_at || new Date(access.access_expires_at) > new Date())
+                )
+              const isLocked = exam.requires_payment && !exam.is_free && !hasAccess
+
+              return (
+                <div
+                  key={exam.id}
+                  className="bg-white rounded-2xl shadow-lg hover:shadow-xl transition overflow-hidden"
+                >
+                  <div className="bg-gradient-to-r from-purple-600 to-blue-600 p-6 text-white">
+                    <div className="flex items-start justify-between mb-2">
+                      <div className="flex flex-col gap-1">
+                        {exam.exam_categories && (
+                          <span className="px-3 py-1 bg-white/20 backdrop-blur-sm text-white text-xs font-medium rounded-full w-fit">
+                            {exam.exam_categories.name}
+                          </span>
+                        )}
+                        {exam.exam_subcategories && (
+                          <span className="px-3 py-1 bg-white/10 backdrop-blur-sm text-white text-xs font-medium rounded-full w-fit">
+                            {exam.exam_subcategories.name}
+                          </span>
+                        )}
+                      </div>
+                      {exam.is_free ? (
+                        <span className="px-3 py-1 bg-green-500 text-white text-xs font-medium rounded-full">
+                          FREE
+                        </span>
+                      ) : isLocked ? (
+                        <span className="px-3 py-1 bg-red-500 text-white text-xs font-medium rounded-full flex items-center gap-1">
+                          <Lock className="w-3 h-3" />
+                          LOCKED
+                        </span>
+                      ) : (
+                        <span className="px-3 py-1 bg-green-500 text-white text-xs font-medium rounded-full flex items-center gap-1">
+                          <CheckCircle className="w-3 h-3" />
+                          UNLOCKED
                         </span>
                       )}
-                      {exam.exam_subcategories && (
-                        <span className="px-3 py-1 bg-white/10 backdrop-blur-sm text-white text-xs font-medium rounded-full w-fit">
-                          {exam.exam_subcategories.name}
-                        </span>
+                    </div>
+                    <h3 className="text-xl font-bold mt-3">
+                      {exam.title}
+                    </h3>
+                  </div>
+
+                  <div className="p-6">
+                    <p className="text-gray-600 text-sm mb-4 line-clamp-2">
+                      {exam.description || 'No description available'}
+                    </p>
+
+                    <div className="space-y-2 mb-4">
+                      <div className="flex items-center gap-2 text-gray-700">
+                        <FileText className="w-4 h-4 text-blue-600" />
+                        <span className="text-sm">{getQuestionCount(exam)} Questions</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-gray-700">
+                        <Clock className="w-4 h-4 text-orange-600" />
+                        <span className="text-sm">{exam.duration_minutes} Minutes</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-gray-700">
+                        <Award className="w-4 h-4 text-purple-600" />
+                        <span className="text-sm">{exam.total_marks} Marks</span>
+                      </div>
+                      {!exam.is_free && (
+                        <>
+                          <div className="flex items-center gap-2 text-gray-700">
+                            <span className="text-sm font-bold">💰 Price: ₹{exam.price}</span>
+                          </div>
+                          {exam.access_duration_days && (
+                            <div className="flex items-center gap-2 text-gray-700">
+                              <span className="text-sm">⏰ {exam.access_duration_days} days access</span>
+                            </div>
+                          )}
+                          {!exam.access_duration_days && (
+                            <div className="flex items-center gap-2 text-gray-700">
+                              <span className="text-sm">♾️ Lifetime access</span>
+                            </div>
+                          )}
+                        </>
                       )}
                     </div>
-                    {exam.is_free ? (
-                      <span className="px-3 py-1 bg-green-500 text-white text-xs font-medium rounded-full">
-                        FREE
-                      </span>
-                    ) : (
-                      <span className="px-3 py-1 bg-yellow-500 text-white text-xs font-medium rounded-full flex items-center gap-1">
-                        <Lock className="w-3 h-3" />
-                        ₹{exam.price}
-                      </span>
-                    )}
+
+                    <button
+                      onClick={() => handleStartExam(exam)}
+                      className={`w-full px-6 py-3 font-medium rounded-lg transition flex items-center justify-center gap-2 ${
+                        isLocked
+                          ? 'bg-gradient-to-r from-orange-600 to-red-600 hover:opacity-90'
+                          : 'bg-gradient-to-r from-purple-600 to-blue-600 hover:opacity-90'
+                      } text-white`}
+                    >
+                      {isLocked ? (
+                        <>
+                          <Lock className="w-5 h-5" />
+                          Purchase Access
+                        </>
+                      ) : (
+                        <>
+                          <Play className="w-5 h-5" />
+                          Start Test
+                        </>
+                      )}
+                    </button>
                   </div>
-                  <h3 className="text-xl font-bold mt-3">
-                    {exam.title}
-                  </h3>
                 </div>
-
-                <div className="p-6">
-                  <p className="text-gray-600 text-sm mb-4 line-clamp-2">
-                    {exam.description || 'No description available'}
-                  </p>
-
-                  <div className="space-y-2 mb-4">
-                    <div className="flex items-center gap-2 text-gray-700">
-                      <FileText className="w-4 h-4 text-blue-600" />
-                      <span className="text-sm">{getQuestionCount(exam)} Questions</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-gray-700">
-                      <Clock className="w-4 h-4 text-orange-600" />
-                      <span className="text-sm">{exam.duration_minutes} Minutes</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-gray-700">
-                      <Award className="w-4 h-4 text-purple-600" />
-                      <span className="text-sm">{exam.total_marks} Marks</span>
-                    </div>
-                  </div>
-
-                  <button
-                    onClick={() => handleStartExam(exam.id)}
-                    className="w-full px-6 py-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white font-medium rounded-lg hover:opacity-90 transition flex items-center justify-center gap-2"
-                  >
-                    <Play className="w-5 h-5" />
-                    Start Test
-                  </button>
-                </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         )}
       </section>
