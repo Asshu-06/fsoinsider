@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Upload, Plus, Trash2, Edit, Save, Loader, FileSpreadsheet, CheckCircle, XCircle, X } from 'lucide-react'
+import { ArrowLeft, Upload, Plus, Trash2, Edit, Save, Loader, FileSpreadsheet, CheckCircle, XCircle, X, BookOpen, FileText } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { parseExcelFile, parseCSVFile, parsePDFFile, parseWordFile, generateSampleTemplate } from '../../utils/fileParser'
 import { showToast } from '../../utils/toast'
@@ -11,8 +11,11 @@ const ManageBundleExams = () => {
   
   const [bundle, setBundle] = useState(null)
   const [exams, setExams] = useState([])
+  const [ebooks, setEbooks] = useState([])
+  const [availableEbooks, setAvailableEbooks] = useState([])
   const [loading, setLoading] = useState(true)
   const [uploading, setUploading] = useState(false)
+  const [activeTab, setActiveTab] = useState('exams')
   
   // Bulk upload state
   const [files, setFiles] = useState([])
@@ -35,6 +38,8 @@ const ManageBundleExams = () => {
     fetchBundle()
     fetchCategories()
     fetchBundleExams()
+    fetchBundleEbooks() // NEW
+    fetchAvailableEbooks() // NEW
   }, [bundleId])
 
   const fetchBundle = async () => {
@@ -95,6 +100,48 @@ const ManageBundleExams = () => {
       showToast.error('Failed to load exams')
     } finally {
       setLoading(false)
+    }
+  }
+
+  // NEW: Fetch ebooks in bundle
+  const fetchBundleEbooks = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('bundle_ebooks')
+        .select(`
+          *,
+          ebooks (
+            id,
+            title,
+            description,
+            thumbnail_url,
+            price,
+            is_free
+          )
+        `)
+        .eq('bundle_id', bundleId)
+        .order('display_order')
+
+      if (error) throw error
+      setEbooks(data || [])
+    } catch (error) {
+      console.error('Error fetching bundle ebooks:', error)
+      showToast.error('Failed to load ebooks')
+    }
+  }
+
+  // NEW: Fetch all available ebooks for selection
+  const fetchAvailableEbooks = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('ebooks')
+        .select('id, title, thumbnail_url, price')
+        .order('title')
+
+      if (error) throw error
+      setAvailableEbooks(data || [])
+    } catch (error) {
+      console.error('Error fetching available ebooks:', error)
     }
   }
 
@@ -405,6 +452,74 @@ const ManageBundleExams = () => {
     }
   }
 
+  // NEW: Add ebook to bundle
+  const addEbookToBundle = async (ebookId) => {
+    try {
+      // Get current max display order across both exams and ebooks
+      const { data: maxExamOrder } = await supabase
+        .from('bundle_exams')
+        .select('display_order')
+        .eq('bundle_id', bundleId)
+        .order('display_order', { ascending: false })
+        .limit(1)
+
+      const { data: maxEbookOrder } = await supabase
+        .from('bundle_ebooks')
+        .select('display_order')
+        .eq('bundle_id', bundleId)
+        .order('display_order', { ascending: false })
+        .limit(1)
+
+      const examOrder = maxExamOrder?.[0]?.display_order || 0
+      const ebookOrder = maxEbookOrder?.[0]?.display_order || 0
+      const nextOrder = Math.max(examOrder, ebookOrder) + 1
+
+      const { error } = await supabase
+        .from('bundle_ebooks')
+        .insert([{
+          bundle_id: bundleId,
+          ebook_id: ebookId,
+          display_order: nextOrder
+        }])
+
+      if (error) {
+        if (error.code === '23505') { // Unique constraint violation
+          showToast.warning('This ebook is already in the bundle')
+          return
+        }
+        throw error
+      }
+
+      showToast.success('Ebook added to bundle')
+      fetchBundleEbooks()
+    } catch (error) {
+      console.error('Error adding ebook:', error)
+      showToast.error('Failed to add ebook')
+    }
+  }
+
+  // NEW: Remove ebook from bundle
+  const removeEbookFromBundle = async (bundleEbookId, ebookTitle) => {
+    if (!confirm(`Remove "${ebookTitle}" from this bundle?`)) {
+      return
+    }
+
+    try {
+      const { error } = await supabase
+        .from('bundle_ebooks')
+        .delete()
+        .eq('id', bundleEbookId)
+
+      if (error) throw error
+
+      showToast.success('Ebook removed from bundle')
+      fetchBundleEbooks()
+    } catch (error) {
+      console.error('Error removing ebook:', error)
+      showToast.error('Failed to remove ebook')
+    }
+  }
+
   const getStatusIcon = (status) => {
     switch (status) {
       case 'pending':
@@ -444,15 +559,168 @@ const ManageBundleExams = () => {
         </button>
         <div>
           <h1 className="text-2xl font-bold text-gray-900">
-            Manage Exams - {bundle.title}
+            Manage Bundle Contents - {bundle.title}
           </h1>
           <p className="text-gray-600 mt-1">
-            Upload multiple exam files in bulk or add existing exams
+            Add exams and ebooks to this bundle
           </p>
         </div>
       </div>
 
-      {/* Current Exams */}
+      {/* Tabs */}
+      <div className="bg-white rounded-lg shadow mb-6">
+        <div className="flex border-b overflow-x-auto">
+          <button
+            onClick={() => setActiveTab('exams')}
+            className={`flex items-center gap-2 px-6 py-4 font-medium transition whitespace-nowrap ${
+              activeTab === 'exams'
+                ? 'text-blue-600 border-b-2 border-blue-600'
+                : 'text-gray-600 hover:text-gray-900'
+            }`}
+          >
+            <FileText className="w-5 h-5" />
+            Exams ({exams.length})
+          </button>
+          <button
+            onClick={() => setActiveTab('ebooks')}
+            className={`flex items-center gap-2 px-6 py-4 font-medium transition whitespace-nowrap ${
+              activeTab === 'ebooks'
+                ? 'text-purple-600 border-b-2 border-purple-600'
+                : 'text-gray-600 hover:text-gray-900'
+            }`}
+          >
+            <BookOpen className="w-5 h-5" />
+            Ebooks ({ebooks.length})
+          </button>
+        </div>
+      </div>
+
+      {/* Ebooks Tab Content */}
+      {activeTab === 'ebooks' && (
+        <>
+          {/* Current Ebooks */}
+          <div className="bg-white rounded-lg shadow p-6 mb-6">
+            <h2 className="text-xl font-bold text-gray-900 mb-4">
+              Current Ebooks ({ebooks.length})
+            </h2>
+
+            {loading ? (
+              <div className="text-center py-8">
+                <Loader className="w-8 h-8 animate-spin text-purple-600 mx-auto" />
+              </div>
+            ) : ebooks.length === 0 ? (
+              <div className="text-center py-8 text-gray-500">
+                No ebooks added yet. Add ebooks from your library below.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {ebooks.map((ebook, index) => (
+                  <div key={ebook.id} className="flex items-center justify-between p-4 border border-gray-200 rounded-lg">
+                    <div className="flex items-center gap-4 flex-1">
+                      {ebook.ebooks.thumbnail_url && (
+                        <img
+                          src={ebook.ebooks.thumbnail_url}
+                          alt={ebook.ebooks.title}
+                          className="w-16 h-16 object-cover rounded"
+                        />
+                      )}
+                      <div className="flex-1">
+                        <div className="flex items-center gap-3">
+                          <span className="text-sm font-medium text-gray-500">#{index + 1}</span>
+                          <h3 className="font-medium text-gray-900">{ebook.ebooks.title}</h3>
+                          {ebook.ebooks.is_free && (
+                            <span className="px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full">
+                              Free
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-sm text-gray-600 mt-1">
+                          {ebook.ebooks.description || 'No description'}
+                        </p>
+                        {ebook.ebooks.price > 0 && (
+                          <p className="text-sm text-purple-600 mt-1 font-medium">
+                            ₹{ebook.ebooks.price}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => removeEbookFromBundle(ebook.id, ebook.ebooks.title)}
+                      className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Add Ebooks Section */}
+          <div className="bg-white rounded-lg shadow p-6">
+            <h2 className="text-xl font-bold text-gray-900 mb-4">Add Ebooks to Bundle</h2>
+            
+            {availableEbooks.length === 0 ? (
+              <div className="text-center py-8 text-gray-500">
+                No ebooks available in your library. Create ebooks first.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {availableEbooks.map((ebook) => {
+                  const isAlreadyAdded = ebooks.some(e => e.ebook_id === ebook.id)
+                  
+                  return (
+                    <div
+                      key={ebook.id}
+                      className={`border rounded-lg p-4 transition ${
+                        isAlreadyAdded 
+                          ? 'border-gray-200 bg-gray-50 opacity-50' 
+                          : 'border-gray-300 hover:border-purple-400 hover:shadow-md'
+                      }`}
+                    >
+                      {ebook.thumbnail_url && (
+                        <img
+                          src={ebook.thumbnail_url}
+                          alt={ebook.title}
+                          className="w-full h-32 object-cover rounded mb-3"
+                        />
+                      )}
+                      <h3 className="font-medium text-gray-900 mb-2 line-clamp-2">{ebook.title}</h3>
+                      {ebook.price > 0 && (
+                        <p className="text-sm text-purple-600 font-medium mb-3">
+                          ₹{ebook.price}
+                        </p>
+                      )}
+                      
+                      {isAlreadyAdded ? (
+                        <button
+                          disabled
+                          className="w-full px-4 py-2 bg-gray-300 text-gray-600 rounded-lg cursor-not-allowed text-sm"
+                        >
+                          Already Added
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => addEbookToBundle(ebook.id)}
+                          className="w-full px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition text-sm flex items-center justify-center gap-2"
+                        >
+                          <Plus className="w-4 h-4" />
+                          Add to Bundle
+                        </button>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+        </>
+      )}
+
+      {/* Exams Tab Content */}
+      {activeTab === 'exams' && (
+        <>
+          {/* Current Exams */}
       <div className="bg-white rounded-lg shadow p-6 mb-6">
         <h2 className="text-xl font-bold text-gray-900 mb-4">
           Current Exams ({exams.length})
@@ -651,6 +919,34 @@ const ManageBundleExams = () => {
           </div>
         )}
       </div>
+        </>
+      )}
+
+      {/* Video Courses Tab Content */}
+      {activeTab === 'courses' && (
+        <div className="bg-white rounded-lg shadow p-6">
+          <div className="text-center py-12">
+            <FileText className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+            <h3 className="text-xl font-medium text-gray-900 mb-2">Video Courses</h3>
+            <p className="text-gray-600">
+              Video course management coming soon. This will allow you to add video courses to bundles.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Free Resources Tab Content */}
+      {activeTab === 'resources' && (
+        <div className="bg-white rounded-lg shadow p-6">
+          <div className="text-center py-12">
+            <FileText className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+            <h3 className="text-xl font-medium text-gray-900 mb-2">Free Resources</h3>
+            <p className="text-gray-600">
+              Free resource management coming soon. This will allow you to add free study materials to bundles.
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

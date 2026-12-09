@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Package, FileText, Clock, Award, ShoppingCart, CheckCircle, Calendar, ArrowLeft, Loader } from 'lucide-react'
+import { Package, FileText, Clock, Award, ShoppingCart, CheckCircle, Calendar, ArrowLeft, Loader, BookOpen } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { showToast } from '../../utils/toast'
 
@@ -10,6 +10,7 @@ const ExaminationBundleDetail = () => {
   
   const [bundle, setBundle] = useState(null)
   const [exams, setExams] = useState([])
+  const [ebooks, setEbooks] = useState([])
   const [loading, setLoading] = useState(true)
   const [user, setUser] = useState(null)
   const [hasPurchased, setHasPurchased] = useState(false)
@@ -83,6 +84,26 @@ const ExaminationBundleDetail = () => {
       if (examsError) throw examsError
 
       setExams(examsData || [])
+
+      // Fetch ebooks in bundle
+      const { data: ebooksData, error: ebooksError } = await supabase
+        .from('bundle_ebooks')
+        .select(`
+          *,
+          ebooks (
+            id,
+            title,
+            description,
+            thumbnail_url,
+            price
+          )
+        `)
+        .eq('bundle_id', bundleId)
+        .order('display_order')
+
+      if (ebooksError) throw ebooksError
+
+      setEbooks(ebooksData || [])
     } catch (error) {
       console.error('Error fetching bundle details:', error)
       showToast.error('Bundle not found')
@@ -273,11 +294,16 @@ const ExaminationBundleDetail = () => {
             {/* Bundle Stats */}
             <div className="bg-white rounded-2xl shadow-lg p-6">
               <h2 className="text-2xl font-bold text-gray-900 mb-4">Bundle Includes</h2>
-              <div className="grid md:grid-cols-3 gap-4">
+              <div className="grid md:grid-cols-4 gap-4">
                 <div className="p-4 bg-purple-50 rounded-lg text-center">
                   <Package className="w-8 h-8 text-purple-600 mx-auto mb-2" />
                   <p className="text-2xl font-bold text-gray-900">{exams.length}</p>
                   <p className="text-sm text-gray-600">Mock Tests</p>
+                </div>
+                <div className="p-4 bg-pink-50 rounded-lg text-center">
+                  <BookOpen className="w-8 h-8 text-pink-600 mx-auto mb-2" />
+                  <p className="text-2xl font-bold text-gray-900">{ebooks.length}</p>
+                  <p className="text-sm text-gray-600">Ebooks</p>
                 </div>
                 <div className="p-4 bg-blue-50 rounded-lg text-center">
                   <FileText className="w-8 h-8 text-blue-600 mx-auto mb-2" />
@@ -337,6 +363,46 @@ const ExaminationBundleDetail = () => {
                 ))}
               </div>
             </div>
+
+            {/* Ebooks List */}
+            {ebooks.length > 0 && (
+              <div className="bg-white rounded-2xl shadow-lg p-6">
+                <h2 className="text-2xl font-bold text-gray-900 mb-4">
+                  Included Ebooks ({ebooks.length})
+                </h2>
+                <div className="grid md:grid-cols-2 gap-4">
+                  {ebooks.map((ebook, index) => (
+                    <div
+                      key={ebook.id}
+                      className="flex items-start gap-4 p-4 border border-gray-200 rounded-lg hover:border-pink-300 hover:bg-pink-50/50 transition"
+                    >
+                      {ebook.ebooks.thumbnail_url && (
+                        <img
+                          src={ebook.ebooks.thumbnail_url}
+                          alt={ebook.ebooks.title}
+                          className="w-20 h-20 object-cover rounded"
+                        />
+                      )}
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-2">
+                          <span className="px-2 py-1 bg-pink-100 text-pink-700 text-xs font-medium rounded">
+                            #{index + 1}
+                          </span>
+                          <h3 className="font-medium text-gray-900 line-clamp-2">
+                            {ebook.ebooks.title}
+                          </h3>
+                        </div>
+                        {ebook.ebooks.description && (
+                          <p className="text-sm text-gray-600 line-clamp-2">
+                            {ebook.ebooks.description}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Sidebar - Purchase Card */}
@@ -375,6 +441,10 @@ const ExaminationBundleDetail = () => {
                 <div className="flex items-center gap-3 text-gray-700">
                   <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0" />
                   <span className="text-sm">{exams.length} Complete Mock Tests</span>
+                </div>
+                <div className="flex items-center gap-3 text-gray-700">
+                  <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0" />
+                  <span className="text-sm">{ebooks.length} Premium Ebooks</span>
                 </div>
                 <div className="flex items-center gap-3 text-gray-700">
                   <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0" />

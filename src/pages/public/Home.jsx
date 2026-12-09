@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BookOpen, FileText, ClipboardCheck, Folder, Beaker, Briefcase, ArrowRight } from 'lucide-react'
+import { BookOpen, FileText, ClipboardCheck, Folder, Beaker, Briefcase, ArrowRight, Video } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 
@@ -44,7 +44,7 @@ const Home = () => {
   return (
     <div className="min-h-screen">
       {/* Hero Section - Compact Design */}
-      <section className="bg-navy relative overflow-hidden">
+      <section className="bg-gradient-to-br from-[#126b91] via-[#0d5173] to-navy relative overflow-hidden">
         <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1280px]">
           <div className="grid md:grid-cols-[55%_45%] gap-6 md:gap-8 items-center py-8 md:py-12">
             {/* Left Content */}
@@ -95,67 +95,89 @@ const Home = () => {
             </h2>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-3 md:gap-4">
-            {/* Study Material Card - Compact Horizontal */}
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+            {/* Ebooks Card - Compact Horizontal */}
             <Link to="/ebooks" className="group">
               <div className="bg-white rounded-xl p-3 md:p-4 shadow-sm hover:shadow-md transition-all border border-[#E2E8F0] flex items-center gap-3 md:gap-4 min-h-[88px] md:min-h-[100px]">
-                <div className="bg-teal/10 p-2.5 md:p-3 rounded-lg flex-shrink-0">
-                  <BookOpen className="w-10 h-10 md:w-11 md:h-11 text-teal" />
+                <div className="bg-purple-100 p-2.5 md:p-3 rounded-lg flex-shrink-0">
+                  <BookOpen className="w-10 h-10 md:w-11 md:h-11 text-purple-600" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <h3 className="text-[16px] md:text-[17px] font-heading font-bold text-navy mb-1 leading-tight">
-                    Study Material
+                    Ebooks
                   </h3>
                   <p className="text-[13px] md:text-[14px] text-gray-600 font-body leading-snug line-clamp-2">
-                    Structured learning resources
+                    Digital books and study materials
                   </p>
                 </div>
                 <div className="flex-shrink-0">
-                  <div className="w-7 h-7 md:w-8 md:h-8 rounded-full bg-navy group-hover:bg-teal transition flex items-center justify-center">
+                  <div className="w-7 h-7 md:w-8 md:h-8 rounded-full bg-navy group-hover:bg-purple-600 transition flex items-center justify-center">
                     <ArrowRight className="w-4 h-4 text-white" />
                   </div>
                 </div>
               </div>
             </Link>
 
-            {/* Examinations Card - Compact Horizontal */}
+            {/* Mock Tests Card - Compact Horizontal */}
             <Link to="/examinations" className="group">
               <div className="bg-white rounded-xl p-3 md:p-4 shadow-sm hover:shadow-md transition-all border border-[#E2E8F0] flex items-center gap-3 md:gap-4 min-h-[88px] md:min-h-[100px]">
-                <div className="bg-teal/10 p-2.5 md:p-3 rounded-lg flex-shrink-0">
-                  <ClipboardCheck className="w-10 h-10 md:w-11 md:h-11 text-teal" />
+                <div className="bg-blue-100 p-2.5 md:p-3 rounded-lg flex-shrink-0">
+                  <ClipboardCheck className="w-10 h-10 md:w-11 md:h-11 text-blue-600" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <h3 className="text-[16px] md:text-[17px] font-heading font-bold text-navy mb-1 leading-tight">
-                    Examinations
+                    Mock Tests
                   </h3>
                   <p className="text-[13px] md:text-[14px] text-gray-600 font-body leading-snug line-clamp-2">
-                    Practice sets and mock tests
+                    Practice exams and test series
                   </p>
                 </div>
                 <div className="flex-shrink-0">
-                  <div className="w-7 h-7 md:w-8 md:h-8 rounded-full bg-navy group-hover:bg-teal transition flex items-center justify-center">
+                  <div className="w-7 h-7 md:w-8 md:h-8 rounded-full bg-navy group-hover:bg-blue-600 transition flex items-center justify-center">
                     <ArrowRight className="w-4 h-4 text-white" />
                   </div>
                 </div>
               </div>
             </Link>
 
-            {/* E-books Card - Compact Horizontal */}
-            <Link to="/ebooks" className="group">
+            {/* Video Courses Card - Compact Horizontal */}
+            <Link to="/courses" className="group">
               <div className="bg-white rounded-xl p-3 md:p-4 shadow-sm hover:shadow-md transition-all border border-[#E2E8F0] flex items-center gap-3 md:gap-4 min-h-[88px] md:min-h-[100px]">
-                <div className="bg-teal/10 p-2.5 md:p-3 rounded-lg flex-shrink-0">
-                  <FileText className="w-10 h-10 md:w-11 md:h-11 text-teal" />
+                <div className="bg-green-100 p-2.5 md:p-3 rounded-lg flex-shrink-0">
+                  <Video className="w-10 h-10 md:w-11 md:h-11 text-green-600" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <h3 className="text-[16px] md:text-[17px] font-heading font-bold text-navy mb-1 leading-tight">
-                    E-books
+                    Video Courses
                   </h3>
                   <p className="text-[13px] md:text-[14px] text-gray-600 font-body leading-snug line-clamp-2">
-                    Digital books and references
+                    Interactive video lessons
                   </p>
                 </div>
                 <div className="flex-shrink-0">
-                  <div className="w-7 h-7 md:w-8 md:h-8 rounded-full bg-navy group-hover:bg-teal transition flex items-center justify-center">
+                  <div className="w-7 h-7 md:w-8 md:h-8 rounded-full bg-navy group-hover:bg-green-600 transition flex items-center justify-center">
+                    <ArrowRight className="w-4 h-4 text-white" />
+                  </div>
+                </div>
+              </div>
+            </Link>
+
+            {/* Free Resources Card - Compact Horizontal */}
+            <Link to="/free-resources" className="group">
+              <div className="bg-white rounded-xl p-3 md:p-4 shadow-sm hover:shadow-md transition-all border border-[#E2E8F0] flex items-center gap-3 md:gap-4 min-h-[88px] md:min-h-[100px]">
+                <div className="bg-orange-100 p-2.5 md:p-3 rounded-lg flex-shrink-0">
+                  <Folder className="w-10 h-10 md:w-11 md:h-11 text-orange-600" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-[16px] md:text-[17px] font-heading font-bold text-navy mb-1 leading-tight">
+                    Free Resources
+                  </h3>
+                  <p className="text-[13px] md:text-[14px] text-gray-600 font-body leading-snug line-clamp-2">
+                    Free study materials and guides
+                  </p>
+                </div>
+                <div className="flex-shrink-0">
+                  <div className="w-7 h-7 md:w-8 md:h-8 rounded-full bg-navy group-hover:bg-orange-600 transition flex items-center justify-center">
                     <ArrowRight className="w-4 h-4 text-white" />
                   </div>
                 </div>

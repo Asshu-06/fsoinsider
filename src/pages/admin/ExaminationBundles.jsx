@@ -175,7 +175,7 @@ const ExaminationBundles = () => {
                 </div>
 
                 {/* Stats Grid */}
-                <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-4">
+                <div className="grid grid-cols-2 md:grid-cols-6 gap-4 mb-4">
                   <div className="p-3 bg-blue-50 rounded-lg">
                     <div className="flex items-center gap-2 text-blue-600 mb-1">
                       <Package className="w-4 h-4" />
@@ -193,6 +193,16 @@ const ExaminationBundles = () => {
                     </div>
                     <p className="text-xl font-bold text-gray-900">
                       {bundle.stats.total_questions || 0}
+                    </p>
+                  </div>
+
+                  <div className="p-3 bg-pink-50 rounded-lg">
+                    <div className="flex items-center gap-2 text-pink-600 mb-1">
+                      <Package className="w-4 h-4" />
+                      <span className="text-xs font-medium">Ebooks</span>
+                    </div>
+                    <p className="text-xl font-bold text-gray-900">
+                      {bundle.stats.total_ebooks || 0}
                     </p>
                   </div>
 
