@@ -894,8 +894,13 @@ const ManageExamQuestions = () => {
 
       {/* Preview Modal */}
       {showPreviewModal && currentQuestion && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg max-w-3xl w-full max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4" onClick={(e) => {
+          if (e.target === e.currentTarget) {
+            setShowPreviewModal(false)
+            setCurrentQuestion(null)
+          }
+        }}>
+          <div className="bg-white rounded-lg max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
             <div className="sticky top-0 bg-white border-b px-6 py-4">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-xl font-bold text-gray-900">Question Preview</h2>
@@ -989,11 +994,16 @@ const ManageExamQuestions = () => {
                   })}
               </div>
 
-              {/* Explanation (Admin View Only) */}
-              {previewMode === 'admin' && currentQuestion.exam_answer_keys?.[0]?.explanation && (
+              {/* Explanation - Always show in preview */}
+              {currentQuestion.exam_answer_keys?.[0]?.explanation && (
                 <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                  <p className="text-sm font-medium text-blue-900 mb-2">Explanation:</p>
-                  <p className="text-sm text-blue-800">{currentQuestion.exam_answer_keys[0].explanation}</p>
+                  <p className="text-sm font-medium text-blue-900 mb-2">
+                    <span className="inline-flex items-center gap-1">
+                      <AlertCircle className="w-4 h-4" />
+                      Explanation:
+                    </span>
+                  </p>
+                  <p className="text-sm text-blue-800 leading-relaxed">{currentQuestion.exam_answer_keys[0].explanation}</p>
                 </div>
               )}
 
