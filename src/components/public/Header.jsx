@@ -141,6 +141,34 @@ const Header = () => {
 
           {/* Right Actions */}
           <div className="flex items-center gap-2">
+            {/* Desktop Quick Links */}
+            <div className="hidden lg:flex items-center gap-2 mr-2">
+              <a 
+                href="https://wa.me/YOUR_WHATSAPP_NUMBER" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="p-2 hover:text-green-400 transition"
+                title="WhatsApp"
+              >
+                <MessageCircle className="w-5 h-5" />
+              </a>
+              <a 
+                href="https://t.me/YOUR_TELEGRAM" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="p-2 hover:text-blue-400 transition"
+                title="Telegram"
+              >
+                <Send className="w-5 h-5" />
+              </a>
+              <Link 
+                to="/book-session" 
+                className="px-3 py-1.5 bg-golden text-navy text-sm font-semibold rounded-lg hover:bg-golden-light transition whitespace-nowrap"
+              >
+                Book 1:1 Session
+              </Link>
+            </div>
+
             {/* Search Icon - Mobile */}
             <button className="lg:hidden p-2 hover:text-golden transition">
               <Search className="w-5 h-5" />
@@ -260,18 +288,28 @@ const Header = () => {
                 </div>
               ))}
               <div className="px-4 py-3 space-y-2">
-                <Link to="/book-session" onClick={() => setShowMobileMenu(false)} className="block w-full text-center px-4 py-2 bg-golden text-navy text-sm font-semibold rounded-lg">
+                <Link to="/book-session" onClick={() => setShowMobileMenu(false)} className="block w-full text-center px-4 py-2 bg-golden text-navy text-sm font-semibold rounded-lg hover:bg-golden-light transition">
                   Book 1:1 Session
                 </Link>
                 <div className="flex gap-2">
-                  <button className="flex-1 px-3 py-2 bg-green-500 text-white rounded-lg text-sm flex items-center justify-center gap-2">
+                  <a 
+                    href="https://wa.me/YOUR_WHATSAPP_NUMBER" 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="flex-1 px-3 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg text-sm flex items-center justify-center gap-2 transition"
+                  >
                     <MessageCircle className="w-4 h-4" />
                     WhatsApp
-                  </button>
-                  <button className="flex-1 px-3 py-2 bg-blue-500 text-white rounded-lg text-sm flex items-center justify-center gap-2">
+                  </a>
+                  <a 
+                    href="https://t.me/YOUR_TELEGRAM" 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="flex-1 px-3 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg text-sm flex items-center justify-center gap-2 transition"
+                  >
                     <Send className="w-4 h-4" />
                     Telegram
-                  </button>
+                  </a>
                 </div>
               </div>
             </div>
