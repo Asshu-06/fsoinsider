@@ -168,41 +168,41 @@ const Examinations = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-[#F8FAFC]">
       {/* Page Banner */}
-      <section className="bg-gradient-to-r from-purple-100 via-blue-100 to-pink-100 py-16">
-        <div className="container mx-auto px-4">
+      <section className="bg-navy py-8 md:py-12">
+        <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1280px]">
           <div className="text-center">
-            <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
+            <h1 className="text-[24px] md:text-[28px] lg:text-[32px] font-heading font-bold text-white mb-2">
               Online Examinations
             </h1>
-            <p className="text-gray-600">
-              <Link to="/" className="hover:text-purple-600">HOME</Link>
+            <p className="text-[13px] md:text-[14px] text-gray-300 font-body">
+              <Link to="/" className="hover:text-golden transition">HOME</Link>
               <span className="mx-2">/</span>
-              <span className="text-purple-600 font-medium">EXAMINATIONS</span>
+              <span className="text-golden font-medium">EXAMINATIONS</span>
             </p>
           </div>
         </div>
       </section>
 
       {/* Search and Filter */}
-      <section className="container mx-auto px-4 -mt-8 relative z-20">
-        <div className="bg-white rounded-2xl shadow-xl p-6">
-          <div className="grid md:grid-cols-3 gap-4">
+      <section className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1280px] -mt-6 relative z-20">
+        <div className="bg-white rounded-xl shadow-lg p-4 md:p-5 border border-[#E2E8F0]">
+          <div className="grid md:grid-cols-3 gap-3 md:gap-4">
             <div className="relative">
               <input
                 type="text"
                 placeholder="Search examinations..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full px-4 py-3 pr-10 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-purple-500"
+                className="w-full px-4 py-2.5 pr-10 rounded-lg border border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-teal font-body text-[14px]"
               />
               <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
             </div>
             <select
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
-              className="px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-purple-500"
+              className="px-4 py-2.5 rounded-lg border border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-teal font-body text-[14px] bg-white"
             >
               <option value="">All Categories</option>
               {categories.map((category) => (
@@ -214,10 +214,10 @@ const Examinations = () => {
             {user && myAttempts.length > 0 && (
               <button
                 onClick={() => setShowMyAttempts(!showMyAttempts)}
-                className={`px-4 py-3 rounded-lg font-medium transition ${
+                className={`px-4 py-2.5 rounded-lg font-semibold transition text-[14px] font-body ${
                   showMyAttempts
-                    ? 'bg-purple-600 text-white hover:bg-purple-700'
-                    : 'border border-gray-300 text-gray-700 hover:bg-gray-50'
+                    ? 'bg-teal text-white hover:bg-teal/90'
+                    : 'border border-[#E2E8F0] text-navy hover:bg-gray-50'
                 }`}
               >
                 {showMyAttempts ? 'Show All Tests' : `My Attempts (${myAttempts.length})`}
@@ -229,21 +229,21 @@ const Examinations = () => {
 
       {/* My Attempted Tests Section */}
       {user && showMyAttempts && (
-        <section className="container mx-auto px-4 py-12">
-          <h2 className="text-3xl font-bold text-gray-900 mb-6">My Attempted Tests</h2>
+        <section className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1280px] py-6 md:py-10">
+          <h2 className="text-[20px] md:text-[22px] lg:text-[24px] font-heading font-bold text-navy mb-4 md:mb-5">My Attempted Tests</h2>
           
           {loadingAttempts ? (
             <div className="text-center py-12">
-              <div className="text-xl text-gray-600">Loading your attempts...</div>
+              <div className="text-[16px] md:text-[18px] text-gray-600 font-body">Loading your attempts...</div>
             </div>
           ) : myAttempts.length === 0 ? (
-            <div className="text-center py-12 bg-white rounded-2xl shadow-lg">
-              <FileText className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-              <div className="text-xl text-gray-600 mb-2">No attempted tests yet</div>
-              <p className="text-gray-500">Start taking tests to see your attempts here</p>
+            <div className="text-center py-12 bg-white rounded-xl shadow-md border border-[#E2E8F0]">
+              <FileText className="w-12 h-12 md:w-16 md:h-16 text-gray-400 mx-auto mb-4" />
+              <div className="text-[16px] md:text-[18px] text-gray-600 font-body mb-2">No attempted tests yet</div>
+              <p className="text-[13px] md:text-[14px] text-gray-500 font-body">Start taking tests to see your attempts here</p>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-3 md:space-y-4">
               {myAttempts.map((attempt) => {
                 const result = attempt.exam_results?.[0]
                 const exam = attempt.examinations
@@ -252,14 +252,14 @@ const Examinations = () => {
                 return (
                   <div
                     key={attempt.id}
-                    className="bg-white rounded-2xl shadow-lg hover:shadow-xl transition p-6"
+                    className="bg-white rounded-xl shadow-md hover:shadow-lg transition p-4 md:p-5 border border-[#E2E8F0]"
                   >
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-2">
-                          <h3 className="text-xl font-bold text-gray-900">{exam?.title}</h3>
+                          <h3 className="text-[16px] md:text-[17px] font-heading font-bold text-navy">{exam?.title}</h3>
                           {result && (
-                            <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                            <span className={`px-2 py-0.5 rounded text-[11px] md:text-[12px] font-semibold font-body ${
                               isPassed
                                 ? 'bg-green-100 text-green-700'
                                 : 'bg-red-100 text-red-700'
@@ -270,45 +270,45 @@ const Examinations = () => {
                         </div>
                         
                         {exam?.exam_categories && (
-                          <span className="text-sm text-gray-600 mb-3 inline-block">
+                          <span className="text-[12px] md:text-[13px] text-gray-600 font-body mb-2 inline-block">
                             {exam.exam_categories.name}
                           </span>
                         )}
                         
-                        <div className="grid grid-cols-2 md:grid-cols-5 gap-3 text-sm mt-3">
+                        <div className="grid grid-cols-2 md:grid-cols-5 gap-2 md:gap-3 text-[12px] md:text-[13px] mt-3 font-body">
                           <div>
                             <span className="text-gray-600">Score:</span>
-                            <span className="ml-2 font-bold text-purple-600">
+                            <span className="ml-1 font-bold text-teal">
                               {result?.total_marks_obtained || 0} / {exam?.total_marks}
                             </span>
                           </div>
                           <div>
                             <span className="text-gray-600">Percentage:</span>
-                            <span className="ml-2 font-bold text-blue-600">
+                            <span className="ml-1 font-bold text-blue-600">
                               {result?.percentage?.toFixed(2) || 0}%
                             </span>
                           </div>
                           <div>
                             <span className="text-gray-600">Rank:</span>
-                            <span className="ml-2 font-bold text-orange-600">
+                            <span className="ml-1 font-bold text-orange-600">
                               {result?.rank || 'N/A'}
                             </span>
                           </div>
                           <div>
                             <span className="text-gray-600">Correct:</span>
-                            <span className="ml-2 font-bold text-green-600">
+                            <span className="ml-1 font-bold text-green-600">
                               {result?.correct_answers || 0}
                             </span>
                           </div>
                           <div>
                             <span className="text-gray-600">Incorrect:</span>
-                            <span className="ml-2 font-bold text-red-600">
+                            <span className="ml-1 font-bold text-red-600">
                               {result?.incorrect_answers || 0}
                             </span>
                           </div>
                         </div>
                         
-                        <div className="text-xs text-gray-500 mt-2">
+                        <div className="text-[11px] md:text-[12px] text-gray-500 mt-2 font-body">
                           Attempted on: {new Date(attempt.submitted_at).toLocaleDateString('en-IN', {
                             day: 'numeric',
                             month: 'short',
@@ -322,14 +322,14 @@ const Examinations = () => {
                       <div className="flex flex-col gap-2">
                         <button
                           onClick={() => navigate(`/examinations/${exam.id}/results/${attempt.id}`)}
-                          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition flex items-center justify-center gap-2 whitespace-nowrap"
+                          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition flex items-center justify-center gap-2 whitespace-nowrap text-[13px] md:text-[14px] font-semibold font-body"
                         >
                           <Eye className="w-4 h-4" />
                           View Report
                         </button>
                         <button
                           onClick={() => navigate(`/examinations/${exam.id}/attempt/${attempt.id}/solutions`)}
-                          className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition flex items-center justify-center gap-2 whitespace-nowrap"
+                          className="px-4 py-2 bg-teal text-white rounded-lg hover:bg-teal/90 transition flex items-center justify-center gap-2 whitespace-nowrap text-[13px] md:text-[14px] font-semibold font-body"
                         >
                           <FileText className="w-4 h-4" />
                           View Solutions
@@ -346,18 +346,18 @@ const Examinations = () => {
 
       {/* Examinations Grid - Only show when not viewing my attempts */}
       {!showMyAttempts && (
-        <section className="container mx-auto px-4 py-12">
+        <section className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1280px] py-6 md:py-10">
         {loading ? (
           <div className="text-center py-12">
-            <div className="text-xl text-gray-600">Loading examinations...</div>
+            <div className="text-[16px] md:text-[18px] text-gray-600 font-body">Loading examinations...</div>
           </div>
         ) : examinations.length === 0 ? (
           <div className="text-center py-12">
-            <FileText className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-            <div className="text-xl text-gray-600">No examinations found</div>
+            <FileText className="w-12 h-12 md:w-16 md:h-16 text-gray-400 mx-auto mb-4" />
+            <div className="text-[16px] md:text-[18px] text-gray-600 font-body">No examinations found</div>
           </div>
         ) : (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">
             {examinations.map((exam) => {
               const hasAccess = exam.is_free || !exam.requires_payment || 
                 userExamAccess.find(
@@ -370,74 +370,74 @@ const Examinations = () => {
               return (
                 <div
                   key={exam.id}
-                  className="bg-white rounded-2xl shadow-lg hover:shadow-xl transition overflow-hidden"
+                  className="bg-white rounded-xl shadow-md hover:shadow-lg transition overflow-hidden border border-[#E2E8F0]"
                 >
-                  <div className="bg-gradient-to-r from-purple-600 to-blue-600 p-6 text-white">
+                  <div className="bg-gradient-to-r from-teal to-navy p-4 md:p-5 text-white">
                     <div className="flex items-start justify-between mb-2">
                       <div className="flex flex-col gap-1">
                         {exam.exam_categories && (
-                          <span className="px-3 py-1 bg-white/20 backdrop-blur-sm text-white text-xs font-medium rounded-full w-fit">
+                          <span className="px-2 py-0.5 bg-white/20 backdrop-blur-sm text-white text-[11px] md:text-[12px] font-semibold rounded font-body w-fit">
                             {exam.exam_categories.name}
                           </span>
                         )}
                         {exam.exam_subcategories && (
-                          <span className="px-3 py-1 bg-white/10 backdrop-blur-sm text-white text-xs font-medium rounded-full w-fit">
+                          <span className="px-2 py-0.5 bg-white/10 backdrop-blur-sm text-white text-[11px] md:text-[12px] font-semibold rounded font-body w-fit">
                             {exam.exam_subcategories.name}
                           </span>
                         )}
                       </div>
                       {exam.is_free ? (
-                        <span className="px-3 py-1 bg-green-500 text-white text-xs font-medium rounded-full">
+                        <span className="px-2 py-0.5 bg-green-500 text-white text-[11px] md:text-[12px] font-semibold rounded font-body">
                           FREE
                         </span>
                       ) : isLocked ? (
-                        <span className="px-3 py-1 bg-red-500 text-white text-xs font-medium rounded-full flex items-center gap-1">
+                        <span className="px-2 py-0.5 bg-red-500 text-white text-[11px] md:text-[12px] font-semibold rounded font-body flex items-center gap-1">
                           <Lock className="w-3 h-3" />
                           LOCKED
                         </span>
                       ) : (
-                        <span className="px-3 py-1 bg-green-500 text-white text-xs font-medium rounded-full flex items-center gap-1">
+                        <span className="px-2 py-0.5 bg-green-500 text-white text-[11px] md:text-[12px] font-semibold rounded font-body flex items-center gap-1">
                           <CheckCircle className="w-3 h-3" />
                           UNLOCKED
                         </span>
                       )}
                     </div>
-                    <h3 className="text-xl font-bold mt-3">
+                    <h3 className="text-[16px] md:text-[17px] font-heading font-bold mt-2 leading-tight">
                       {exam.title}
                     </h3>
                   </div>
 
-                  <div className="p-6">
-                    <p className="text-gray-600 text-sm mb-4 line-clamp-2">
+                  <div className="p-4 md:p-5">
+                    <p className="text-[13px] md:text-[14px] text-gray-600 font-body mb-3 line-clamp-2 leading-snug">
                       {exam.description || 'No description available'}
                     </p>
 
-                    <div className="space-y-2 mb-4">
+                    <div className="space-y-2 mb-3">
                       <div className="flex items-center gap-2 text-gray-700">
-                        <FileText className="w-4 h-4 text-blue-600" />
-                        <span className="text-sm">{getQuestionCount(exam)} Questions</span>
+                        <FileText className="w-4 h-4 text-teal" />
+                        <span className="text-[13px] md:text-[14px] font-body">{getQuestionCount(exam)} Questions</span>
                       </div>
                       <div className="flex items-center gap-2 text-gray-700">
                         <Clock className="w-4 h-4 text-orange-600" />
-                        <span className="text-sm">{exam.duration_minutes} Minutes</span>
+                        <span className="text-[13px] md:text-[14px] font-body">{exam.duration_minutes} Minutes</span>
                       </div>
                       <div className="flex items-center gap-2 text-gray-700">
-                        <Award className="w-4 h-4 text-purple-600" />
-                        <span className="text-sm">{exam.total_marks} Marks</span>
+                        <Award className="w-4 h-4 text-golden" />
+                        <span className="text-[13px] md:text-[14px] font-body">{exam.total_marks} Marks</span>
                       </div>
                       {!exam.is_free && (
                         <>
                           <div className="flex items-center gap-2 text-gray-700">
-                            <span className="text-sm font-bold">💰 Price: ₹{exam.price}</span>
+                            <span className="text-[13px] md:text-[14px] font-semibold font-body">💰 Price: ₹{exam.price}</span>
                           </div>
                           {exam.access_duration_days && (
                             <div className="flex items-center gap-2 text-gray-700">
-                              <span className="text-sm">⏰ {exam.access_duration_days} days access</span>
+                              <span className="text-[12px] md:text-[13px] font-body">⏰ {exam.access_duration_days} days access</span>
                             </div>
                           )}
                           {!exam.access_duration_days && (
                             <div className="flex items-center gap-2 text-gray-700">
-                              <span className="text-sm">♾️ Lifetime access</span>
+                              <span className="text-[12px] md:text-[13px] font-body">♾️ Lifetime access</span>
                             </div>
                           )}
                         </>
@@ -446,20 +446,20 @@ const Examinations = () => {
 
                     <button
                       onClick={() => handleStartExam(exam)}
-                      className={`w-full px-6 py-3 font-medium rounded-lg transition flex items-center justify-center gap-2 ${
+                      className={`w-full px-4 py-2.5 font-semibold rounded-lg transition flex items-center justify-center gap-2 text-[13px] md:text-[14px] font-body ${
                         isLocked
                           ? 'bg-gradient-to-r from-orange-600 to-red-600 hover:opacity-90'
-                          : 'bg-gradient-to-r from-purple-600 to-blue-600 hover:opacity-90'
+                          : 'bg-navy hover:bg-navy-deep'
                       } text-white`}
                     >
                       {isLocked ? (
                         <>
-                          <Lock className="w-5 h-5" />
+                          <Lock className="w-4 h-4" />
                           Purchase Access
                         </>
                       ) : (
                         <>
-                          <Play className="w-5 h-5" />
+                          <Play className="w-4 h-4" />
                           Start Test
                         </>
                       )}

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Book, Download, Eye, ArrowLeft, Loader2, CheckCircle } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
-import EbookFlipbookReader from '../../components/EbookFlipbookReader'
+import UnifiedDocumentViewer from '../../components/UnifiedDocumentViewer'
 import { showToast } from '../../utils/toast'
 
 const MyBooks = () => {
@@ -274,14 +274,12 @@ const MyBooks = () => {
         </div>
       </section>
 
-      {/* Flipbook Reader */}
+      {/* Unified Document Viewer */}
       {viewingPDF && (
-        <EbookFlipbookReader
-          ebookId={viewingPDF.ebookId}
-          pdfUrl={viewingPDF.pdfUrl}
+        <UnifiedDocumentViewer
+          fileUrl={viewingPDF.pdfUrl}
+          fileType="pdf"
           title={viewingPDF.title}
-          userEmail={user?.email}
-          isPurchased={true}
           onClose={() => setViewingPDF(null)}
         />
       )}

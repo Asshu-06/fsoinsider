@@ -1,9 +1,20 @@
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useState, useEffect } from 'react'
 import { supabase } from './lib/supabase'
 import { ToastContainer } from 'react-toastify'
 import 'react-toastify/dist/ReactToastify.css'
 import './App.css'
+
+// Scroll to top component
+function ScrollToTop() {
+  const { pathname } = useLocation()
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
+
+  return null
+}
 
 // Layouts
 import PublicLayout from './components/public/PublicLayout'
@@ -35,6 +46,7 @@ import PublicBlogs from './pages/public/Blogs'
 import About from './pages/public/About'
 import VideoPreviews from './pages/public/VideoPreviews'
 import BookSession from './pages/public/BookSession'
+import DocumentPreview from './pages/DocumentPreview'
 import Login from './pages/auth/Login'
 import Register from './pages/auth/Register'
 
@@ -130,6 +142,7 @@ const ProtectedRoute = ({ children, requiredRole }) => {
 function App() {
   return (
     <Router>
+      <ScrollToTop />
       <ToastContainer />
       <Routes>
         {/* Public Routes */}
@@ -154,6 +167,7 @@ function App() {
           <Route path="blogs" element={<PublicBlogs />} />
           <Route path="video-previews" element={<VideoPreviews />} />
           <Route path="book-session" element={<BookSession />} />
+          <Route path="document-preview" element={<DocumentPreview />} />
           <Route path="about" element={<About />} />
         </Route>
 
