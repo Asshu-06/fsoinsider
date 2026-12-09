@@ -477,9 +477,9 @@ const EbookFlipbookReader = ({
 
   if (loading) {
     return (
-      <div className="fixed inset-0 bg-gradient-to-b from-amber-50 via-orange-50 to-yellow-50 z-50 flex items-center justify-center">
+      <div className="fixed inset-0 bg-gray-50 z-50 flex items-center justify-center">
         <div className="text-center">
-          <Loader2 className="w-16 h-16 animate-spin mx-auto mb-4 text-amber-600" />
+          <Loader2 className="w-16 h-16 animate-spin mx-auto mb-4 text-[#062C45]" />
           <p className="text-xl text-gray-700">Loading your ebook...</p>
         </div>
       </div>
@@ -488,11 +488,11 @@ const EbookFlipbookReader = ({
 
   if (error) {
     return (
-      <div className="fixed inset-0 bg-gradient-to-b from-amber-50 via-orange-50 to-yellow-50 z-50 flex items-center justify-center">
+      <div className="fixed inset-0 bg-gray-50 z-50 flex items-center justify-center">
         <div className="text-center max-w-2xl px-4">
           <p className="text-2xl mb-4 text-red-700">❌ {error}</p>
-          <div className="text-sm text-gray-700 mb-4 bg-white border border-amber-200 p-6 rounded-lg text-left shadow-md">
-            <p className="font-semibold mb-2 text-amber-900">Troubleshooting:</p>
+          <div className="text-sm text-gray-700 mb-4 bg-white border border-gray-200 p-6 rounded-lg text-left shadow-md">
+            <p className="font-semibold mb-2 text-[#062C45]">Troubleshooting:</p>
             <ul className="list-disc list-inside space-y-1">
               <li>Check browser console for detailed error messages</li>
               <li>Verify the PDF file exists in Supabase Storage</li>
@@ -502,7 +502,7 @@ const EbookFlipbookReader = ({
           </div>
           <button
             onClick={onClose}
-            className="px-6 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 shadow-md transition"
+            className="px-6 py-2 bg-[#062C45] text-white rounded-lg hover:bg-[#032235] shadow-md transition"
           >
             Close
           </button>
@@ -512,49 +512,50 @@ const EbookFlipbookReader = ({
   }
 
   return (
-    <div ref={containerRef} className="fixed inset-0 bg-gradient-to-b from-amber-50 via-orange-50 to-yellow-50 z-50 flex flex-col">
-      {/* Top Bar */}
-      <div className="bg-white border-b border-amber-200 text-gray-700 px-4 py-3 flex items-center justify-between shadow-sm">
-        <div className="flex items-center gap-4">
+    <div ref={containerRef} className="fixed inset-0 bg-gray-50 z-50 flex flex-col">
+      {/* Mobile/Desktop Responsive Top Bar */}
+      <div className="bg-[#062C45] text-white px-3 md:px-4 py-2 md:py-3 flex items-center justify-between shadow-lg">
+        <div className="flex items-center gap-2 md:gap-4 min-w-0 flex-1">
           <button
             onClick={onClose}
-            className="p-2 hover:bg-amber-100 rounded-lg transition"
+            className="p-1.5 md:p-2 hover:bg-white/10 rounded-lg transition flex-shrink-0"
             title="Close"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4 md:w-5 md:h-5" />
           </button>
-          <h2 className="text-lg font-semibold truncate max-w-md text-amber-900">{title}</h2>
+          <h2 className="text-sm md:text-lg font-semibold truncate">{title}</h2>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setShowThumbnails(!showThumbnails)}
-            className="p-2 hover:bg-amber-100 rounded-lg transition text-gray-600"
-            title="Thumbnails"
-          >
-            <Menu className="w-5 h-5" />
-          </button>
-
+        {/* Desktop Controls */}
+        <div className="hidden md:flex items-center gap-2">
           <button
             onClick={toggleBookmark}
-            className={`p-2 hover:bg-amber-100 rounded-lg transition ${isBookmarked ? 'text-amber-600' : 'text-gray-600'}`}
+            className={`p-2 hover:bg-white/10 rounded-lg transition ${isBookmarked ? 'text-[#F5C542]' : 'text-white'}`}
             title={isBookmarked ? 'Remove Bookmark' : 'Add Bookmark'}
           >
             {isBookmarked ? <BookmarkCheck className="w-5 h-5" /> : <Bookmark className="w-5 h-5" />}
           </button>
 
           <button
+            onClick={() => setShowThumbnails(!showThumbnails)}
+            className="p-2 hover:bg-white/10 rounded-lg transition"
+            title="Pages"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+
+          <button
             onClick={handleZoomOut}
-            className="p-2 hover:bg-amber-100 rounded-lg transition disabled:opacity-30 text-gray-600"
+            className="p-2 hover:bg-white/10 rounded-lg transition disabled:opacity-30"
             disabled={zoom <= 0.5}
             title="Zoom Out"
           >
             <ZoomOut className="w-5 h-5" />
           </button>
-          <span className="text-sm px-2 min-w-[60px] text-center text-gray-700">{Math.round(zoom * 100)}%</span>
+          <span className="text-sm px-2 min-w-[60px] text-center">{Math.round(zoom * 100)}%</span>
           <button
             onClick={handleZoomIn}
-            className="p-2 hover:bg-amber-100 rounded-lg transition disabled:opacity-30 text-gray-600"
+            className="p-2 hover:bg-white/10 rounded-lg transition disabled:opacity-30"
             disabled={zoom >= 2}
             title="Zoom In"
           >
@@ -563,32 +564,50 @@ const EbookFlipbookReader = ({
 
           <button
             onClick={toggleFullscreen}
-            className="p-2 hover:bg-amber-100 rounded-lg transition text-gray-600"
+            className="p-2 hover:bg-white/10 rounded-lg transition"
             title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
           >
             {isFullscreen ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
+          </button>
+        </div>
+
+        {/* Mobile: Bookmark + Thumbnail Toggle Only */}
+        <div className="flex md:hidden items-center gap-1">
+          <button
+            onClick={toggleBookmark}
+            className={`p-1.5 hover:bg-white/10 rounded-lg transition ${isBookmarked ? 'text-[#F5C542]' : 'text-white'}`}
+            title={isBookmarked ? 'Remove Bookmark' : 'Add Bookmark'}
+          >
+            {isBookmarked ? <BookmarkCheck className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}
+          </button>
+
+          <button
+            onClick={() => setShowThumbnails(!showThumbnails)}
+            className="p-1.5 hover:bg-white/10 rounded-lg transition"
+            title="Pages"
+          >
+            <Menu className="w-4 h-4" />
           </button>
         </div>
       </div>
 
       {/* Main Content */}
       <div className="flex-1 flex overflow-hidden">
-        {/* Thumbnails Sidebar */}
+        {/* Desktop Sidebar (hidden on mobile) */}
         {showThumbnails && (
-          <div className="w-64 bg-white/90 border-r border-amber-200 overflow-y-auto p-4 backdrop-blur-sm shadow-lg">
-            <h3 className="text-amber-900 font-semibold mb-4">Pages</h3>
+          <div className="hidden md:block w-64 bg-white border-r border-gray-200 overflow-y-auto p-4 shadow-lg">
+            <h3 className="text-[#062C45] font-semibold mb-4">Pages</h3>
             <div className="space-y-2">
               {Array.from({ length: numPages }, (_, i) => i).map(pageNum => (
                 <button
                   key={pageNum}
                   onClick={() => {
                     goToPage(pageNum)
-                    setShowThumbnails(false)
                   }}
                   className={`w-full p-2 rounded text-left flex items-center justify-between transition ${
                     pageNum === currentPage
-                      ? 'bg-amber-200 text-amber-900 shadow-sm'
-                      : 'bg-amber-50 text-gray-700 hover:bg-amber-100'
+                      ? 'bg-[#062C45] text-white shadow-sm'
+                      : 'bg-gray-50 text-gray-700 hover:bg-gray-100'
                   }`}
                 >
                   <div className="flex items-center gap-2">
@@ -596,24 +615,24 @@ const EbookFlipbookReader = ({
                       <img 
                         src={thumbnailCache[pageNum]} 
                         alt={`Page ${pageNum + 1}`}
-                        className="w-12 h-16 object-cover rounded shadow-sm border border-amber-200"
+                        className="w-12 h-16 object-cover rounded shadow-sm border border-gray-200"
                       />
                     ) : (
                       <div 
-                        className="w-12 h-16 bg-amber-100 rounded flex items-center justify-center border border-amber-200"
+                        className="w-12 h-16 bg-gray-100 rounded flex items-center justify-center border border-gray-200"
                         ref={(el) => {
                           if (el && !thumbnailCache[pageNum]) {
                             renderPage(pageNum, true)
                           }
                         }}
                       >
-                        <Loader2 className="w-4 h-4 animate-spin text-amber-600" />
+                        <Loader2 className="w-4 h-4 animate-spin text-[#062C45]" />
                       </div>
                     )}
                     <span className="text-sm">Page {pageNum + 1}</span>
                   </div>
                   {bookmarks.some(b => b.page_number === pageNum + 1) && (
-                    <BookmarkCheck className="w-4 h-4 text-amber-600" />
+                    <BookmarkCheck className="w-4 h-4 text-[#F5C542]" />
                   )}
                 </button>
               ))}
@@ -621,33 +640,26 @@ const EbookFlipbookReader = ({
           </div>
         )}
 
-        {/* PDF Display */}
-        <div className="flex-1 flex items-center justify-center p-6 overflow-auto">
-          <div className="relative bg-white shadow-xl rounded-lg border border-amber-200" style={{
-            maxWidth: '95%',
-            maxHeight: '95%'
-          }}>
+        {/* PDF Display - Full width on mobile */}
+        <div className="flex-1 flex items-center justify-center overflow-auto bg-gray-100 p-0 md:p-4">
+          <div className="relative w-full h-full md:w-auto md:h-auto">
             {pageCache[currentPage] ? (
-              <div className="relative">
+              <div className="relative h-full md:h-auto flex items-center justify-center">
                 <img
                   src={pageCache[currentPage]}
                   alt={`Page ${currentPage + 1}`}
-                  className="max-w-full max-h-full object-contain select-none rounded-lg"
+                  className="w-full md:w-auto h-full md:h-auto md:max-h-[calc(100vh-180px)] object-contain select-none md:rounded-lg md:shadow-xl"
                   draggable={false}
                   style={{
                     userSelect: 'none',
-                    WebkitUserDrag: 'none',
-                    maxHeight: 'calc(100vh - 200px)'
+                    WebkitUserDrag: 'none'
                   }}
                 />
-                <div className="absolute bottom-4 right-4 bg-amber-900/80 text-white px-3 py-1 rounded-full text-xs font-medium shadow-md">
-                  {currentPage + 1} / {numPages}
-                </div>
               </div>
             ) : (
-              <div className="flex flex-col items-center justify-center p-20">
-                <Loader2 className="w-16 h-16 text-amber-600 animate-spin mb-4" />
-                <p className="text-gray-600">Loading page {currentPage + 1}...</p>
+              <div className="flex flex-col items-center justify-center p-8">
+                <Loader2 className="w-12 md:w-16 h-12 md:h-16 text-[#062C45] animate-spin mb-4" />
+                <p className="text-gray-600 text-sm md:text-base">Loading page {currentPage + 1}...</p>
               </div>
             )}
           </div>
@@ -655,30 +667,32 @@ const EbookFlipbookReader = ({
       </div>
 
       {/* Bottom Navigation */}
-      <div className="bg-white border-t border-amber-200 text-gray-700 px-4 py-3 shadow-lg">
-        <div className="flex items-center justify-between max-w-5xl mx-auto">
-          <div className="flex items-center gap-2">
+      <div className="bg-white border-t border-gray-200 px-2 md:px-4 py-2 md:py-3 shadow-lg">
+        <div className="flex items-center justify-between max-w-5xl mx-auto gap-2">
+          {/* Navigation Buttons */}
+          <div className="flex items-center gap-1">
             <button
               onClick={goToFirstPage}
               disabled={currentPage === 0}
-              className="p-2 hover:bg-amber-100 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed text-gray-600"
+              className="p-1.5 md:p-2 hover:bg-gray-100 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed text-gray-600"
               title="First Page"
             >
-              <ChevronsLeft className="w-5 h-5" />
+              <ChevronsLeft className="w-4 h-4 md:w-5 md:h-5" />
             </button>
             <button
               onClick={goToPreviousPage}
               disabled={currentPage === 0}
-              className="p-2 hover:bg-amber-100 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed text-gray-600"
+              className="p-1.5 md:p-2 hover:bg-gray-100 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed text-gray-600"
               title="Previous Page"
             >
-              <ChevronLeft className="w-5 h-5" />
+              <ChevronLeft className="w-4 h-4 md:w-5 md:h-5" />
             </button>
           </div>
 
-          <div className="flex items-center gap-4">
-            <span className="text-sm font-medium whitespace-nowrap text-gray-700">
-              Page {currentPage + 1} of {numPages}
+          {/* Page Info */}
+          <div className="flex items-center gap-2 md:gap-4 flex-1 justify-center">
+            <span className="text-xs md:text-sm font-medium whitespace-nowrap text-gray-700">
+              {currentPage + 1} / {numPages}
             </span>
             <input
               type="number"
@@ -691,30 +705,112 @@ const EbookFlipbookReader = ({
                   goToPage(page)
                 }
               }}
-              className="w-20 px-2 py-1 bg-amber-50 border border-amber-300 rounded text-center focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200 text-gray-700"
+              className="w-12 md:w-20 px-1 md:px-2 py-1 bg-gray-50 border border-gray-300 rounded text-center text-xs md:text-sm focus:outline-none focus:border-[#062C45] focus:ring-2 focus:ring-[#062C45]/20 text-gray-700"
             />
           </div>
 
-          <div className="flex items-center gap-2">
+          {/* Mobile: Zoom Controls */}
+          <div className="flex md:hidden items-center gap-1">
+            <button
+              onClick={handleZoomOut}
+              disabled={zoom <= 0.5}
+              className="p-1.5 hover:bg-gray-100 rounded-lg transition disabled:opacity-30 text-gray-600"
+              title="Zoom Out"
+            >
+              <ZoomOut className="w-4 h-4" />
+            </button>
+            <button
+              onClick={handleZoomIn}
+              disabled={zoom >= 2}
+              className="p-1.5 hover:bg-gray-100 rounded-lg transition disabled:opacity-30 text-gray-600"
+              title="Zoom In"
+            >
+              <ZoomIn className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Desktop: Next/Last Buttons */}
+          <div className="flex items-center gap-1">
             <button
               onClick={goToNextPage}
               disabled={currentPage >= numPages - 1}
-              className="p-2 hover:bg-amber-100 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed text-gray-600"
+              className="p-1.5 md:p-2 hover:bg-gray-100 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed text-gray-600"
               title="Next Page"
             >
-              <ChevronRight className="w-5 h-5" />
+              <ChevronRight className="w-4 h-4 md:w-5 md:h-5" />
             </button>
             <button
               onClick={goToLastPage}
               disabled={currentPage >= numPages - 1}
-              className="p-2 hover:bg-amber-100 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed text-gray-600"
+              className="p-1.5 md:p-2 hover:bg-gray-100 rounded-lg transition disabled:opacity-30 disabled:cursor-not-allowed text-gray-600"
               title="Last Page"
             >
-              <ChevronsRight className="w-5 h-5" />
+              <ChevronsRight className="w-4 h-4 md:w-5 md:h-5" />
             </button>
           </div>
         </div>
       </div>
+
+      {/* Mobile Thumbnail Drawer (Bottom Sheet) */}
+      {showThumbnails && (
+        <div className="md:hidden fixed inset-0 z-50 bg-black/50" onClick={() => setShowThumbnails(false)}>
+          <div 
+            className="absolute bottom-0 left-0 right-0 bg-white rounded-t-2xl max-h-[80vh] overflow-hidden flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between p-4 border-b border-gray-200">
+              <h3 className="text-[#062C45] font-semibold">Pages</h3>
+              <button
+                onClick={() => setShowThumbnails(false)}
+                className="p-2 hover:bg-gray-100 rounded-lg transition"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="overflow-y-auto p-4">
+              <div className="grid grid-cols-3 gap-3">
+                {Array.from({ length: numPages }, (_, i) => i).map(pageNum => (
+                  <button
+                    key={pageNum}
+                    onClick={() => {
+                      goToPage(pageNum)
+                      setShowThumbnails(false)
+                    }}
+                    className={`relative p-2 rounded-lg transition ${
+                      pageNum === currentPage
+                        ? 'bg-[#062C45] text-white ring-2 ring-[#062C45]'
+                        : 'bg-gray-50 text-gray-700 hover:bg-gray-100'
+                    }`}
+                  >
+                    {thumbnailCache[pageNum] ? (
+                      <img 
+                        src={thumbnailCache[pageNum]} 
+                        alt={`Page ${pageNum + 1}`}
+                        className="w-full aspect-[3/4] object-cover rounded border border-gray-200"
+                      />
+                    ) : (
+                      <div 
+                        className="w-full aspect-[3/4] bg-gray-100 rounded flex items-center justify-center border border-gray-200"
+                        ref={(el) => {
+                          if (el && !thumbnailCache[pageNum]) {
+                            renderPage(pageNum, true)
+                          }
+                        }}
+                      >
+                        <Loader2 className="w-4 h-4 animate-spin text-[#062C45]" />
+                      </div>
+                    )}
+                    <div className="text-xs mt-1">{pageNum + 1}</div>
+                    {bookmarks.some(b => b.page_number === pageNum + 1) && (
+                      <BookmarkCheck className="absolute top-1 right-1 w-4 h-4 text-[#F5C542]" />
+                    )}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

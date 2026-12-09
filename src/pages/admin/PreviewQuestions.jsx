@@ -113,7 +113,10 @@ const PreviewQuestions = () => {
   }
 
   const removeQuestion = (index) => {
-    if (!confirm('Remove this question?')) return
+    const questionText = questions[index].questionText.substring(0, 50)
+    const confirmMessage = `Are you sure you want to delete Question ${index + 1}?\n\n"${questionText}${questionText.length >= 50 ? '...' : ''}"\n\nThis action cannot be undone.`
+    if (!confirm(confirmMessage)) return
+    
     const updated = questions.filter((_, i) => i !== index)
     // Reorder
     const reordered = updated.map((q, i) => ({
@@ -331,29 +334,29 @@ const PreviewQuestions = () => {
                 <button
                   onClick={() => moveQuestion(index, 'up')}
                   disabled={index === 0}
-                  className="p-1 hover:bg-gray-100 rounded disabled:opacity-50"
+                  className="p-2 hover:bg-gray-100 rounded disabled:opacity-30 disabled:cursor-not-allowed"
                   title="Move Up"
                 >
-                  <MoveUp className="w-4 h-4" />
+                  <MoveUp className="w-4 h-4 text-gray-600" />
                 </button>
                 <button
                   onClick={() => moveQuestion(index, 'down')}
                   disabled={index === questions.length - 1}
-                  className="p-1 hover:bg-gray-100 rounded disabled:opacity-50"
+                  className="p-2 hover:bg-gray-100 rounded disabled:opacity-30 disabled:cursor-not-allowed"
                   title="Move Down"
                 >
-                  <MoveDown className="w-4 h-4" />
+                  <MoveDown className="w-4 h-4 text-gray-600" />
                 </button>
                 <button
                   onClick={() => setEditingIndex(editingIndex === index ? null : index)}
-                  className="px-3 py-1 text-sm bg-blue-100 text-blue-700 rounded hover:bg-blue-200"
+                  className="px-3 py-1.5 text-sm bg-blue-100 text-blue-700 rounded hover:bg-blue-200 font-medium"
                 >
-                  {editingIndex === index ? 'View' : 'Edit'}
+                  {editingIndex === index ? 'Done' : 'Edit'}
                 </button>
                 <button
                   onClick={() => removeQuestion(index)}
-                  className="p-1 text-red-600 hover:bg-red-50 rounded"
-                  title="Remove"
+                  className="p-2 text-white bg-red-600 hover:bg-red-700 rounded transition"
+                  title="Delete Question"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>

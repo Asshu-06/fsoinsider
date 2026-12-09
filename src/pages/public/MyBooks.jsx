@@ -130,9 +130,9 @@ const MyBooks = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center">
         <div className="text-center">
-          <Loader2 className="w-12 h-12 text-purple-600 mx-auto mb-4 animate-spin" />
+          <Loader2 className="w-12 h-12 text-[#062C45] mx-auto mb-4 animate-spin" />
           <div className="text-xl text-gray-600">Loading your books...</div>
         </div>
       </div>
@@ -140,32 +140,35 @@ const MyBooks = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <section className="bg-gradient-to-r from-purple-100 via-blue-100 to-pink-100 py-16">
+    <div className="min-h-screen bg-[#F8FAFC]">
+      {/* Compact Header with Breadcrumbs */}
+      <section className="bg-white border-b border-[#E2E8F0] py-4 md:py-6">
         <div className="container mx-auto px-4">
-          <div className="text-center">
-            <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
-              My Books
-            </h1>
-            <p className="text-gray-600">
-              <Link to="/" className="hover:text-purple-600">HOME</Link>
-              <span className="mx-2">/</span>
-              <span className="text-purple-600 font-medium">MY BOOKS</span>
-            </p>
+          {/* Breadcrumbs */}
+          <div className="text-sm text-gray-600 mb-2">
+            <Link to="/" className="hover:text-[#062C45]">Home</Link>
+            <span className="mx-2">/</span>
+            <span className="text-[#062C45] font-medium">My Books</span>
           </div>
+          
+          {/* Heading with Count */}
+          <h1 className="text-2xl md:text-3xl font-bold text-[#062C45] font-['Merriweather']">
+            Your Library {purchases.length > 0 && (
+              <span className="text-lg md:text-xl text-gray-500 font-normal">({purchases.length})</span>
+            )}
+          </h1>
         </div>
       </section>
 
       {/* Success Message */}
       {paymentSuccess && (
-        <div className="container mx-auto px-4 mt-8">
-          <div className="max-w-2xl mx-auto bg-green-50 border border-green-200 rounded-lg p-6">
+        <div className="container mx-auto px-4 mt-4">
+          <div className="max-w-2xl mx-auto bg-green-50 border border-green-200 rounded-lg p-4">
             <div className="flex items-center gap-3">
-              <CheckCircle className="w-6 h-6 text-green-600" />
+              <CheckCircle className="w-6 h-6 text-green-600 flex-shrink-0" />
               <div>
                 <h3 className="font-semibold text-green-900">Payment Successful!</h3>
-                <p className="text-green-700 text-sm">Your ebooks are now available for download below.</p>
+                <p className="text-green-700 text-sm">Your ebooks are now available below.</p>
               </div>
             </div>
           </div>
@@ -173,106 +176,104 @@ const MyBooks = () => {
       )}
 
       {/* Books Grid */}
-      <section className="container mx-auto px-4 py-12">
+      <section className="container mx-auto px-4 py-6 md:py-8">
         {purchases.length === 0 ? (
-          <div className="text-center py-12">
+          <div className="text-center py-16">
             <Book className="w-16 h-16 text-gray-400 mx-auto mb-4" />
             <h2 className="text-2xl font-bold text-gray-900 mb-2">No books purchased yet</h2>
             <p className="text-gray-600 mb-6">Start building your library by purchasing ebooks</p>
             <Link
               to="/ebooks"
-              className="inline-flex items-center gap-2 px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-[#062C45] text-white rounded-lg hover:bg-[#032235] transition font-medium"
             >
               Browse Ebooks
             </Link>
           </div>
         ) : (
-          <>
-            <div className="mb-6">
-              <h2 className="text-2xl font-bold text-gray-900">
-                Your Library ({purchases.length} {purchases.length === 1 ? 'book' : 'books'})
-              </h2>
-            </div>
-
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {purchases.map((purchase) => (
-                <div
-                  key={purchase.id}
-                  className="bg-white rounded-2xl shadow-lg hover:shadow-xl transition overflow-hidden"
-                >
-                  {/* Cover Image */}
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6">
+            {purchases.map((purchase) => (
+              <div
+                key={purchase.id}
+                className="bg-white rounded-xl shadow-sm hover:shadow-md transition overflow-hidden border border-[#E2E8F0]"
+              >
+                {/* Cover Image - 16:9 aspect ratio */}
+                <div className="relative aspect-[16/9] bg-gradient-to-br from-gray-100 to-gray-200 overflow-hidden">
                   {(purchase.ebook.featured_image_url || purchase.ebook.cover_image_url) ? (
                     <img
                       src={purchase.ebook.featured_image_url || purchase.ebook.cover_image_url}
                       alt={purchase.ebook.title}
-                      className="w-full h-64 object-cover"
+                      className="w-full h-full object-cover"
                     />
                   ) : (
-                    <div className="w-full h-64 bg-gradient-to-br from-purple-100 to-blue-100 flex items-center justify-center">
-                      <Book className="w-20 h-20 text-purple-300" />
+                    <div className="w-full h-full flex items-center justify-center">
+                      <Book className="w-16 h-16 text-gray-300" />
                     </div>
                   )}
+                </div>
 
-                  <div className="p-6">
-                    <h3 className="text-lg font-bold text-gray-900 mb-2 line-clamp-2">
-                      {purchase.ebook.title}
-                    </h3>
+                <div className="p-4">
+                  {/* Title */}
+                  <h3 className="text-base font-bold text-gray-900 mb-2 line-clamp-2 leading-snug">
+                    {purchase.ebook.title}
+                  </h3>
 
-                    {purchase.ebook.author && (
-                      <p className="text-sm text-gray-600 mb-2">
-                        by {purchase.ebook.author}
-                      </p>
-                    )}
-
-                    <p className="text-gray-600 text-sm mb-4 line-clamp-2">
+                  {/* Description */}
+                  {(purchase.ebook.short_description || purchase.ebook.description) && (
+                    <p className="text-gray-600 text-sm mb-3 line-clamp-2 leading-relaxed">
                       {purchase.ebook.short_description || purchase.ebook.description}
                     </p>
+                  )}
 
+                  {/* Meta Information */}
+                  <div className="flex items-center gap-3 text-xs text-gray-500 mb-3">
                     {purchase.ebook.pages && (
-                      <div className="text-xs text-gray-500 mb-4">
-                        📄 {purchase.ebook.pages} pages
-                        {purchase.ebook.language && ` • ${purchase.ebook.language}`}
-                      </div>
+                      <span className="flex items-center gap-1">
+                        📄 {purchase.ebook.pages}
+                      </span>
                     )}
-
-                    <div className="text-xs text-gray-500 mb-4">
-                      Purchased on {new Date(purchase.purchased_at).toLocaleDateString()}
-                    </div>
-
-                    {/* Action Buttons */}
-                    <div className="space-y-2">
-                      <button
-                        onClick={() => handleViewPDF(purchase)}
-                        className="w-full px-4 py-2 bg-gradient-to-r from-purple-600 to-blue-600 text-white font-medium rounded-lg hover:opacity-90 transition flex items-center justify-center gap-2"
-                      >
-                        <Eye className="w-4 h-4" />
-                        Read Now (Flipbook)
-                      </button>
-
-                      <p className="text-xs text-center text-gray-500">
-                        📖 Interactive flipbook reader with bookmarks
-                      </p>
-                    </div>
+                    {purchase.ebook.language && (
+                      <span>{purchase.ebook.language}</span>
+                    )}
                   </div>
+
+                  {/* Purchase Date */}
+                  <div className="text-xs text-gray-500 mb-4">
+                    Purchased {new Date(purchase.purchased_at).toLocaleDateString('en-US', { 
+                      year: 'numeric', 
+                      month: 'short', 
+                      day: 'numeric' 
+                    })}
+                  </div>
+
+                  {/* Read Now Button */}
+                  <button
+                    onClick={() => handleViewPDF(purchase)}
+                    className="w-full px-4 py-2.5 bg-[#062C45] text-white font-medium rounded-lg hover:bg-[#032235] transition flex items-center justify-center gap-2"
+                  >
+                    <Eye className="w-4 h-4" />
+                    Read Now
+                  </button>
                 </div>
-              ))}
-            </div>
-          </>
+              </div>
+            ))}
+          </div>
         )}
       </section>
 
       {/* Back to Ebooks */}
-      <section className="container mx-auto px-4 pb-12">
-        <div className="text-center">
-          <Link
-            to="/ebooks"
-            className="inline-flex items-center gap-2 text-purple-600 hover:text-purple-700 font-medium"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Browse More Ebooks
-          </Link>
-        </div>
-      </section>
+      {purchases.length > 0 && (
+        <section className="container mx-auto px-4 pb-8">
+          <div className="text-center">
+            <Link
+              to="/ebooks"
+              className="inline-flex items-center gap-2 text-[#062C45] hover:text-[#032235] font-medium"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Browse More Ebooks
+            </Link>
+          </div>
+        </section>
+      )}
 
       {/* Unified Document Viewer */}
       {viewingPDF && (
