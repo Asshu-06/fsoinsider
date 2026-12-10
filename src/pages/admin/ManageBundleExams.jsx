@@ -452,6 +452,39 @@ const ManageBundleExams = () => {
     }
   }
 
+  // Toggle exam as free/paid
+  const toggleFreeExam = async (examId) => {
+    try {
+      const currentFreeExams = bundle.free_exam_ids || []
+      let updatedFreeExams
+
+      if (currentFreeExams.includes(examId)) {
+        // Remove from free exams
+        updatedFreeExams = currentFreeExams.filter(id => id !== examId)
+      } else {
+        // Add to free exams
+        updatedFreeExams = [...currentFreeExams, examId]
+      }
+
+      const { error } = await supabase
+        .from('exam_bundles')
+        .update({ free_exam_ids: updatedFreeExams })
+        .eq('id', bundleId)
+
+      if (error) throw error
+
+      setBundle({ ...bundle, free_exam_ids: updatedFreeExams })
+      showToast.success('Free exam status updated')
+    } catch (error) {
+      console.error('Error updating free exam:', error)
+      showToast.error('Failed to update free exam status')
+    }
+  }
+
+  const isExamFree = (examId) => {
+    return bundle?.free_exam_ids?.includes(examId) || false
+  }
+
   // NEW: Add ebook to bundle
   const addEbookToBundle = async (ebookId) => {
     try {
@@ -722,9 +755,26 @@ const ManageBundleExams = () => {
         <>
           {/* Current Exams */}
       <div className="bg-white rounded-lg shadow p-6 mb-6">
-        <h2 className="text-xl font-bold text-gray-900 mb-4">
-          Current Exams ({exams.length})
-        </h2>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-xl font-bold text-gray-900">
+            Current Exams ({exams.length})
+          </h2>
+          {bundle?.free_attempts > 0 && (
+            <div className="px-3 py-1 bg-blue-50 border border-blue-200 rounded-lg">
+              <span className="text-sm text-blue-800 font-medium">
+                {bundle.free_attempts} Free {bundle.free_attempts === 1 ? 'Attempt' : 'Attempts'} Enabled
+              </span>
+            </div>
+          )}
+        </div>
+
+        {bundle?.free_attempts > 0 && (
+          <div className="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-lg">
+            <p className="text-sm text-amber-800">
+              💡 <strong>Tip:</strong> Check the boxes below to mark exams as free. Users can try these exams before purchasing the bundle.
+            </p>
+          </div>
+        )}
 
         {loading ? (
           <div className="text-center py-8">
@@ -736,38 +786,71 @@ const ManageBundleExams = () => {
           </div>
         ) : (
           <div className="space-y-3">
-            {exams.map((exam, index) => (
-              <div key={exam.id} className="flex items-center justify-between p-4 border border-gray-200 rounded-lg">
-                <div className="flex-1">
-                  <div className="flex items-center gap-3">
-                    <span className="text-sm font-medium text-gray-500">#{index + 1}</span>
-                    <h3 className="font-medium text-gray-900">{exam.examinations.title}</h3>
-                    {exam.examinations.published && (
-                      <span className="px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full">
-                        Published
-                      </span>
+            {exams.map((exam, index) => {
+              const isFree = isExamFree(exam.examinations.id)
+              
+              return (
+                <div 
+                  key={exam.id} 
+                  className={`flex items-center justify-between p-4 border-2 rounded-lg transition ${
+                    isFree 
+                      ? 'border-green-300 bg-green-50/50' 
+                      : 'border-gray-200 hover:border-gray-300'
+                  }`}
+                >
+                  <div className="flex items-center gap-4 flex-1">
+                    {/* Free Exam Checkbox */}
+                    {bundle?.free_attempts > 0 && (
+                      <div className="flex items-center">
+                        <input
+                          type="checkbox"
+                          checked={isFree}
+                          onChange={() => toggleFreeExam(exam.examinations.id)}
+                          className="w-5 h-5 text-green-600 border-gray-300 rounded focus:ring-2 focus:ring-green-500 cursor-pointer"
+                          title="Mark as free exam"
+                        />
+                      </div>
                     )}
+
+                    <div className="flex-1">
+                      <div className="flex items-center gap-3">
+                        <span className="text-sm font-medium text-gray-500">#{index + 1}</span>
+                        <h3 className="font-medium text-gray-900">{exam.examinations.title}</h3>
+                        {exam.examinations.published && (
+                          <span className="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full">
+                            Published
+                          </span>
+                        )}
+                        {isFree && (
+                          <span className="px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full font-medium">
+                            ✓ Free
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-sm text-gray-600 mt-1">
+                        {exam.examinations.exam_questions?.[0]?.count || 0} questions • {exam.examinations.duration_minutes} min
+                      </p>
+                    </div>
                   </div>
-                  <p className="text-sm text-gray-600 mt-1">
-                    {exam.examinations.exam_questions?.[0]?.count || 0} questions • {exam.examinations.duration_minutes} min
-                  </p>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => navigate(`/admin/examinations/edit/${exam.examinations.id}`)}
+                      className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition"
+                      title="Edit exam"
+                    >
+                      <Edit className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => removeExamFromBundle(exam.id, exam.examinations.title)}
+                      className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition"
+                      title="Remove from bundle"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => navigate(`/admin/examinations/edit/${exam.examinations.id}`)}
-                    className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition"
-                  >
-                    <Edit className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => removeExamFromBundle(exam.id, exam.examinations.title)}
-                    className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         )}
       </div>

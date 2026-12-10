@@ -73,11 +73,13 @@ const ExaminationBundles = () => {
         const totalQuestions = exams.reduce((sum, be) => {
           return sum + (be.examinations?.exam_questions?.[0]?.count || 0)
         }, 0)
+        const freeExamsCount = bundle.free_exam_ids ? bundle.free_exam_ids.length : 0
 
         return {
           ...bundle,
           totalExams,
-          totalQuestions
+          totalQuestions,
+          freeExamsCount
         }
       })
 
@@ -171,8 +173,14 @@ const ExaminationBundles = () => {
                       </div>
                     )}
 
+                    {bundle.freeExamsCount > 0 && (
+                      <div className="absolute top-4 left-4 bg-green-500 text-white px-3 py-1 rounded-full text-xs font-bold shadow-lg">
+                        {bundle.freeExamsCount} FREE {bundle.freeExamsCount === 1 ? 'EXAM' : 'EXAMS'}
+                      </div>
+                    )}
+
                     {purchased && (
-                      <div className="absolute top-4 left-4 bg-green-500 text-white px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1">
+                      <div className="absolute bottom-4 left-4 bg-green-500 text-white px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1">
                         <CheckCircle className="w-4 h-4" />
                         Purchased
                       </div>

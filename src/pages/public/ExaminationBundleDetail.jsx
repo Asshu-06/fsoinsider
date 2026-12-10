@@ -236,6 +236,15 @@ const ExaminationBundleDetail = () => {
     }, 0)
   }
 
+  const isExamFree = (examId) => {
+    return bundle?.free_exam_ids?.includes(examId) || false
+  }
+
+  const getFreeExamsCount = () => {
+    if (!bundle?.free_exam_ids) return 0
+    return bundle.free_exam_ids.length
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -327,40 +336,67 @@ const ExaminationBundleDetail = () => {
               <h2 className="text-2xl font-bold text-gray-900 mb-4">
                 Included Examinations ({exams.length})
               </h2>
+              {bundle.free_attempts > 0 && getFreeExamsCount() > 0 && (
+                <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg">
+                  <p className="text-sm text-green-800">
+                    🎉 <strong>{getFreeExamsCount()} {getFreeExamsCount() === 1 ? 'exam is' : 'exams are'} available for free!</strong> Try {bundle.free_attempts} {bundle.free_attempts === 1 ? 'attempt' : 'attempts'} before purchasing.
+                  </p>
+                </div>
+              )}
               <div className="space-y-3">
-                {exams.map((exam, index) => (
-                  <div
-                    key={exam.id}
-                    className="p-4 border border-gray-200 rounded-lg hover:border-purple-300 hover:bg-purple-50/50 transition"
-                  >
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-3 mb-2">
-                          <span className="px-2 py-1 bg-purple-100 text-purple-700 text-xs font-medium rounded">
-                            #{index + 1}
-                          </span>
-                          <h3 className="font-medium text-gray-900">
-                            {exam.examinations.title}
-                          </h3>
-                        </div>
-                        <div className="flex items-center gap-4 text-sm text-gray-600">
-                          <span className="flex items-center gap-1">
-                            <FileText className="w-4 h-4" />
-                            {exam.examinations.exam_questions?.[0]?.count || 0} Questions
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <Clock className="w-4 h-4" />
-                            {exam.examinations.duration_minutes} Min
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <Award className="w-4 h-4" />
-                            {exam.examinations.total_marks} Marks
-                          </span>
+                {exams.map((exam, index) => {
+                  const isFree = isExamFree(exam.examinations.id)
+                  
+                  return (
+                    <div
+                      key={exam.id}
+                      className={`p-4 border-2 rounded-lg transition ${
+                        isFree
+                          ? 'border-green-300 bg-green-50/50 hover:border-green-400'
+                          : 'border-gray-200 hover:border-purple-300 hover:bg-purple-50/50'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-3 mb-2">
+                            <span className={`px-2 py-1 text-xs font-medium rounded ${
+                              isFree ? 'bg-green-200 text-green-800' : 'bg-purple-100 text-purple-700'
+                            }`}>
+                              #{index + 1}
+                            </span>
+                            <h3 className="font-medium text-gray-900">
+                              {exam.examinations.title}
+                            </h3>
+                            {isFree && (
+                              <span className="px-3 py-1 bg-green-500 text-white text-xs font-bold rounded-full">
+                                FREE
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-4 text-sm text-gray-600">
+                            <span className="flex items-center gap-1">
+                              <FileText className="w-4 h-4" />
+                              {exam.examinations.exam_questions?.[0]?.count || 0} Questions
+                            </span>
+                            <span className="flex items-center gap-1">
+                              <Clock className="w-4 h-4" />
+                              {exam.examinations.duration_minutes} Min
+                            </span>
+                            <span className="flex items-center gap-1">
+                              <Award className="w-4 h-4" />
+                              {exam.examinations.total_marks} Marks
+                            </span>
+                          </div>
+                          {isFree && (
+                            <p className="text-xs text-green-700 mt-2 font-medium">
+                              ✓ Try this exam {bundle.free_attempts} {bundle.free_attempts === 1 ? 'time' : 'times'} without purchasing
+                            </p>
+                          )}
                         </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  )
+                })}
               </div>
             </div>
 
@@ -438,6 +474,14 @@ const ExaminationBundleDetail = () => {
 
               {/* Features */}
               <div className="space-y-3 mb-6">
+                {getFreeExamsCount() > 0 && (
+                  <div className="flex items-center gap-3 text-gray-700 p-2 bg-green-50 rounded-lg border border-green-200">
+                    <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0" />
+                    <span className="text-sm font-medium text-green-800">
+                      {getFreeExamsCount()} Free {getFreeExamsCount() === 1 ? 'Exam' : 'Exams'} ({bundle.free_attempts} {bundle.free_attempts === 1 ? 'Attempt' : 'Attempts'})
+                    </span>
+                  </div>
+                )}
                 <div className="flex items-center gap-3 text-gray-700">
                   <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0" />
                   <span className="text-sm">{exams.length} Complete Mock Tests</span>
