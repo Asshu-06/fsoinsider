@@ -30,10 +30,7 @@ const ManageExamQuestions = () => {
     option_c: '',
     option_d: '',
     correct_option: 'A',
-    explanation: '',
-    subject: '',
-    topic: '',
-    difficulty_level: 'medium'
+    explanation: ''
   })
 
   useEffect(() => {
@@ -50,9 +47,7 @@ const ManageExamQuestions = () => {
     } else {
       const lowercaseSearch = searchTerm.toLowerCase()
       const filtered = questions.filter(q => 
-        q.question_text.toLowerCase().includes(lowercaseSearch) ||
-        q.subject?.toLowerCase().includes(lowercaseSearch) ||
-        q.topic?.toLowerCase().includes(lowercaseSearch)
+        q.question_text.toLowerCase().includes(lowercaseSearch)
       )
       setFilteredQuestions(filtered)
     }
@@ -109,10 +104,7 @@ const ManageExamQuestions = () => {
       option_c: '',
       option_d: '',
       correct_option: 'A',
-      explanation: '',
-      subject: '',
-      topic: '',
-      difficulty_level: 'medium'
+      explanation: ''
     })
   }
 
@@ -139,9 +131,9 @@ const ManageExamQuestions = () => {
           examination_id: examId,
           question_text: formData.question_text,
           question_number: maxQuestionNumber + 1,
-          subject: formData.subject || null,
-          topic: formData.topic || null,
-          difficulty_level: formData.difficulty_level
+          marks: exam?.marks_per_question || 1,
+          display_order: maxQuestionNumber + 1,
+          explanation: formData.explanation || null
         })
         .select()
         .single()
@@ -150,10 +142,10 @@ const ManageExamQuestions = () => {
 
       // Insert options
       const optionsToInsert = []
-      if (formData.option_a) optionsToInsert.push({ question_id: questionData.id, option_key: 'A', option_text: formData.option_a })
-      if (formData.option_b) optionsToInsert.push({ question_id: questionData.id, option_key: 'B', option_text: formData.option_b })
-      if (formData.option_c) optionsToInsert.push({ question_id: questionData.id, option_key: 'C', option_text: formData.option_c })
-      if (formData.option_d) optionsToInsert.push({ question_id: questionData.id, option_key: 'D', option_text: formData.option_d })
+      if (formData.option_a) optionsToInsert.push({ question_id: questionData.id, option_key: 'A', option_text: formData.option_a, display_order: 1 })
+      if (formData.option_b) optionsToInsert.push({ question_id: questionData.id, option_key: 'B', option_text: formData.option_b, display_order: 2 })
+      if (formData.option_c) optionsToInsert.push({ question_id: questionData.id, option_key: 'C', option_text: formData.option_c, display_order: 3 })
+      if (formData.option_d) optionsToInsert.push({ question_id: questionData.id, option_key: 'D', option_text: formData.option_d, display_order: 4 })
 
       const { error: optionsError } = await supabase
         .from('exam_question_options')
@@ -200,9 +192,7 @@ const ManageExamQuestions = () => {
         .from('exam_questions')
         .update({
           question_text: formData.question_text,
-          subject: formData.subject || null,
-          topic: formData.topic || null,
-          difficulty_level: formData.difficulty_level
+          explanation: formData.explanation || null
         })
         .eq('id', currentQuestion.id)
 
@@ -215,10 +205,10 @@ const ManageExamQuestions = () => {
         .eq('question_id', currentQuestion.id)
 
       const optionsToInsert = []
-      if (formData.option_a) optionsToInsert.push({ question_id: currentQuestion.id, option_key: 'A', option_text: formData.option_a })
-      if (formData.option_b) optionsToInsert.push({ question_id: currentQuestion.id, option_key: 'B', option_text: formData.option_b })
-      if (formData.option_c) optionsToInsert.push({ question_id: currentQuestion.id, option_key: 'C', option_text: formData.option_c })
-      if (formData.option_d) optionsToInsert.push({ question_id: currentQuestion.id, option_key: 'D', option_text: formData.option_d })
+      if (formData.option_a) optionsToInsert.push({ question_id: currentQuestion.id, option_key: 'A', option_text: formData.option_a, display_order: 1 })
+      if (formData.option_b) optionsToInsert.push({ question_id: currentQuestion.id, option_key: 'B', option_text: formData.option_b, display_order: 2 })
+      if (formData.option_c) optionsToInsert.push({ question_id: currentQuestion.id, option_key: 'C', option_text: formData.option_c, display_order: 3 })
+      if (formData.option_d) optionsToInsert.push({ question_id: currentQuestion.id, option_key: 'D', option_text: formData.option_d, display_order: 4 })
 
       const { error: optionsError } = await supabase
         .from('exam_question_options')
@@ -295,10 +285,7 @@ const ManageExamQuestions = () => {
       option_c: optionC?.option_text || '',
       option_d: optionD?.option_text || '',
       correct_option: answer?.correct_option || 'A',
-      explanation: answer?.explanation || '',
-      subject: question.subject || '',
-      topic: question.topic || '',
-      difficulty_level: question.difficulty_level || 'medium'
+      explanation: answer?.explanation || ''
     })
     
     setShowEditModal(true)
@@ -455,25 +442,6 @@ const ManageExamQuestions = () => {
                         <span className="px-3 py-1 bg-blue-100 text-blue-800 text-sm font-medium rounded-full">
                           Q{question.question_number || index + 1}
                         </span>
-                        {question.subject && (
-                          <span className="px-2 py-1 bg-purple-100 text-purple-800 text-xs rounded">
-                            {question.subject}
-                          </span>
-                        )}
-                        {question.topic && (
-                          <span className="px-2 py-1 bg-green-100 text-green-800 text-xs rounded">
-                            {question.topic}
-                          </span>
-                        )}
-                        {question.difficulty_level && (
-                          <span className={`px-2 py-1 text-xs rounded ${
-                            question.difficulty_level === 'easy' ? 'bg-green-100 text-green-800' :
-                            question.difficulty_level === 'hard' ? 'bg-red-100 text-red-800' :
-                            'bg-yellow-100 text-yellow-800'
-                          }`}>
-                            {question.difficulty_level}
-                          </span>
-                        )}
                       </div>
                       <p className="text-gray-900 text-lg">{question.question_text}</p>
                     </div>
@@ -538,12 +506,29 @@ const ManageExamQuestions = () => {
                   </div>
 
                   {/* Explanation */}
-                  {answer?.explanation && (
-                    <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                      <p className="text-sm font-medium text-blue-900 mb-1">Explanation:</p>
-                      <p className="text-sm text-blue-800">{answer.explanation}</p>
-                    </div>
-                  )}
+                  <div className={`p-3 rounded-lg border ${
+                    (question.explanation || answer?.explanation)
+                      ? 'bg-blue-50 border-blue-200' 
+                      : 'bg-yellow-50 border-yellow-300'
+                  }`}>
+                    <p className={`text-sm font-medium mb-1 ${
+                      (question.explanation || answer?.explanation)
+                        ? 'text-blue-900' 
+                        : 'text-yellow-800'
+                    }`}>
+                      Explanation:
+                      {!(question.explanation || answer?.explanation) && (
+                        <span className="ml-2 text-xs text-yellow-600">⚠️ No explanation added yet</span>
+                      )}
+                    </p>
+                    {(question.explanation || answer?.explanation) ? (
+                      <p className="text-sm text-blue-800">{question.explanation || answer?.explanation}</p>
+                    ) : (
+                      <p className="text-sm text-yellow-700 italic">
+                        Click "Edit" to add an explanation for this question
+                      </p>
+                    )}
+                  </div>
                 </div>
               </div>
             )
@@ -667,47 +652,6 @@ const ManageExamQuestions = () => {
                   placeholder="✏️ Explain why this is the correct answer - this helps students learn!"
                 />
                 <p className="text-xs text-gray-600 mt-2">💡 This explanation field is now HIGHLIGHTED to be easily visible</p>
-              </div>
-
-              <div className="grid grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-gray-700 font-medium mb-2">
-                    Subject
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.subject}
-                    onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="e.g., Mathematics"
-                  />
-                </div>
-                <div>
-                  <label className="block text-gray-700 font-medium mb-2">
-                    Topic
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.topic}
-                    onChange={(e) => setFormData({ ...formData, topic: e.target.value })}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="e.g., Algebra"
-                  />
-                </div>
-                <div>
-                  <label className="block text-gray-700 font-medium mb-2">
-                    Difficulty
-                  </label>
-                  <select
-                    value={formData.difficulty_level}
-                    onChange={(e) => setFormData({ ...formData, difficulty_level: e.target.value })}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="easy">Easy</option>
-                    <option value="medium">Medium</option>
-                    <option value="hard">Hard</option>
-                  </select>
-                </div>
               </div>
 
               <div className="flex gap-4 pt-4">
@@ -853,47 +797,6 @@ const ManageExamQuestions = () => {
                   placeholder="✏️ Explain why this is the correct answer - this helps students learn!"
                 />
                 <p className="text-xs text-gray-600 mt-2">💡 This explanation field is now HIGHLIGHTED to be easily visible</p>
-              </div>
-
-              <div className="grid grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-gray-700 font-medium mb-2">
-                    Subject
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.subject}
-                    onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="e.g., Mathematics"
-                  />
-                </div>
-                <div>
-                  <label className="block text-gray-700 font-medium mb-2">
-                    Topic
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.topic}
-                    onChange={(e) => setFormData({ ...formData, topic: e.target.value })}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="e.g., Algebra"
-                  />
-                </div>
-                <div>
-                  <label className="block text-gray-700 font-medium mb-2">
-                    Difficulty
-                  </label>
-                  <select
-                    value={formData.difficulty_level}
-                    onChange={(e) => setFormData({ ...formData, difficulty_level: e.target.value })}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="easy">Easy</option>
-                    <option value="medium">Medium</option>
-                    <option value="hard">Hard</option>
-                  </select>
-                </div>
               </div>
 
               <div className="flex gap-4 pt-4">

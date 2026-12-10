@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Search, MessageCircle, Send, ShoppingCart, BookOpen, User, LogOut, Menu, X, ChevronDown } from 'lucide-react'
+import { Search, MessageCircle, Send, ShoppingCart, BookOpen, User, LogOut, Menu, X, ChevronDown, GraduationCap, FileText } from 'lucide-react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 
@@ -174,6 +174,8 @@ const Header = () => {
 
   const examinationsLinks = [
     { name: 'All Mock Tests', path: '/examinations' },
+    { name: 'Test Series', path: '/test-series' },
+    { name: 'Free Mocks', path: '/free-mocks' },
     { name: 'Examination Bundles', path: '/examination-bundles' },
     ...(examCategories.map(cat => ({
       name: cat.name,
@@ -311,9 +313,17 @@ const Header = () => {
                 </button>
                 {showProfileMenu && (
                   <div className="absolute right-0 mt-2 w-48 bg-white text-navy rounded-lg shadow-xl py-2 z-50 border border-gray-200">
-                    <Link to="/my-books" onClick={() => setShowProfileMenu(false)} className="flex items-center gap-2 px-4 py-2 hover:bg-gray-50 text-sm">
+                    <Link to="/my-ebooks" onClick={() => setShowProfileMenu(false)} className="flex items-center gap-2 px-4 py-2 hover:bg-gray-50 text-sm">
                       <BookOpen className="w-4 h-4" />
-                      My Books
+                      My Ebooks
+                    </Link>
+                    <Link to="/my-courses" onClick={() => setShowProfileMenu(false)} className="flex items-center gap-2 px-4 py-2 hover:bg-gray-50 text-sm">
+                      <GraduationCap className="w-4 h-4" />
+                      My Courses
+                    </Link>
+                    <Link to="/my-test-series" onClick={() => setShowProfileMenu(false)} className="flex items-center gap-2 px-4 py-2 hover:bg-gray-50 text-sm">
+                      <FileText className="w-4 h-4" />
+                      My Test Series
                     </Link>
                     <Link to="/my-examination-papers" onClick={() => setShowProfileMenu(false)} className="flex items-center gap-2 px-4 py-2 hover:bg-gray-50 text-sm">
                       <BookOpen className="w-4 h-4" />

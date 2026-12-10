@@ -38,10 +38,7 @@ const Examinations = () => {
           *,
           exam_categories(name),
           exam_subcategories(name),
-          exam_questions(count),
-          bundle_examinations(
-            examination_bundles(id, title)
-          )
+          exam_questions(count)
         `)
         .order('created_at', { ascending: false })
 
@@ -66,6 +63,28 @@ const Examinations = () => {
       const { data, error } = await query
 
       if (error) throw error
+      
+      // Try to fetch bundle information separately to avoid join errors
+      if (data && data.length > 0) {
+        try {
+          const examIds = data.map(exam => exam.id)
+          const { data: bundleData } = await supabase
+            .from('bundle_exams')
+            .select('examination_id, exam_bundles(id, title)')
+            .in('examination_id', examIds)
+          
+          // Merge bundle data with examinations
+          if (bundleData) {
+            data.forEach(exam => {
+              exam.bundle_exams = bundleData.filter(b => b.examination_id === exam.id)
+            })
+          }
+        } catch (bundleError) {
+          // Silently fail if bundle tables don't exist
+          console.warn('Bundle data not available:', bundleError.message)
+        }
+      }
+      
       setExaminations(data || [])
     } catch (error) {
       console.error('Error fetching examinations:', error)
@@ -352,9 +371,9 @@ const Examinations = () => {
                     )}
                   </td>
                   <td className="px-6 py-4">
-                    {exam.bundle_examinations && exam.bundle_examinations.length > 0 ? (
+                    {exam.bundle_exams && exam.bundle_exams.length > 0 ? (
                       <div className="flex flex-col gap-1">
-                        {exam.bundle_examinations.map((bundleExam, idx) => (
+                        {exam.bundle_exams.map((bundleExam, idx) => (
                           <span key={idx} className="inline-block px-2 py-1 bg-purple-100 text-purple-800 text-xs rounded">
                             {bundleExam.examination_bundles?.title || 'Unnamed Bundle'}
                           </span>

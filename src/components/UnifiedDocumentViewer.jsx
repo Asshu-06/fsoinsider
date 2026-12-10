@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { X, ZoomIn, ZoomOut, ChevronLeft, ChevronRight, Loader2, FileText, Grid, Columns } from 'lucide-react'
+import { X, ZoomIn, ZoomOut, ChevronLeft, ChevronRight, Loader2, FileText, Grid, Columns, Download } from 'lucide-react'
 import * as XLSX from 'xlsx'
 import mammoth from 'mammoth'
 
@@ -10,7 +10,9 @@ const UnifiedDocumentViewer = ({
   fileUrl, 
   fileType, // 'pdf', 'doc', 'docx', 'xls', 'xlsx'
   title,
-  onClose 
+  onClose,
+  allowDownload = false,
+  fileName = 'document'
 }) => {
   // Common state
   const [loading, setLoading] = useState(true)
@@ -369,6 +371,25 @@ const UnifiedDocumentViewer = ({
     // Load sheet data here if needed
   }
 
+  // Download handler
+  const handleDownload = async () => {
+    try {
+      const response = await fetch(fileUrl)
+      const blob = await response.blob()
+      const url = window.URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = fileName
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      window.URL.revokeObjectURL(url)
+    } catch (error) {
+      console.error('Error downloading file:', error)
+      alert('Failed to download file. Please try again.')
+    }
+  }
+
   // Zoom handlers
   const handleZoomIn = () => {
     setZoom(prev => Math.min(prev + 0.25, 2))
@@ -430,6 +451,17 @@ const UnifiedDocumentViewer = ({
         </div>
 
         <div className="flex items-center gap-2">
+          {allowDownload && (
+            <button
+              onClick={handleDownload}
+              className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 rounded-lg transition text-white font-medium"
+              title="Download"
+            >
+              <Download className="w-4 h-4" />
+              <span className="hidden sm:inline">Download</span>
+            </button>
+          )}
+
           <button
             onClick={() => setShowMinimap(!showMinimap)}
             className={`p-2 rounded-lg transition ${showMinimap ? 'bg-blue-600 text-white' : 'hover:bg-gray-700 text-gray-300'}`}

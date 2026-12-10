@@ -211,9 +211,16 @@ const CreateExamination = () => {
 
       // Save/update examination
       if (isEditing) {
+        // Clean up formData - convert empty strings to null for UUID fields
+        const cleanedData = {
+          ...formData,
+          subcategory_id: formData.subcategory_id || null,
+          category_id: formData.category_id || null
+        }
+        
         const { error } = await supabase
           .from('examinations')
-          .update(formData)
+          .update(cleanedData)
           .eq('id', id)
 
         if (error) {
@@ -226,9 +233,12 @@ const CreateExamination = () => {
         
         // In development mode, we may not have a real user
         // So we'll set created_by to null which should be allowed by the schema
+        // Also convert empty strings to null for UUID fields
         const examData = {
           ...formData,
-          created_by: user?.id || null
+          created_by: user?.id || null,
+          subcategory_id: formData.subcategory_id || null,
+          category_id: formData.category_id || null
         }
 
         console.log('Creating examination with data:', examData)

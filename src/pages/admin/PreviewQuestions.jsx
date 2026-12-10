@@ -192,17 +192,19 @@ const PreviewQuestions = () => {
 
         if (optError) throw optError
 
-        // Insert answer key
-        if (q.correctAnswer) {
-          const { error: ansError } = await supabase
-            .from('exam_answer_keys')
-            .insert([{
-              question_id: question.id,
-              correct_option: q.correctAnswer
-            }])
-
-          if (ansError) throw ansError
+        // Insert answer key - REQUIRED, fail if missing
+        if (!q.correctAnswer || !['A', 'B', 'C', 'D'].includes(q.correctAnswer)) {
+          throw new Error(`Question ${q.questionNumber}: Missing or invalid correct answer. Cannot save.`)
         }
+        
+        const { error: ansError } = await supabase
+          .from('exam_answer_keys')
+          .insert([{
+            question_id: question.id,
+            correct_option: q.correctAnswer
+          }])
+
+        if (ansError) throw ansError
       }
 
       // Update examination status if publishing

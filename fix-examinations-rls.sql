@@ -92,20 +92,20 @@ ON exam_answer_keys FOR ALL TO authenticated USING (true) WITH CHECK (true);
 GRANT ALL ON exam_answer_keys TO authenticated;
 GRANT SELECT ON exam_answer_keys TO anon;
 
--- bundle_examinations
-ALTER TABLE bundle_examinations ENABLE ROW LEVEL SECURITY;
+-- bundle_exams
+ALTER TABLE bundle_exams ENABLE ROW LEVEL SECURITY;
 
-DROP POLICY IF EXISTS "Allow authenticated full access to bundle_examinations" ON bundle_examinations;
-DROP POLICY IF EXISTS "Allow public read access to bundle_examinations" ON bundle_examinations;
+DROP POLICY IF EXISTS "Allow authenticated full access to bundle_exams" ON bundle_exams;
+DROP POLICY IF EXISTS "Allow public read access to bundle_exams" ON bundle_exams;
 
-CREATE POLICY "Allow authenticated full access to bundle_examinations"
-ON bundle_examinations FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Allow authenticated full access to bundle_exams"
+ON bundle_exams FOR ALL TO authenticated USING (true) WITH CHECK (true);
 
-CREATE POLICY "Allow public read access to bundle_examinations"
-ON bundle_examinations FOR SELECT TO anon USING (true);
+CREATE POLICY "Allow public read access to bundle_exams"
+ON bundle_exams FOR SELECT TO anon USING (true);
 
-GRANT ALL ON bundle_examinations TO authenticated;
-GRANT SELECT ON bundle_examinations TO anon;
+GRANT ALL ON bundle_exams TO authenticated;
+GRANT SELECT ON bundle_exams TO anon;
 
 -- examination_bundles
 ALTER TABLE examination_bundles ENABLE ROW LEVEL SECURITY;
@@ -138,7 +138,7 @@ WHERE tablename IN (
   'exam_questions',
   'exam_question_options',
   'exam_answer_keys',
-  'bundle_examinations',
+  'bundle_exams',
   'examination_bundles'
 )
 ORDER BY tablename, policyname;

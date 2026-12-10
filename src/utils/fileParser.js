@@ -3,8 +3,8 @@ import Papa from 'papaparse';
 import * as pdfjsLib from 'pdfjs-dist';
 import mammoth from 'mammoth';
 
-// Set up PDF.js worker - use public directory worker file
-pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+// Set up PDF.js worker - use local copy from public directory
+pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js';
 
 /**
  * Parse Excel/CSV/PDF/Word files to extract examination questions
