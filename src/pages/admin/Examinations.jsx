@@ -38,7 +38,10 @@ const Examinations = () => {
           *,
           exam_categories(name),
           exam_subcategories(name),
-          exam_questions(count)
+          exam_questions(count),
+          bundle_examinations(
+            examination_bundles(id, title)
+          )
         `)
         .order('created_at', { ascending: false })
 
@@ -301,6 +304,9 @@ const Examinations = () => {
                 Category
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Bundle
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Questions
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -320,13 +326,13 @@ const Examinations = () => {
           <tbody className="bg-white divide-y divide-gray-200">
             {loading ? (
               <tr>
-                <td colSpan="7" className="px-6 py-4 text-center text-gray-500">
+                <td colSpan="8" className="px-6 py-4 text-center text-gray-500">
                   Loading...
                 </td>
               </tr>
             ) : examinations.length === 0 ? (
               <tr>
-                <td colSpan="7" className="px-6 py-4 text-center text-gray-500">
+                <td colSpan="8" className="px-6 py-4 text-center text-gray-500">
                   No examinations found
                 </td>
               </tr>
@@ -343,6 +349,19 @@ const Examinations = () => {
                     <div className="text-gray-900">{exam.exam_categories?.name || '-'}</div>
                     {exam.exam_subcategories && (
                       <div className="text-sm text-gray-500">{exam.exam_subcategories.name}</div>
+                    )}
+                  </td>
+                  <td className="px-6 py-4">
+                    {exam.bundle_examinations && exam.bundle_examinations.length > 0 ? (
+                      <div className="flex flex-col gap-1">
+                        {exam.bundle_examinations.map((bundleExam, idx) => (
+                          <span key={idx} className="inline-block px-2 py-1 bg-purple-100 text-purple-800 text-xs rounded">
+                            {bundleExam.examination_bundles?.title || 'Unnamed Bundle'}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="text-gray-400 text-sm">No bundle</span>
                     )}
                   </td>
                   <td className="px-6 py-4 text-gray-900 font-medium">

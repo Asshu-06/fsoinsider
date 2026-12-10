@@ -14,6 +14,7 @@ const BulkUploadExams = () => {
   // Global settings for all exams
   const [globalSettings, setGlobalSettings] = useState({
     category_id: '',
+    subcategory_id: '',
     duration_minutes: 60,
     marks_per_question: 1,
     negative_marks: 0,
@@ -25,10 +26,23 @@ const BulkUploadExams = () => {
   })
 
   const [categories, setCategories] = useState([])
+  const [subCategories, setSubCategories] = useState([])
+  const [filteredSubCategories, setFilteredSubCategories] = useState([])
 
   useEffect(() => {
     fetchCategories()
+    fetchSubCategories()
   }, [])
+
+  useEffect(() => {
+    // Filter subcategories when category changes
+    if (globalSettings.category_id) {
+      const filtered = subCategories.filter(sub => sub.category_id === globalSettings.category_id)
+      setFilteredSubCategories(filtered)
+    } else {
+      setFilteredSubCategories([])
+    }
+  }, [globalSettings.category_id, subCategories])
 
   const fetchCategories = async () => {
     try {
@@ -41,6 +55,20 @@ const BulkUploadExams = () => {
       setCategories(data || [])
     } catch (error) {
       console.error('Error fetching categories:', error)
+    }
+  }
+
+  const fetchSubCategories = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('exam_subcategories')
+        .select('*')
+        .order('name')
+
+      if (error) throw error
+      setSubCategories(data || [])
+    } catch (error) {
+      console.error('Error fetching subcategories:', error)
     }
   }
 
@@ -200,6 +228,7 @@ const BulkUploadExams = () => {
         // Create examination record (LOCKED by default)
         const examData = {
           category_id: globalSettings.category_id,
+          subcategory_id: globalSettings.subcategory_id || null,
           title: parsedFile.title,
           description: `Auto-generated from ${parsedFile.filename}`,
           duration_minutes: globalSettings.duration_minutes,
@@ -360,7 +389,7 @@ const BulkUploadExams = () => {
             <label className="block text-gray-700 font-medium mb-2">Category *</label>
             <select
               value={globalSettings.category_id}
-              onChange={(e) => setGlobalSettings({ ...globalSettings, category_id: e.target.value })}
+              onChange={(e) => setGlobalSettings({ ...globalSettings, category_id: e.target.value, subcategory_id: '' })}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               <option value="">Select Category</option>
@@ -370,6 +399,26 @@ const BulkUploadExams = () => {
                 </option>
               ))}
             </select>
+          </div>
+
+          <div>
+            <label className="block text-gray-700 font-medium mb-2">Sub-Category</label>
+            <select
+              value={globalSettings.subcategory_id}
+              onChange={(e) => setGlobalSettings({ ...globalSettings, subcategory_id: e.target.value })}
+              disabled={!globalSettings.category_id || filteredSubCategories.length === 0}
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+            >
+              <option value="">Select Sub-Category (Optional)</option>
+              {filteredSubCategories.map((subCategory) => (
+                <option key={subCategory.id} value={subCategory.id}>
+                  {subCategory.name}
+                </option>
+              ))}
+            </select>
+            {globalSettings.category_id && filteredSubCategories.length === 0 && (
+              <p className="text-sm text-gray-500 mt-1">No sub-categories available for this category</p>
+            )}
           </div>
 
           <div>

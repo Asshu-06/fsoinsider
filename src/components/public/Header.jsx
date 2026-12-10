@@ -16,6 +16,7 @@ const Header = () => {
   const [showSearchResults, setShowSearchResults] = useState(false)
   const [searchResults, setSearchResults] = useState({ ebooks: [], courses: [], blogs: [] })
   const [showMobileSearch, setShowMobileSearch] = useState(false)
+  const [examCategories, setExamCategories] = useState([])
 
   const isActive = (path) => location.pathname === path
 
@@ -30,6 +31,24 @@ const Header = () => {
 
     return () => subscription.unsubscribe()
   }, [])
+
+  useEffect(() => {
+    fetchExamCategories()
+  }, [])
+
+  const fetchExamCategories = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('exam_categories')
+        .select('id, name')
+        .order('name')
+
+      if (error) throw error
+      setExamCategories(data || [])
+    } catch (error) {
+      console.error('Error fetching exam categories:', error)
+    }
+  }
 
   useEffect(() => {
     const updateCartCount = () => {
@@ -154,8 +173,12 @@ const Header = () => {
   ]
 
   const examinationsLinks = [
-    { name: 'Free Mock Tests', path: '/examinations' },
+    { name: 'All Mock Tests', path: '/examinations' },
     { name: 'Examination Bundles', path: '/examination-bundles' },
+    ...(examCategories.map(cat => ({
+      name: cat.name,
+      path: `/examinations?category=${cat.id}`
+    }))),
     { name: 'My Papers', path: '/my-examination-papers' },
   ]
 

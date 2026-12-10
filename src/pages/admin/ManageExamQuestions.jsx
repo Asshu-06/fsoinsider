@@ -653,17 +653,20 @@ const ManageExamQuestions = () => {
                 </select>
               </div>
 
-              <div>
-                <label className="block text-gray-700 font-medium mb-2">
-                  Explanation
+              {/* EXPLANATION FIELD - HIGHLIGHTED FOR ADD MODAL */}
+              <div className="bg-yellow-50 border-2 border-yellow-400 p-4 rounded-lg">
+                <label className="block text-gray-900 font-bold mb-2 text-lg flex items-center gap-2">
+                  <span>📝</span>
+                  <span>Explanation (Optional)</span>
                 </label>
                 <textarea
                   value={formData.explanation}
                   onChange={(e) => setFormData({ ...formData, explanation: e.target.value })}
-                  rows="3"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="Explain the correct answer (optional)"
+                  rows="4"
+                  className="w-full px-4 py-2 border-2 border-yellow-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
+                  placeholder="✏️ Explain why this is the correct answer - this helps students learn!"
                 />
+                <p className="text-xs text-gray-600 mt-2">💡 This explanation field is now HIGHLIGHTED to be easily visible</p>
               </div>
 
               <div className="grid grid-cols-3 gap-4">
@@ -836,17 +839,20 @@ const ManageExamQuestions = () => {
                 </select>
               </div>
 
-              <div>
-                <label className="block text-gray-700 font-medium mb-2">
-                  Explanation
+              {/* EXPLANATION FIELD - HIGHLIGHTED FOR EDIT MODAL */}
+              <div className="bg-yellow-50 border-2 border-yellow-400 p-4 rounded-lg">
+                <label className="block text-gray-900 font-bold mb-2 text-lg flex items-center gap-2">
+                  <span>📝</span>
+                  <span>Explanation (Optional) - EDIT MODE</span>
                 </label>
                 <textarea
                   value={formData.explanation}
                   onChange={(e) => setFormData({ ...formData, explanation: e.target.value })}
-                  rows="3"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="Explain the correct answer (optional)"
+                  rows="4"
+                  className="w-full px-4 py-2 border-2 border-yellow-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
+                  placeholder="✏️ Explain why this is the correct answer - this helps students learn!"
                 />
+                <p className="text-xs text-gray-600 mt-2">💡 This explanation field is now HIGHLIGHTED to be easily visible</p>
               </div>
 
               <div className="grid grid-cols-3 gap-4">
