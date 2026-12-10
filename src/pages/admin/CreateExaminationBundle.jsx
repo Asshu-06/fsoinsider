@@ -18,7 +18,9 @@ const CreateExaminationBundle = () => {
     price: 0,
     original_price: null,
     validity_days: null,
-    status: 'draft'
+    status: 'draft',
+    free_attempts: 0,
+    free_exam_ids: []
   })
   const [thumbnailFile, setThumbnailFile] = useState(null)
   const [thumbnailPreview, setThumbnailPreview] = useState('')
@@ -343,6 +345,41 @@ const CreateExaminationBundle = () => {
                 ? `Users will have access for ${formData.validity_days} days after purchase` 
                 : 'Users will have lifetime access to this bundle'}
             </p>
+          </div>
+        </div>
+
+        {/* Free Attempts Configuration */}
+        <div className="bg-white rounded-lg shadow p-6">
+          <h2 className="text-xl font-bold text-gray-900 mb-4">Free Attempts</h2>
+          
+          <div className="space-y-4">
+            {/* Number of Free Attempts */}
+            <div>
+              <label className="block text-gray-700 font-medium mb-2">
+                Number of Free Attempts per Exam
+              </label>
+              <select
+                value={formData.free_attempts}
+                onChange={(e) => setFormData({ ...formData, free_attempts: parseInt(e.target.value) })}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value={0}>No Free Attempts</option>
+                <option value={1}>1 Free Attempt</option>
+                <option value={2}>2 Free Attempts</option>
+              </select>
+              <p className="text-sm text-gray-500 mt-2">
+                Allow users to attempt selected exams for free before purchasing
+              </p>
+            </div>
+
+            {/* Free Exams Note */}
+            {formData.free_attempts > 0 && (
+              <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                <p className="text-sm text-blue-800">
+                  <strong>Note:</strong> After creating/updating the bundle, go to "Manage Exams" to select which specific mock tests should be free.
+                </p>
+              </div>
+            )}
           </div>
         </div>
 

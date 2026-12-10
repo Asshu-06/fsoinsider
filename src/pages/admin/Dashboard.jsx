@@ -1,7 +1,10 @@
 import { useState, useEffect } from 'react'
-import { FileText, Book, Briefcase, Files, Users, HelpCircle, Rss, BookOpen } from 'lucide-react'
+import { FileText, Book, Briefcase, Files, Users, HelpCircle, Rss, BookOpen, ShoppingCart } from 'lucide-react'
 import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import { supabase } from '../../lib/supabase'
+import StatCard from '../../components/admin/StatCard'
+import AdminCard from '../../components/admin/AdminCard'
+import PageHeader from '../../components/admin/PageHeader'
 
 const Dashboard = () => {
   const [stats, setStats] = useState({
@@ -11,6 +14,7 @@ const Dashboard = () => {
     vacancyAlerts: 0,
     freeResources: 0,
     users: 0,
+    purchasedUsers: 0,
     faq: 0,
     blogs: 0,
     totalPurchases: 0,
@@ -53,9 +57,12 @@ const Dashboard = () => {
 
       // Calculate purchase statistics
       const purchases = purchasesRes.data || []
-      const ebookPurchases = purchases.filter(p => p.purchase_type === 'ebook')
-      const coursePurchases = purchases.filter(p => p.purchase_type === 'course')
+      const ebookPurchases = purchases.filter(p => p.purchase_type === 'ebook' || (!p.purchase_type && p.ebook_id))
+      const coursePurchases = purchases.filter(p => p.purchase_type === 'course' || (!p.purchase_type && p.course_id))
       const totalRevenue = purchases.reduce((sum, p) => sum + (p.amount || 0), 0)
+
+      // Calculate unique users who made purchases
+      const uniquePurchasedUsers = new Set(purchases.map(p => p.user_id)).size
 
       setStats({
         courses: coursesRes.count || 0,
@@ -64,6 +71,7 @@ const Dashboard = () => {
         vacancyAlerts: vacanciesRes.count || 0,
         freeResources: resourcesRes.count || 0,
         users: usersRes.count || 0,
+        purchasedUsers: uniquePurchasedUsers,
         faq: faqRes.count || 0,
         blogs: blogsRes.count || 0,
         totalPurchases: purchases.length,
@@ -128,93 +136,100 @@ const Dashboard = () => {
   }
 
   const statCards = [
-    { name: 'Courses', value: stats.courses, icon: BookOpen, color: 'bg-blue-500' },
-    { name: 'Ebooks', value: stats.ebooks, icon: Book, color: 'bg-blue-500' },
-    { name: 'Course Purchases', value: stats.coursePurchases, icon: BookOpen, color: 'bg-green-500' },
-    { name: 'Ebook Purchases', value: stats.ebookPurchases, icon: Book, color: 'bg-green-500' },
-    { name: 'Total Revenue', value: `₹${stats.totalRevenue.toLocaleString()}`, icon: BookOpen, color: 'bg-purple-500' },
-    { name: 'FSSAI Updates', value: stats.fssaiUpdates, icon: FileText, color: 'bg-blue-500' },
-    { name: 'Vacancy Alerts', value: stats.vacancyAlerts, icon: Briefcase, color: 'bg-blue-500' },
-    { name: 'Free Resources', value: stats.freeResources, icon: Files, color: 'bg-blue-500' },
-    { name: 'Users', value: stats.users, icon: Users, color: 'bg-blue-500' },
-    { name: 'FAQ', value: stats.faq, icon: HelpCircle, color: 'bg-blue-500' },
-    { name: 'Blogs', value: stats.blogs, icon: Rss, color: 'bg-blue-500' },
+    { name: 'Total Users', value: stats.users, icon: Users },
+    { name: 'Purchased Users', value: stats.purchasedUsers, icon: ShoppingCart },
+    { name: 'Courses', value: stats.courses, icon: BookOpen },
+    { name: 'Ebooks', value: stats.ebooks, icon: Book },
+    { name: 'Course Purchases', value: stats.coursePurchases, icon: BookOpen },
+    { name: 'Ebook Purchases', value: stats.ebookPurchases, icon: Book },
+    { name: 'Total Revenue', value: `₹${stats.totalRevenue.toLocaleString()}`, icon: ShoppingCart },
+    { name: 'FSSAI Updates', value: stats.fssaiUpdates, icon: FileText },
+    { name: 'Vacancy Alerts', value: stats.vacancyAlerts, icon: Briefcase },
+    { name: 'Free Resources', value: stats.freeResources, icon: Files },
+    { name: 'FAQ', value: stats.faq, icon: HelpCircle },
+    { name: 'Blogs', value: stats.blogs, icon: Rss },
   ]
 
   if (loading) {
     return (
       <div className="flex items-center justify-center h-96">
-        <div className="text-xl text-gray-600">Loading dashboard...</div>
+        <div className="text-xl text-[#64748B] font-['DM_Sans']">Loading dashboard...</div>
       </div>
     )
   }
 
   return (
-    <div>
+    <div className="max-w-full">
       {/* Welcome Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900">Welcome, Admin</h1>
-      </div>
+      <PageHeader 
+        title="Welcome, Admin"
+        description="Manage your FSO Insider platform"
+      />
 
       {/* Statistics Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-6">
         {statCards.map((stat) => (
-          <div
+          <StatCard
             key={stat.name}
-            className="bg-blue-500 text-white rounded-lg p-6 shadow-lg relative overflow-hidden"
-          >
-            <div className="flex items-start justify-between">
-              <div>
-                <div className="text-4xl font-bold mb-2">{stat.value}</div>
-                <div className="text-blue-100 font-medium">{stat.name}</div>
-              </div>
-              <div className="bg-white bg-opacity-20 p-3 rounded-lg">
-                <stat.icon className="w-8 h-8" />
-              </div>
-            </div>
-          </div>
+            title={stat.name}
+            value={stat.value}
+            icon={stat.icon}
+          />
         ))}
       </div>
 
       {/* Sales Analytics */}
       <div className="grid md:grid-cols-2 gap-6">
         {/* Course Sales */}
-        <div className="bg-white rounded-lg shadow-lg p-6">
-          <h2 className="text-xl font-bold text-gray-900 mb-6">Course Sales Analytics</h2>
-          <ResponsiveContainer width="100%" height={300}>
-            <AreaChart data={courseSales}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="month" />
-              <YAxis />
-              <Tooltip formatter={(value) => `₹${value.toLocaleString()}`} />
-              <Area 
-                type="monotone" 
-                dataKey="revenue" 
-                stroke="#f97316" 
-                fill="#fed7aa" 
-                name="Revenue"
-              />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
+        <AdminCard>
+          <h2 className="text-lg md:text-xl font-bold text-[#062C45] font-['Merriweather'] mb-4">
+            Course Sales Analytics
+          </h2>
+          <div className="w-full overflow-x-auto">
+            <div className="min-w-[300px]">
+              <ResponsiveContainer width="100%" height={300}>
+                <AreaChart data={courseSales}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="month" style={{ fontSize: '12px' }} />
+                  <YAxis style={{ fontSize: '12px' }} />
+                  <Tooltip formatter={(value) => `₹${value.toLocaleString()}`} />
+                  <Area 
+                    type="monotone" 
+                    dataKey="revenue" 
+                    stroke="#168C91" 
+                    fill="#168C91" 
+                    fillOpacity={0.2}
+                    name="Revenue"
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        </AdminCard>
 
         {/* Ebook Sales */}
-        <div className="bg-white rounded-lg shadow-lg p-6">
-          <h2 className="text-xl font-bold text-gray-900 mb-6">Ebook Sales Analytics</h2>
-          <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={ebookSales}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="month" />
-              <YAxis />
-              <Tooltip formatter={(value) => `₹${value.toLocaleString()}`} />
-              <Bar 
-                dataKey="revenue" 
-                fill="#3b82f6" 
-                name="Revenue"
-              />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+        <AdminCard>
+          <h2 className="text-lg md:text-xl font-bold text-[#062C45] font-['Merriweather'] mb-4">
+            Ebook Sales Analytics
+          </h2>
+          <div className="w-full overflow-x-auto">
+            <div className="min-w-[300px]">
+              <ResponsiveContainer width="100%" height={300}>
+                <BarChart data={ebookSales}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="month" style={{ fontSize: '12px' }} />
+                  <YAxis style={{ fontSize: '12px' }} />
+                  <Tooltip formatter={(value) => `₹${value.toLocaleString()}`} />
+                  <Bar 
+                    dataKey="revenue" 
+                    fill="#F5C542" 
+                    name="Revenue"
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        </AdminCard>
       </div>
     </div>
   )

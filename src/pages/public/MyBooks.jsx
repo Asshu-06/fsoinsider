@@ -9,20 +9,37 @@ const MyBooks = () => {
   const [searchParams] = useSearchParams()
   const paymentSuccess = searchParams.get('payment') === 'success'
   
+  console.log('MyBooks component rendering, paymentSuccess:', paymentSuccess)
+  
   const [purchases, setPurchases] = useState([])
   const [loading, setLoading] = useState(true)
   const [user, setUser] = useState(null)
   const [downloading, setDownloading] = useState({})
   const [viewingPDF, setViewingPDF] = useState(null) // For protected viewer
+  const [errorState, setErrorState] = useState(null) // Track errors to display on page
 
   useEffect(() => {
+    console.log('MyBooks useEffect running')
     checkUserAndFetchPurchases()
   }, [])
 
   const checkUserAndFetchPurchases = async () => {
     try {
-      const { data: { user } } = await supabase.auth.getUser()
+      const { data: { user }, error: authError } = await supabase.auth.getUser()
+      
+      if (authError) {
+        console.error('Auth error:', authError)
+        setErrorState('Authentication error. Please try logging in again.')
+        setLoading(false)
+        // Redirect after showing error briefly
+        setTimeout(() => {
+          window.location.href = '/login?redirect=/my-books'
+        }, 2000)
+        return
+      }
+      
       if (!user) {
+        // Keep loading state while redirecting to prevent white page
         window.location.href = '/login?redirect=/my-books'
         return
       }
@@ -31,6 +48,9 @@ const MyBooks = () => {
       await fetchPurchases(user.id)
     } catch (error) {
       console.error('Error:', error)
+      setErrorState(`Error loading your books: ${error.message}`)
+      setLoading(false)
+      showToast.error('Error loading your books. Please try again.')
     }
   }
 
@@ -54,6 +74,14 @@ const MyBooks = () => {
             language,
             preview_pages,
             preview_type
+          ),
+          course:courses(
+            id,
+            title,
+            description,
+            image_url,
+            price,
+            published
           )
         `)
         .eq('user_id', userId)
@@ -68,10 +96,15 @@ const MyBooks = () => {
       }
       
       console.log('Fetched purchases:', data?.length || 0)
-      setPurchases(data || [])
+      
+      // Filter to show only ebooks for now (courses can be added to UI later)
+      const ebookPurchases = data?.filter(p => p.ebook_id !== null) || []
+      setPurchases(ebookPurchases)
     } catch (error) {
       console.error('Error fetching purchases:', error)
       showToast.error(`Error loading your books: ${error.message}`)
+      // Set purchases to empty array so the page renders with the empty state
+      setPurchases([])
     } finally {
       setLoading(false)
     }
@@ -134,6 +167,33 @@ const MyBooks = () => {
         <div className="text-center">
           <Loader2 className="w-12 h-12 text-[#062C45] mx-auto mb-4 animate-spin" />
           <div className="text-xl text-gray-600">Loading your books...</div>
+        </div>
+      </div>
+    )
+  }
+
+  // Show error state if there's an error
+  if (errorState) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center">
+        <div className="text-center max-w-md px-4">
+          <div className="text-red-600 text-6xl mb-4">⚠️</div>
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">Something went wrong</h2>
+          <p className="text-gray-600 mb-6">{errorState}</p>
+          <div className="flex gap-4 justify-center">
+            <Link
+              to="/ebooks"
+              className="px-6 py-3 bg-[#062C45] text-white rounded-lg hover:bg-[#032235] transition font-medium"
+            >
+              Browse Ebooks
+            </Link>
+            <button
+              onClick={() => window.location.reload()}
+              className="px-6 py-3 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition font-medium"
+            >
+              Retry
+            </button>
+          </div>
         </div>
       </div>
     )

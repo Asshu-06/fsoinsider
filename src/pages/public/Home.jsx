@@ -43,40 +43,36 @@ const Home = () => {
 
   return (
     <div className="min-h-screen">
-      {/* Hero Section - Compact Design */}
-      <section className="bg-gradient-to-br from-[#126b91] via-[#0d5173] to-navy relative overflow-hidden">
+      {/* Hero Section - Navy Background with Reduced Height */}
+      <section className="bg-gradient-to-br from-[#062C45] to-[#10445C] relative overflow-hidden">
         <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1280px]">
-          <div className="grid md:grid-cols-[55%_45%] gap-6 md:gap-8 items-center py-8 md:py-12">
+          <div className="grid md:grid-cols-[55%_45%] gap-6 md:gap-8 lg:gap-10 items-center py-10 md:py-14 lg:py-16 min-h-[420px] md:min-h-[450px] lg:min-h-[480px]">
             {/* Left Content */}
             <div className="text-white">
-              <h1 className="text-[26px] sm:text-[28px] md:text-[32px] lg:text-[36px] font-heading font-bold mb-2 leading-tight">
+              <h1 className="text-[28px] sm:text-[32px] md:text-[36px] lg:text-[42px] font-heading font-bold mb-3 md:mb-4 leading-tight">
                 <span className="text-white">{settings?.hero_heading || 'Your Trusted Resource for'} </span>
                 <span className="text-golden">{settings?.hero_highlight || 'FSO Exam Preparation'}</span>
               </h1>
-              <p className="text-[13px] sm:text-[14px] md:text-[15px] text-gray-300 font-body mb-4 md:mb-5 leading-relaxed">
+              <p className="text-[14px] sm:text-[15px] md:text-[16px] text-gray-200 font-body mb-5 md:mb-6 leading-relaxed max-w-xl">
                 {settings?.hero_subtitle || 'Comprehensive study materials, mock tests, and expert guidance for Food Safety Officers'}
               </p>
               <Link
                 to="/ebooks"
-                className="inline-block px-5 py-2.5 md:px-6 md:py-3 bg-golden text-navy text-[13px] md:text-[14px] font-semibold rounded-lg hover:bg-golden-light transition font-body"
+                className="inline-block px-6 py-3 md:px-7 md:py-3.5 bg-golden text-navy text-[14px] md:text-[15px] font-semibold rounded-lg hover:bg-[#e5b532] transition font-body shadow-lg"
               >
                 Explore Resources
               </Link>
             </div>
 
-            {/* Right Image - 16:9 Ratio */}
+            {/* Right Image - Vertical Orientation with Rounded Corners */}
             <div className="relative">
-              {/* Golden Curved Separator - Desktop Only */}
-              <div className="absolute -left-6 md:-left-8 top-0 bottom-0 w-12 md:w-16 bg-golden rounded-l-full opacity-70 hidden md:block"></div>
-              
-              {/* Image Container */}
-              <div className="relative aspect-video rounded-xl overflow-hidden shadow-xl bg-gray-800">
+              <div className="relative aspect-[3/4] rounded-2xl overflow-hidden shadow-2xl bg-gray-800 max-w-sm mx-auto border-4 border-white/10">
                 <img
                   src={settings?.hero_image_url || settings?.founder_image_url || '/src/assets/hero.png'}
                   alt="FSO Exam Preparation"
                   className="w-full h-full object-cover"
                   onError={(e) => {
-                    e.target.src = 'https://images.unsplash.com/photo-1532094349884-543bc11b234d?w=1280&h=720&fit=crop'
+                    e.target.src = 'https://images.unsplash.com/photo-1532094349884-543bc11b234d?w=600&h=800&fit=crop'
                   }}
                 />
               </div>
@@ -119,7 +115,7 @@ const Home = () => {
             </Link>
 
             {/* Mock Tests Card - Compact Horizontal */}
-            <Link to="/examinations" className="group">
+            <Link to="/examination-bundles" className="group">
               <div className="bg-white rounded-xl p-3 md:p-4 shadow-sm hover:shadow-md transition-all border border-[#E2E8F0] flex items-center gap-3 md:gap-4 min-h-[88px] md:min-h-[100px]">
                 <div className="bg-blue-100 p-2.5 md:p-3 rounded-lg flex-shrink-0">
                   <ClipboardCheck className="w-10 h-10 md:w-11 md:h-11 text-blue-600" />

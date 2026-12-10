@@ -2,6 +2,11 @@ import { useState, useEffect } from 'react'
 import { Plus, Search, Edit, Trash2 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { showToast } from '../../utils/toast'
+import PageHeader from '../../components/admin/PageHeader'
+import AdminButton from '../../components/admin/AdminButton'
+import ResponsiveModal from '../../components/admin/ResponsiveModal'
+import ResponsiveTable from '../../components/admin/ResponsiveTable'
+import AdminCard from '../../components/admin/AdminCard'
 
 const CourseCategories = () => {
   const [categories, setCategories] = useState([])
@@ -119,172 +124,163 @@ const CourseCategories = () => {
     })
   }
 
+  const columns = [
+    {
+      key: 'name',
+      label: 'Name',
+      render: (row) => (
+        <div className="font-medium text-[#102A3A] font-['DM_Sans']">{row.name}</div>
+      )
+    },
+    {
+      key: 'description',
+      label: 'Description',
+      render: (row) => (
+        <div className="text-[#64748B] font-['DM_Sans'] line-clamp-2">
+          {row.description || '-'}
+        </div>
+      )
+    },
+    {
+      key: 'created_at',
+      label: 'Created Date',
+      render: (row) => (
+        <div className="text-[#64748B] font-['DM_Sans']">{formatDate(row.created_at)}</div>
+      )
+    }
+  ]
+
+  const actions = [
+    {
+      label: 'Edit',
+      icon: Edit,
+      variant: 'ghost',
+      onClick: handleEdit
+    },
+    {
+      label: 'Delete',
+      icon: Trash2,
+      variant: 'ghost',
+      onClick: (row) => handleDelete(row.id)
+    }
+  ]
+
   return (
-    <div>
+    <div className="max-w-full">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Course Categories</h1>
-        <button
-          onClick={() => {
-            setEditingCategory(null)
-            setFormData({ name: '', description: '' })
-            setShowModal(true)
-          }}
-          className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-        >
-          <Plus className="w-5 h-5" />
-          Add New Category
-        </button>
-      </div>
+      <PageHeader
+        title="Course Categories"
+        description="Manage course categories"
+        count={categories.length}
+        action={
+          <AdminButton
+            onClick={() => {
+              setEditingCategory(null)
+              setFormData({ name: '', description: '' })
+              setShowModal(true)
+            }}
+            icon={Plus}
+            fullWidth={false}
+          >
+            Add Category
+          </AdminButton>
+        }
+      />
 
       {/* Search Bar */}
-      <div className="bg-white rounded-lg shadow p-4 mb-6">
-        <div className="flex gap-3">
-          <div className="flex-1 relative">
+      <AdminCard className="mb-6" padding="compact">
+        <div className="flex flex-col sm:flex-row gap-3">
+          <div className="flex-1">
             <input
               type="text"
               placeholder="Search categories..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-4 py-2.5 border border-[#E2E8F0] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#168C91] focus:border-transparent font-['DM_Sans'] text-sm"
             />
           </div>
-          <button
+          <AdminButton
             onClick={handleSearch}
-            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition flex items-center gap-2"
+            icon={Search}
+            variant="primary"
+            fullWidth={false}
+            className="sm:w-auto"
           >
-            <Search className="w-5 h-5" />
             Search
-          </button>
+          </AdminButton>
         </div>
-      </div>
+      </AdminCard>
 
       {/* Categories Table */}
-      <div className="bg-white rounded-lg shadow overflow-hidden">
-        <table className="w-full">
-          <thead className="bg-gray-50">
-            <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Name
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Description
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Created Date
-              </th>
-              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Actions
-              </th>
-            </tr>
-          </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
-            {loading ? (
-              <tr>
-                <td colSpan="4" className="px-6 py-4 text-center text-gray-500">
-                  Loading...
-                </td>
-              </tr>
-            ) : categories.length === 0 ? (
-              <tr>
-                <td colSpan="4" className="px-6 py-4 text-center text-gray-500">
-                  No categories found
-                </td>
-              </tr>
-            ) : (
-              categories.map((category) => (
-                <tr key={category.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="font-medium text-gray-900">{category.name}</div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="text-gray-600 line-clamp-2">
-                      {category.description || '-'}
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-gray-600">
-                    {formatDate(category.created_at)}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-right">
-                    <button
-                      onClick={() => handleEdit(category)}
-                      className="text-blue-600 hover:text-blue-900 mr-3"
-                    >
-                      <Edit className="w-5 h-5" />
-                    </button>
-                    <button
-                      onClick={() => handleDelete(category.id)}
-                      className="text-red-600 hover:text-red-900"
-                    >
-                      <Trash2 className="w-5 h-5" />
-                    </button>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+      <ResponsiveTable
+        data={categories}
+        columns={columns}
+        actions={actions}
+        loading={loading}
+        emptyMessage="No categories found"
+      />
 
       {/* Modal */}
-      {showModal && (
-        <div className="fixed inset-0 bg-white/40 backdrop-blur-md flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-full max-w-md">
-            <h2 className="text-xl font-bold text-gray-900 mb-4">
-              {editingCategory ? 'Edit Category' : 'Add New Category'}
-            </h2>
-            <form onSubmit={handleSubmit}>
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-gray-700 font-medium mb-2">
-                    Category Name *
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    required
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="Enter category name"
-                  />
-                </div>
-                <div>
-                  <label className="block text-gray-700 font-medium mb-2">
-                    Description
-                  </label>
-                  <textarea
-                    value={formData.description}
-                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    rows="3"
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="Enter category description"
-                  />
-                </div>
-              </div>
-              <div className="flex gap-3 mt-6">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowModal(false)
-                    setEditingCategory(null)
-                    setFormData({ name: '', description: '' })
-                  }}
-                  className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-                >
-                  {editingCategory ? 'Update' : 'Create'}
-                </button>
-              </div>
-            </form>
+      <ResponsiveModal
+        isOpen={showModal}
+        onClose={() => {
+          setShowModal(false)
+          setEditingCategory(null)
+          setFormData({ name: '', description: '' })
+        }}
+        title={editingCategory ? 'Edit Category' : 'Add New Category'}
+        footer={
+          <div className="flex flex-col-reverse sm:flex-row gap-3">
+            <AdminButton
+              variant="ghost"
+              onClick={() => {
+                setShowModal(false)
+                setEditingCategory(null)
+                setFormData({ name: '', description: '' })
+              }}
+              fullWidth
+            >
+              Cancel
+            </AdminButton>
+            <AdminButton
+              variant="primary"
+              onClick={handleSubmit}
+              fullWidth
+            >
+              {editingCategory ? 'Update' : 'Create'}
+            </AdminButton>
           </div>
-        </div>
-      )}
+        }
+      >
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-[#102A3A] font-['DM_Sans'] mb-2">
+              Category Name *
+            </label>
+            <input
+              type="text"
+              value={formData.name}
+              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              required
+              className="w-full px-4 py-2.5 border border-[#E2E8F0] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#168C91] focus:border-transparent font-['DM_Sans'] text-sm"
+              placeholder="Enter category name"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-[#102A3A] font-['DM_Sans'] mb-2">
+              Description
+            </label>
+            <textarea
+              value={formData.description}
+              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              rows="4"
+              className="w-full px-4 py-2.5 border border-[#E2E8F0] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#168C91] focus:border-transparent font-['DM_Sans'] text-sm resize-none"
+              placeholder="Enter category description"
+            />
+          </div>
+        </form>
+      </ResponsiveModal>
     </div>
   )
 }

@@ -1,15 +1,21 @@
 import { useState, useEffect } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Calendar, Users, Clock, CheckCircle } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
+import { useCart } from '../../context/CartContext'
 
 const CourseDetail = () => {
   const { id } = useParams()
+  const navigate = useNavigate()
+  const { addToCart } = useCart()
   const [course, setCourse] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [purchasing, setPurchasing] = useState(false)
+  const [hasPurchased, setHasPurchased] = useState(false)
 
   useEffect(() => {
     fetchCourse()
+    checkPurchaseStatus()
   }, [id])
 
   const fetchCourse = async () => {
@@ -31,6 +37,190 @@ const CourseDetail = () => {
     } finally {
       setLoading(false)
     }
+  }
+
+  const checkPurchaseStatus = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) return
+
+      const { data, error } = await supabase
+        .from('purchases')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('course_id', id)
+        .eq('payment_status', 'completed')
+        .maybeSingle()
+
+      if (!error && data) {
+        setHasPurchased(true)
+      }
+    } catch (error) {
+      console.error('Error checking purchase status:', error)
+    }
+  }
+
+  const handleEnrollNow = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) {
+        navigate('/login?redirect=/courses/' + id)
+        return
+      }
+
+      if (hasPurchased) {
+        navigate('/my-books')
+        return
+      }
+
+      setPurchasing(true)
+
+      // Check if development mode
+      const isDevelopmentMode = import.meta.env.VITE_RAZORPAY_KEY_ID === 'dev_mode'
+
+      if (isDevelopmentMode) {
+        // Development mode - simulate purchase
+        await handleDevelopmentPurchase()
+      } else {
+        // Production mode - Razorpay payment
+        await handleRazorpayPurchase()
+      }
+    } catch (error) {
+      console.error('Error during enrollment:', error)
+      alert('Failed to process enrollment. Please try again.')
+    } finally {
+      setPurchasing(false)
+    }
+  }
+
+  const handleDevelopmentPurchase = async () => {
+    const { data: { user } } = await supabase.auth.getUser()
+
+    // Check for existing purchase
+    const { data: existing } = await supabase
+      .from('purchases')
+      .select('id, payment_status')
+      .eq('user_id', user.id)
+      .eq('course_id', course.id)
+      .maybeSingle()
+
+    if (existing) {
+      if (existing.payment_status === 'completed') {
+        alert('You have already purchased this course!')
+        navigate('/my-courses')
+        return
+      }
+
+      // Update existing pending/failed purchase
+      const { error } = await supabase
+        .from('purchases')
+        .update({
+          payment_status: 'completed',
+          amount: course.price,
+          razorpay_payment_id: 'dev_payment_' + Date.now(),
+          razorpay_order_id: 'dev_order_' + Date.now()
+        })
+        .eq('id', existing.id)
+
+      if (error) throw error
+    } else {
+      // Create new purchase
+      const { error } = await supabase
+        .from('purchases')
+        .insert({
+          user_id: user.id,
+          course_id: course.id,
+          purchase_type: 'course',
+          amount: course.price,
+          currency: 'INR',
+          payment_status: 'completed',
+          razorpay_payment_id: 'dev_payment_' + Date.now(),
+          razorpay_order_id: 'dev_order_' + Date.now()
+        })
+
+      if (error) throw error
+    }
+
+    alert('Development Mode: Course purchase simulated successfully!')
+    navigate('/my-books?payment=success')
+  }
+
+  const handleRazorpayPurchase = async () => {
+    // Load Razorpay script
+    const script = document.createElement('script')
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js'
+    script.async = true
+    document.body.appendChild(script)
+
+    script.onload = async () => {
+      const { data: { user } } = await supabase.auth.getUser()
+
+      // Create Razorpay order via Edge Function
+      const { data: orderData, error: orderError } = await supabase
+        .functions.invoke('create-course-order', {
+          body: {
+            courseId: course.id,
+            amount: course.price
+          }
+        })
+
+      if (orderError) throw orderError
+
+      // Open Razorpay payment
+      const options = {
+        key: import.meta.env.VITE_RAZORPAY_KEY_ID,
+        amount: course.price * 100,
+        currency: 'INR',
+        name: 'FSO Insider',
+        description: course.title,
+        order_id: orderData.orderId,
+        handler: async function (response) {
+          // Verify payment
+          try {
+            const { error: verifyError } = await supabase
+              .functions.invoke('verify-course-payment', {
+                body: {
+                  razorpay_order_id: response.razorpay_order_id,
+                  razorpay_payment_id: response.razorpay_payment_id,
+                  razorpay_signature: response.razorpay_signature,
+                  courseId: course.id
+                }
+              })
+
+            if (verifyError) throw verifyError
+
+            alert('Payment successful! Course enrolled.')
+            navigate('/my-books?payment=success')
+          } catch (error) {
+            console.error('Payment verification failed:', error)
+            alert('Payment verification failed. Please contact support.')
+          }
+        },
+        prefill: {
+          email: user.email
+        },
+        theme: {
+          color: '#9333ea'
+        }
+      }
+
+      const razorpay = new window.Razorpay(options)
+      razorpay.open()
+    }
+  }
+
+  const handleAddToCart = () => {
+    if (!course) return
+
+    addToCart({
+      id: course.id,
+      title: course.title,
+      price: course.price,
+      type: 'course',
+      image_url: course.image_url
+    })
+
+    alert('Course added to cart!')
   }
 
   if (loading) {
@@ -172,13 +362,23 @@ const CourseDetail = () => {
                 <div className="text-gray-500">One-time payment</div>
               </div>
 
-              <button className="w-full px-6 py-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white font-semibold rounded-lg hover:opacity-90 transition mb-3">
-                Enroll Now
+              <button 
+                className="w-full px-6 py-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white font-semibold rounded-lg hover:opacity-90 transition mb-3 disabled:opacity-50 disabled:cursor-not-allowed"
+                onClick={handleEnrollNow}
+                disabled={purchasing}
+              >
+                {purchasing ? 'Processing...' : hasPurchased ? 'Go to My Books' : 'Enroll Now'}
               </button>
 
-              <button className="w-full px-6 py-3 border-2 border-purple-600 text-purple-600 font-semibold rounded-lg hover:bg-purple-50 transition">
-                Add to Cart
-              </button>
+              {!hasPurchased && (
+                <button 
+                  className="w-full px-6 py-3 border-2 border-purple-600 text-purple-600 font-semibold rounded-lg hover:bg-purple-50 transition"
+                  onClick={handleAddToCart}
+                  disabled={purchasing}
+                >
+                  Add to Cart
+                </button>
+              )}
 
               <div className="mt-6 pt-6 border-t">
                 <h3 className="font-bold text-gray-900 mb-4">This course includes:</h3>

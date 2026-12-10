@@ -1,18 +1,20 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link, useLocation, useNavigate, Outlet } from 'react-router-dom'
 import { 
   LayoutDashboard, BookOpen, FolderOpen, Briefcase, FileText, 
   Book, Files, Video, MessageSquare, Users, ShoppingCart, 
   Headphones, Calendar, HelpCircle, Rss, Settings, 
-  ChevronDown, ChevronRight, Menu, X, Maximize, LogOut, Home, Plus, BarChart
+  ChevronDown, ChevronRight, Menu, X, LogOut, Home, Plus, BarChart, Tag, User
 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 
 const AdminLayout = () => {
   const location = useLocation()
   const navigate = useNavigate()
+  const [sidebarOpen, setSidebarOpen] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [expandedMenus, setExpandedMenus] = useState(['course', 'examinations', 'ebooks'])
+  const [showProfileMenu, setShowProfileMenu] = useState(false)
 
   const isActive = (path) => location.pathname === path
 
@@ -28,6 +30,24 @@ const AdminLayout = () => {
     await supabase.auth.signOut()
     navigate('/login')
   }
+
+  // Close sidebar when route changes (mobile)
+  useEffect(() => {
+    setSidebarOpen(false)
+  }, [location.pathname])
+
+  // Prevent body scroll when sidebar is open on mobile
+  useEffect(() => {
+    if (sidebarOpen) {
+      document.body.style.overflow = 'hidden'
+    } else {
+      document.body.style.overflow = 'unset'
+    }
+    
+    return () => {
+      document.body.style.overflow = 'unset'
+    }
+  }, [sidebarOpen])
 
   const menuItems = [
     { 
@@ -98,6 +118,11 @@ const AdminLayout = () => {
       icon: ShoppingCart 
     },
     { 
+      name: 'Coupons', 
+      path: '/admin/coupons', 
+      icon: Tag 
+    },
+    { 
       name: 'Support Tickets', 
       path: '/admin/support-tickets', 
       icon: Headphones 
@@ -125,92 +150,142 @@ const AdminLayout = () => {
   ]
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-blue-50/30 to-purple-50/30 backdrop-blur-3xl">
-      {/* Top Header */}
-      <header className="bg-white border-b fixed top-0 left-0 right-0 z-30 shadow-sm">
-        <div className="flex items-center justify-between px-2 sm:px-4 h-14 sm:h-16">
-          {/* Logo and Sidebar Toggle */}
-          <div className="flex items-center gap-2 sm:gap-4">
+    <div className="min-h-screen bg-[#F8FAFC]">
+      {/* Mobile/Desktop Header */}
+      <header className="fixed top-0 left-0 right-0 z-40 bg-[#062C45] border-b border-[#032235] shadow-lg">
+        <div className="flex items-center justify-between px-4 h-16">
+          {/* Left: Hamburger (mobile) + Logo */}
+          <div className="flex items-center gap-3">
+            {/* Mobile Hamburger */}
+            <button
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+              className="lg:hidden p-2 hover:bg-[#032235] rounded-lg transition-colors"
+            >
+              <Menu className="w-5 h-5 text-white" />
+            </button>
+
+            {/* Desktop Sidebar Toggle */}
             <button
               onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-              className="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition"
+              className="hidden lg:block p-2 hover:bg-[#032235] rounded-lg transition-colors"
             >
-              {sidebarCollapsed ? <Menu className="w-5 h-5" /> : <X className="w-5 h-5" />}
+              <Menu className="w-5 h-5 text-white" />
             </button>
-            <Link to="/admin" className="text-lg sm:text-xl font-bold text-navy truncate">
+
+            {/* Logo */}
+            <Link to="/admin" className="text-lg sm:text-xl font-bold text-white font-['Merriweather']">
               FSO INSIDER
             </Link>
           </div>
 
-          {/* Right Actions */}
-          <div className="flex items-center gap-1 sm:gap-3">
-            <button className="hidden sm:block p-2 hover:bg-gray-100 rounded-lg transition">
-              <Maximize className="w-5 h-5 text-gray-600" />
-            </button>
+          {/* Right: Home + Profile */}
+          <div className="flex items-center gap-2">
             <Link
               to="/"
-              className="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition"
+              className="p-2 hover:bg-[#032235] rounded-lg transition-colors"
               title="Visit Website"
             >
-              <Home className="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" />
+              <Home className="w-5 h-5 text-white" />
             </Link>
-            <button
-              onClick={handleLogout}
-              className="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition"
-              title="Logout"
-            >
-              <LogOut className="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" />
-            </button>
-            <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-purple-600 to-blue-600 rounded-full flex items-center justify-center text-white font-medium text-sm">
-              A
+            
+            {/* Profile Dropdown */}
+            <div className="relative">
+              <button
+                onClick={() => setShowProfileMenu(!showProfileMenu)}
+                className="w-10 h-10 bg-[#F5C542] rounded-full flex items-center justify-center text-[#062C45] font-semibold font-['DM_Sans'] hover:bg-[#e5b532] transition-colors"
+              >
+                A
+              </button>
+              
+              {showProfileMenu && (
+                <>
+                  <div
+                    className="fixed inset-0 z-10"
+                    onClick={() => setShowProfileMenu(false)}
+                  />
+                  <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-lg shadow-xl border border-[#E2E8F0] py-2 z-20">
+                    <button
+                      onClick={handleLogout}
+                      className="w-full px-4 py-2 text-left text-sm font-['DM_Sans'] text-[#102A3A] hover:bg-[#F8FAFC] transition-colors flex items-center gap-2"
+                    >
+                      <LogOut className="w-4 h-4" />
+                      Logout
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </div>
       </header>
 
+      {/* Mobile Backdrop */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 bg-black/40 backdrop-blur-sm z-30 lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
       {/* Sidebar */}
       <aside
-        className={`fixed left-0 top-14 sm:top-16 bottom-0 bg-white border-r transition-all duration-300 overflow-y-auto z-20 ${
-          sidebarCollapsed ? '-translate-x-full sm:translate-x-0 sm:w-20' : 'w-64'
-        }`}
+        className={`
+          fixed top-16 bottom-0 bg-[#062C45] z-30 overflow-y-auto transition-all duration-300
+          ${sidebarOpen ? 'left-0' : '-left-full'}
+          lg:left-0
+          ${sidebarCollapsed ? 'lg:w-20' : 'w-80 lg:w-64'}
+        `}
+        style={{
+          scrollbarWidth: 'thin',
+          scrollbarColor: '#F5C542 #032235'
+        }}
       >
-        <nav className="p-2 sm:p-4">
+        {/* Close Button (Mobile Only) */}
+        <div className="lg:hidden flex items-center justify-between p-4 border-b border-[#032235]">
+          <span className="text-white font-semibold font-['DM_Sans']">Menu</span>
+          <button
+            onClick={() => setSidebarOpen(false)}
+            className="p-2 hover:bg-[#032235] rounded-lg transition-colors"
+          >
+            <X className="w-5 h-5 text-white" />
+          </button>
+        </div>
+
+        <nav className="p-3">
           {menuItems.map((item) => (
             <div key={item.name}>
               {item.subItems ? (
                 <div>
                   <button
                     onClick={() => toggleMenu(item.name.toLowerCase())}
-                    className={`w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-100 transition mb-1 ${
-                      sidebarCollapsed ? 'justify-center' : ''
-                    }`}
+                    className={`w-full flex items-center ${sidebarCollapsed ? 'justify-center' : 'justify-between'} gap-3 px-3 py-3 rounded-lg hover:bg-[#032235] transition-colors mb-1`}
                   >
                     <div className="flex items-center gap-3">
-                      <item.icon className="w-5 h-5 text-gray-600" />
+                      <item.icon className="w-5 h-5 text-white flex-shrink-0" />
                       {!sidebarCollapsed && (
-                        <span className="text-gray-700 font-medium">{item.name}</span>
+                        <span className="text-white font-medium font-['DM_Sans']">{item.name}</span>
                       )}
                     </div>
                     {!sidebarCollapsed && (
                       expandedMenus.includes(item.name.toLowerCase()) ? 
-                        <ChevronDown className="w-4 h-4" /> : 
-                        <ChevronRight className="w-4 h-4" />
+                        <ChevronDown className="w-4 h-4 text-white" /> : 
+                        <ChevronRight className="w-4 h-4 text-white" />
                     )}
                   </button>
                   {expandedMenus.includes(item.name.toLowerCase()) && !sidebarCollapsed && (
-                    <div className="ml-4 space-y-1">
+                    <div className="ml-4 space-y-1 mb-1">
                       {item.subItems.map((subItem) => (
                         <Link
                           key={subItem.path}
                           to={subItem.path}
-                          className={`flex items-center gap-3 px-3 py-2 rounded-lg transition ${
+                          className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${
                             isActive(subItem.path)
-                              ? 'bg-blue-50 text-blue-600'
-                              : 'hover:bg-gray-100 text-gray-700'
+                              ? 'bg-[#F5C542] text-[#062C45]'
+                              : 'hover:bg-[#032235] text-white/90'
                           }`}
                         >
-                          <subItem.icon className="w-4 h-4" />
-                          <span className="text-sm">{subItem.name}</span>
+                          <subItem.icon className="w-4 h-4 flex-shrink-0" />
+                          <span className="text-sm font-['DM_Sans']">{subItem.name}</span>
                         </Link>
                       ))}
                     </div>
@@ -219,16 +294,16 @@ const AdminLayout = () => {
               ) : (
                 <Link
                   to={item.path}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition mb-1 ${
+                  className={`flex items-center gap-3 px-3 py-3 rounded-lg transition-colors mb-1 ${
                     isActive(item.path)
-                      ? 'bg-blue-50 text-blue-600'
-                      : 'hover:bg-gray-100 text-gray-700'
+                      ? 'bg-[#F5C542] text-[#062C45]'
+                      : 'hover:bg-[#032235] text-white'
                   } ${sidebarCollapsed ? 'justify-center' : ''}`}
                   title={sidebarCollapsed ? item.name : ''}
                 >
-                  <item.icon className="w-5 h-5" />
+                  <item.icon className="w-5 h-5 flex-shrink-0" />
                   {!sidebarCollapsed && (
-                    <span className="font-medium">{item.name}</span>
+                    <span className="font-medium font-['DM_Sans']">{item.name}</span>
                   )}
                 </Link>
               )}
@@ -239,22 +314,16 @@ const AdminLayout = () => {
 
       {/* Main Content */}
       <main
-        className={`pt-14 sm:pt-16 transition-all duration-300 ${
-          sidebarCollapsed ? 'ml-0 sm:ml-20' : 'ml-0 sm:ml-64'
-        }`}
+        className={`
+          pt-16 min-h-screen transition-all duration-300
+          lg:ml-0
+          ${sidebarCollapsed ? 'lg:ml-20' : 'lg:ml-64'}
+        `}
       >
-        <div className="p-3 sm:p-4 md:p-6">
+        <div className="p-4 md:p-6 max-w-full">
           <Outlet />
         </div>
       </main>
-
-      {/* Mobile Overlay */}
-      {!sidebarCollapsed && (
-        <div
-          className="fixed inset-0 bg-black bg-opacity-50 z-10 sm:hidden"
-          onClick={() => setSidebarCollapsed(true)}
-        />
-      )}
     </div>
   )
 }

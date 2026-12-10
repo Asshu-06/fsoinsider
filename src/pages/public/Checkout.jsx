@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ShoppingBag, ArrowLeft, CreditCard, Loader2 } from 'lucide-react'
+import { ShoppingBag, ArrowLeft, CreditCard, Loader2, Tag, X } from 'lucide-react'
 import { useCart } from '../../context/CartContext'
 import { supabase } from '../../lib/supabase'
 
@@ -10,6 +10,10 @@ const Checkout = () => {
   const [loading, setLoading] = useState(false)
   const [user, setUser] = useState(null)
   const [error, setError] = useState('')
+  const [couponCode, setCouponCode] = useState('')
+  const [appliedCoupon, setAppliedCoupon] = useState(null)
+  const [couponError, setCouponError] = useState('')
+  const [applyingCoupon, setApplyingCoupon] = useState(false)
 
   useEffect(() => {
     checkUser()
@@ -37,6 +41,129 @@ const Checkout = () => {
       script.onerror = () => resolve(false)
       document.body.appendChild(script)
     })
+  }
+
+  const validateCoupon = async () => {
+    if (!couponCode.trim()) {
+      setCouponError('Please enter a coupon code')
+      return
+    }
+
+    setApplyingCoupon(true)
+    setCouponError('')
+
+    try {
+      // Fetch coupon from database
+      const { data: coupon, error: fetchError } = await supabase
+        .from('coupons')
+        .select('*')
+        .eq('code', couponCode.toUpperCase())
+        .eq('is_active', true)
+        .single()
+
+      if (fetchError || !coupon) {
+        setCouponError('Invalid coupon code')
+        setApplyingCoupon(false)
+        return
+      }
+
+      // Check validity dates
+      const now = new Date()
+      const validFrom = new Date(coupon.valid_from)
+      const validUntil = new Date(coupon.valid_until)
+
+      if (now < validFrom || now > validUntil) {
+        setCouponError('This coupon has expired')
+        setApplyingCoupon(false)
+        return
+      }
+
+      // Check usage limit
+      if (coupon.usage_limit_type === 'limited' && coupon.current_uses >= coupon.max_uses) {
+        setCouponError('This coupon has reached its usage limit')
+        setApplyingCoupon(false)
+        return
+      }
+
+      // Check minimum purchase amount
+      const cartTotal = getCartTotal()
+      if (cartTotal < parseFloat(coupon.min_purchase_amount)) {
+        setCouponError(`Minimum purchase of ₹${coupon.min_purchase_amount} required`)
+        setApplyingCoupon(false)
+        return
+      }
+
+      // Check applicable item types
+      if (coupon.applicable_to !== 'all') {
+        const hasApplicableItems = cart.some(item => {
+          if (coupon.applicable_to === 'ebooks') return item.type === 'ebook' || !item.type
+          if (coupon.applicable_to === 'courses') return item.type === 'course'
+          if (coupon.applicable_to === 'bundles') return item.type === 'bundle'
+          return false
+        })
+
+        if (!hasApplicableItems) {
+          setCouponError(`This coupon is only valid for ${coupon.applicable_to}`)
+          setApplyingCoupon(false)
+          return
+        }
+      }
+
+      // Check if user already used this coupon (if one-per-user)
+      if (coupon.usage_limit_type === 'one_per_user') {
+        const { data: usage } = await supabase
+          .from('coupon_usage')
+          .select('id')
+          .eq('coupon_id', coupon.id)
+          .eq('user_id', user.id)
+          .maybeSingle()
+
+        if (usage) {
+          setCouponError('You have already used this coupon')
+          setApplyingCoupon(false)
+          return
+        }
+      }
+
+      // Coupon is valid
+      setAppliedCoupon(coupon)
+      setCouponError('')
+      setApplyingCoupon(false)
+    } catch (error) {
+      console.error('Error validating coupon:', error)
+      setCouponError('Failed to validate coupon')
+      setApplyingCoupon(false)
+    }
+  }
+
+  const removeCoupon = () => {
+    setAppliedCoupon(null)
+    setCouponCode('')
+    setCouponError('')
+  }
+
+  const calculateDiscount = () => {
+    if (!appliedCoupon) return 0
+
+    const cartTotal = getCartTotal()
+    let discount = 0
+
+    if (appliedCoupon.discount_type === 'percentage') {
+      discount = (cartTotal * parseFloat(appliedCoupon.discount_value)) / 100
+      
+      // Apply max discount limit if set
+      if (appliedCoupon.max_discount_amount) {
+        discount = Math.min(discount, parseFloat(appliedCoupon.max_discount_amount))
+      }
+    } else if (appliedCoupon.discount_type === 'amount') {
+      discount = parseFloat(appliedCoupon.discount_value)
+    }
+
+    return Math.min(discount, cartTotal) // Discount cannot exceed cart total
+  }
+
+  const getFinalTotal = () => {
+    return Math.max(0, getCartTotal() - calculateDiscount())
   }
 
   const handlePayment = async () => {
@@ -86,52 +213,37 @@ const Checkout = () => {
   const handleDevelopmentPayment = async () => {
     const totalAmount = getCartTotal()
     
-    // Check for ALL existing purchases (any status) to avoid duplicates
-    const { data: existingPurchases, error: checkError } = await supabase
-      .from('purchases')
-      .select('ebook_id, payment_status, id')
-      .eq('user_id', user.id)
-      .in('ebook_id', cart.map(item => item.id))
-
-    if (checkError) throw checkError
-
-    // Separate completed vs pending/failed purchases
-    const completedIds = existingPurchases
-      ?.filter(p => p.payment_status === 'completed')
-      .map(p => p.ebook_id) || []
-
-    const pendingOrFailedRecords = existingPurchases
-      ?.filter(p => p.payment_status !== 'completed') || []
-
-    // Filter out already completed purchases
-    const itemsToPurchase = cart.filter(item => !completedIds.includes(item.id))
-
-    if (itemsToPurchase.length === 0) {
-      setError('You have already purchased all items in your cart')
-      setLoading(false)
-      return
-    }
-
-    if (completedIds.length > 0) {
-      const alreadyPurchasedTitles = cart
-        .filter(item => completedIds.includes(item.id))
-        .map(item => item.title)
-        .join(', ')
-      
-      alert(
-        `You have already purchased: ${alreadyPurchasedTitles}\n\n` +
-        `These items will be removed from your cart.`
-      )
-    }
-    
     // Create/update purchase records
     const purchases = []
     
-    for (const item of itemsToPurchase) {
+    for (const item of cart) {
       try {
-        const existingRecord = pendingOrFailedRecords.find(p => p.ebook_id === item.id)
+        // Determine item type
+        const itemType = item.type || 'ebook'
+        const isEbook = itemType === 'ebook' || !item.type
+        const isCourse = itemType === 'course'
+        
+        // Check for existing purchase based on type
+        const checkQuery = supabase
+          .from('purchases')
+          .select('id, payment_status')
+          .eq('user_id', user.id)
+        
+        if (isEbook) {
+          checkQuery.eq('ebook_id', item.id)
+        } else if (isCourse) {
+          checkQuery.eq('course_id', item.id)
+        }
+
+        const { data: existingRecord } = await checkQuery.maybeSingle()
 
         if (existingRecord) {
+          if (existingRecord.payment_status === 'completed') {
+            console.log(`Item ${item.id} already purchased, skipping`)
+            continue
+          }
+
+          // Update existing pending/failed purchase
           const { data: updated, error: updateError } = await supabase
             .from('purchases')
             .update({
@@ -147,28 +259,45 @@ const Checkout = () => {
           if (updateError) throw updateError
           purchases.push(updated)
         } else {
+          // Build purchase data based on type
+          const purchaseData = {
+            user_id: user.id,
+            amount: item.sale_price || item.price || 0,
+            currency: 'INR',
+            payment_status: 'completed',
+            purchase_type: itemType,
+            razorpay_payment_id: 'dev_payment_' + Date.now(),
+            razorpay_order_id: 'dev_order_' + Date.now()
+          }
+
+          // Add the appropriate ID field
+          if (isEbook) {
+            purchaseData.ebook_id = item.id
+          } else if (isCourse) {
+            purchaseData.course_id = item.id
+          }
+
           const { data, error } = await supabase
             .from('purchases')
-            .insert({
-              user_id: user.id,
-              ebook_id: item.id,
-              amount: item.sale_price || item.price || 0,
-              currency: 'INR',
-              payment_status: 'completed',
-              razorpay_payment_id: 'dev_payment_' + Date.now(),
-              razorpay_order_id: 'dev_order_' + Date.now()
-            })
+            .insert(purchaseData)
             .select()
             .single()
 
           if (error) {
             if (error.code === '23505') {
-              const { data: existing } = await supabase
+              // Build query based on type
+              const checkQuery = supabase
                 .from('purchases')
                 .select('*')
                 .eq('user_id', user.id)
-                .eq('ebook_id', item.id)
-                .single()
+              
+              if (isEbook) {
+                checkQuery.eq('ebook_id', item.id)
+              } else if (isCourse) {
+                checkQuery.eq('course_id', item.id)
+              }
+
+              const { data: existing } = await checkQuery.single()
 
               if (existing) {
                 const { data: updated } = await supabase
@@ -197,6 +326,27 @@ const Checkout = () => {
 
     // Clear cart and redirect
     clearCart()
+    
+    // Record coupon usage if applied
+    if (appliedCoupon) {
+      await supabase
+        .from('coupon_usage')
+        .insert({
+          coupon_id: appliedCoupon.id,
+          user_id: user.id,
+          order_amount: totalAmount,
+          discount_amount: calculateDiscount()
+        })
+
+      // Increment coupon usage count
+      await supabase
+        .from('coupons')
+        .update({
+          current_uses: appliedCoupon.current_uses + 1
+        })
+        .eq('id', appliedCoupon.id)
+    }
+    
     alert('Development Mode: Payment simulated successfully!')
     navigate('/my-books?payment=success')
   }
@@ -357,9 +507,7 @@ const Checkout = () => {
       console.log('All purchase records ready:', purchases)
 
       // Configure Razorpay options
-      const finalAmount = itemsToPurchase.reduce((sum, item) => 
-        sum + (item.sale_price || item.price || 0), 0
-      )
+      const finalAmount = getFinalTotal()
 
       const options = {
         key: import.meta.env.VITE_RAZORPAY_KEY_ID,
@@ -384,6 +532,26 @@ const Checkout = () => {
             )
 
             await Promise.all(updatePromises)
+
+            // Record coupon usage if applied
+            if (appliedCoupon) {
+              await supabase
+                .from('coupon_usage')
+                .insert({
+                  coupon_id: appliedCoupon.id,
+                  user_id: user.id,
+                  order_amount: totalAmount,
+                  discount_amount: calculateDiscount()
+                })
+
+              // Increment coupon usage count
+              await supabase
+                .from('coupons')
+                .update({
+                  current_uses: appliedCoupon.current_uses + 1
+                })
+                .eq('id', appliedCoupon.id)
+            }
 
             // Clear cart
             clearCart()
@@ -521,13 +689,77 @@ const Checkout = () => {
                 <span className="text-gray-600">Subtotal</span>
                 <span className="text-gray-900">₹{getCartTotal().toLocaleString()}</span>
               </div>
+              
+              {/* Coupon Section */}
+              <div className="mb-4 p-4 bg-gray-50 rounded-lg">
+                {!appliedCoupon ? (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Have a coupon code?
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={couponCode}
+                        onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                        placeholder="Enter coupon code"
+                        className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                      />
+                      <button
+                        onClick={validateCoupon}
+                        disabled={applyingCoupon || !couponCode.trim()}
+                        className="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                      >
+                        {applyingCoupon ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            Applying...
+                          </>
+                        ) : (
+                          <>
+                            <Tag className="w-4 h-4" />
+                            Apply
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    {couponError && (
+                      <p className="mt-2 text-sm text-red-600">{couponError}</p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between bg-green-50 border border-green-200 rounded-lg p-3">
+                    <div className="flex items-center gap-2">
+                      <Tag className="w-5 h-5 text-green-600" />
+                      <div>
+                        <p className="font-semibold text-green-900">{appliedCoupon.code}</p>
+                        <p className="text-sm text-green-700">{appliedCoupon.description}</p>
+                      </div>
+                    </div>
+                    <button
+                      onClick={removeCoupon}
+                      className="text-green-600 hover:text-green-700"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {appliedCoupon && (
+                <div className="flex justify-between items-center mb-2 text-green-600">
+                  <span>Discount ({appliedCoupon.discount_type === 'percentage' ? `${appliedCoupon.discount_value}%` : `₹${appliedCoupon.discount_value}`})</span>
+                  <span>-₹{calculateDiscount().toLocaleString()}</span>
+                </div>
+              )}
+
               <div className="flex justify-between items-center mb-2">
                 <span className="text-gray-600">Tax</span>
                 <span className="text-gray-900">₹0</span>
               </div>
               <div className="flex justify-between items-center text-xl font-bold">
                 <span>Total</span>
-                <span className="text-purple-600">₹{getCartTotal().toLocaleString()}</span>
+                <span className="text-purple-600">₹{getFinalTotal().toLocaleString()}</span>
               </div>
             </div>
 
@@ -552,10 +784,16 @@ const Checkout = () => {
               ) : (
                 <>
                   <CreditCard className="w-5 h-5" />
-                  Pay ₹{getCartTotal().toLocaleString()} with Razorpay
+                  Pay ₹{getFinalTotal().toLocaleString()} with Razorpay
                 </>
               )}
             </button>
+
+            {appliedCoupon && (
+              <p className="mt-3 text-center text-sm text-green-600">
+                You're saving ₹{calculateDiscount().toLocaleString()} with coupon {appliedCoupon.code}!
+              </p>
+            )}
 
             <div className="mt-4 text-center">
               <Link

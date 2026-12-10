@@ -78,6 +78,7 @@ import Sessions from './pages/admin/Sessions'
 import AdminExaminationBundles from './pages/admin/ExaminationBundles'
 import CreateExaminationBundle from './pages/admin/CreateExaminationBundle'
 import ManageBundleExams from './pages/admin/ManageBundleExams'
+import Coupons from './pages/admin/Coupons'
 
 // Protected Route Component
 const ProtectedRoute = ({ children, requiredRole }) => {
@@ -212,6 +213,7 @@ function App() {
           <Route path="examination-bundles/create" element={<CreateExaminationBundle />} />
           <Route path="examination-bundles/edit/:id" element={<CreateExaminationBundle />} />
           <Route path="examination-bundles/:bundleId/manage" element={<ManageBundleExams />} />
+          <Route path="coupons" element={<Coupons />} />
           <Route path="youtube-previews" element={<YouTubePreviews />} />
           <Route path="testimonials" element={<Testimonials />} />
           <Route path="users" element={<Users />} />

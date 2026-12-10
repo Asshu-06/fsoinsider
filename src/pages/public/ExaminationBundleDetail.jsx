@@ -94,7 +94,7 @@ const ExaminationBundleDetail = () => {
             id,
             title,
             description,
-            thumbnail_url,
+            cover_image_url,
             price
           )
         `)
@@ -376,9 +376,9 @@ const ExaminationBundleDetail = () => {
                       key={ebook.id}
                       className="flex items-start gap-4 p-4 border border-gray-200 rounded-lg hover:border-pink-300 hover:bg-pink-50/50 transition"
                     >
-                      {ebook.ebooks.thumbnail_url && (
+                      {ebook.ebooks.cover_image_url && (
                         <img
-                          src={ebook.ebooks.thumbnail_url}
+                          src={ebook.ebooks.cover_image_url}
                           alt={ebook.ebooks.title}
                           className="w-20 h-20 object-cover rounded"
                         />

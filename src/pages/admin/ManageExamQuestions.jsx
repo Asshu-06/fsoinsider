@@ -305,8 +305,18 @@ const ManageExamQuestions = () => {
   }
 
   const openPreviewModal = (question) => {
+    console.log('=== OPENING PREVIEW MODAL ===')
+    console.log('Question ID:', question.id)
+    console.log('Question Text:', question.question_text)
+    console.log('Has Options:', question.exam_question_options?.length || 0)
+    console.log('Has Answer Key:', question.exam_answer_keys)
+    console.log('Full Question Data:', JSON.stringify(question, null, 2))
+    
     setCurrentQuestion(question)
     setShowPreviewModal(true)
+    
+    console.log('Modal state set - showPreviewModal:', true)
+    console.log('Current question set to:', question.id)
   }
 
   if (loading && !exam) {
@@ -321,7 +331,12 @@ const ManageExamQuestions = () => {
   }
 
   return (
-    <div className="max-w-7xl mx-auto">
+    <div className="max-w-7xl mx-auto" data-version="v2.3-modal-fix" data-timestamp={Date.now()}>
+      {/* VERSION INDICATOR - Remove this after confirming fix works */}
+      <div className="bg-green-100 border border-green-400 text-green-700 px-4 py-2 rounded mb-4 text-sm font-semibold">
+        ✅ Fixed Version Loaded (v2.3 - Modal Rendering Fix) - Timestamp: {new Date().toLocaleTimeString()}
+      </div>
+      
       {/* Header */}
       <div className="bg-white rounded-lg shadow p-6 mb-6">
         <div className="flex items-start justify-between">
@@ -464,21 +479,30 @@ const ManageExamQuestions = () => {
                     </div>
                     <div className="flex items-center gap-2 ml-4">
                       <button
-                        onClick={() => openPreviewModal(question)}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          openPreviewModal(question)
+                        }}
                         className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition"
                         title="Preview"
                       >
                         <Eye className="w-5 h-5" />
                       </button>
                       <button
-                        onClick={() => openEditModal(question)}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          openEditModal(question)
+                        }}
                         className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition"
                         title="Edit"
                       >
                         <Edit className="w-5 h-5" />
                       </button>
                       <button
-                        onClick={() => handleDeleteQuestion(question.id)}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          handleDeleteQuestion(question.id)
+                        }}
                         className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition"
                         title="Delete"
                       >
@@ -529,8 +553,8 @@ const ManageExamQuestions = () => {
 
       {/* Add Question Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg max-w-3xl w-full max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999] p-4" style={{ zIndex: 9999 }}>
+          <div className="bg-white rounded-lg max-w-3xl w-full max-h-[90vh] overflow-y-auto" style={{ backgroundColor: 'white', zIndex: 10000 }} onClick={(e) => e.stopPropagation()}>
             <div className="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between">
               <h2 className="text-xl font-bold text-gray-900">Add New Question</h2>
               <button
@@ -710,8 +734,8 @@ const ManageExamQuestions = () => {
 
       {/* Edit Question Modal - Similar structure to Add Modal */}
       {showEditModal && currentQuestion && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg max-w-3xl w-full max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999] p-4" style={{ zIndex: 9999 }}>
+          <div className="bg-white rounded-lg max-w-3xl w-full max-h-[90vh] overflow-y-auto" style={{ backgroundColor: 'white', zIndex: 10000 }} onClick={(e) => e.stopPropagation()}>
             <div className="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between">
               <h2 className="text-xl font-bold text-gray-900">Edit Question #{currentQuestion.question_number}</h2>
               <button
@@ -894,13 +918,34 @@ const ManageExamQuestions = () => {
 
       {/* Preview Modal */}
       {showPreviewModal && currentQuestion && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4" onClick={(e) => {
-          if (e.target === e.currentTarget) {
-            setShowPreviewModal(false)
-            setCurrentQuestion(null)
-          }
-        }}>
-          <div className="bg-white rounded-lg max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+        <div 
+          id="preview-modal-container"
+          className="fixed inset-0 z-[999999] flex items-center justify-center p-4 bg-black bg-opacity-75" 
+          style={{ 
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            zIndex: 999999
+          }}
+          onMouseDown={(e) => {
+            // Only close if clicking directly on the backdrop
+            if (e.target === e.currentTarget) {
+              console.log('Backdrop clicked - closing modal')
+              setShowPreviewModal(false)
+              setCurrentQuestion(null)
+            }
+          }}
+        >
+          <div 
+            className="bg-white rounded-lg max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl"
+            style={{ 
+              backgroundColor: 'white',
+              zIndex: 1000000,
+              position: 'relative'
+            }}
+          >
             <div className="sticky top-0 bg-white border-b px-6 py-4">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-xl font-bold text-gray-900">Question Preview</h2>
@@ -966,7 +1011,11 @@ const ManageExamQuestions = () => {
                 {(currentQuestion.exam_question_options || [])
                   .sort((a, b) => a.option_key.localeCompare(b.option_key))
                   .map((option) => {
-                    const isCorrect = option.option_key === currentQuestion.exam_answer_keys?.[0]?.correct_option
+                    // Handle both array and object formats for answer keys
+                    const answerKey = Array.isArray(currentQuestion.exam_answer_keys) 
+                      ? currentQuestion.exam_answer_keys[0] 
+                      : currentQuestion.exam_answer_keys
+                    const isCorrect = option.option_key === answerKey?.correct_option
                     const showAnswer = previewMode === 'admin'
 
                     return (
@@ -995,17 +1044,22 @@ const ManageExamQuestions = () => {
               </div>
 
               {/* Explanation - Always show in preview */}
-              {currentQuestion.exam_answer_keys?.[0]?.explanation && (
-                <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                  <p className="text-sm font-medium text-blue-900 mb-2">
-                    <span className="inline-flex items-center gap-1">
-                      <AlertCircle className="w-4 h-4" />
-                      Explanation:
-                    </span>
-                  </p>
-                  <p className="text-sm text-blue-800 leading-relaxed">{currentQuestion.exam_answer_keys[0].explanation}</p>
-                </div>
-              )}
+              {(() => {
+                const answerKey = Array.isArray(currentQuestion.exam_answer_keys) 
+                  ? currentQuestion.exam_answer_keys[0] 
+                  : currentQuestion.exam_answer_keys
+                return answerKey?.explanation ? (
+                  <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                    <p className="text-sm font-medium text-blue-900 mb-2">
+                      <span className="inline-flex items-center gap-1">
+                        <AlertCircle className="w-4 h-4" />
+                        Explanation:
+                      </span>
+                    </p>
+                    <p className="text-sm text-blue-800 leading-relaxed">{answerKey.explanation}</p>
+                  </div>
+                ) : null
+              })()}
 
               {/* Info Banner */}
               <div className={`mt-6 p-4 rounded-lg ${

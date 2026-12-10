@@ -12,6 +12,10 @@ const Header = () => {
   const [cartItemCount, setCartItemCount] = useState(0)
   const [showStudyMaterial, setShowStudyMaterial] = useState(false)
   const [showExaminations, setShowExaminations] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [showSearchResults, setShowSearchResults] = useState(false)
+  const [searchResults, setSearchResults] = useState({ ebooks: [], courses: [], blogs: [] })
+  const [showMobileSearch, setShowMobileSearch] = useState(false)
 
   const isActive = (path) => location.pathname === path
 
@@ -43,10 +47,93 @@ const Header = () => {
     }
   }, [])
 
+  // Close search results when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (showSearchResults && !event.target.closest('.search-container')) {
+        setShowSearchResults(false)
+      }
+    }
+
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [showSearchResults])
+
   const handleLogout = async () => {
     await supabase.auth.signOut()
     setShowProfileMenu(false)
     navigate('/')
+  }
+
+  const handleSearch = async (e) => {
+    if (e) e.preventDefault()
+    if (!searchQuery.trim()) {
+      setShowSearchResults(false)
+      return
+    }
+
+    console.log('Searching for:', searchQuery)
+
+    try {
+      const query = searchQuery.trim()
+
+      // Search ebooks (only published)
+      const { data: ebooks, error: ebooksError } = await supabase
+        .from('ebooks')
+        .select('id, title, description')
+        .eq('published', true)
+        .ilike('title', `%${query}%`)
+        .limit(3)
+
+      console.log('Ebooks results:', ebooks, 'Error:', ebooksError)
+
+      // Search courses (only published)
+      const { data: courses, error: coursesError } = await supabase
+        .from('courses')
+        .select('id, title, description')
+        .eq('published', true)
+        .ilike('title', `%${query}%`)
+        .limit(3)
+
+      console.log('Courses results:', courses, 'Error:', coursesError)
+
+      // Search blogs (only published)
+      const { data: blogs, error: blogsError } = await supabase
+        .from('blogs')
+        .select('id, title, content')
+        .eq('published', true)
+        .ilike('title', `%${query}%`)
+        .limit(3)
+
+      console.log('Blogs results:', blogs, 'Error:', blogsError)
+
+      const results = {
+        ebooks: ebooks || [],
+        courses: courses || [],
+        blogs: blogs || []
+      }
+
+      console.log('Final search results:', results)
+
+      setSearchResults(results)
+      setShowSearchResults(true)
+    } catch (error) {
+      console.error('Search error:', error)
+      setSearchResults({ ebooks: [], courses: [], blogs: [] })
+      setShowSearchResults(true)
+    }
+  }
+
+  const handleSearchResultClick = (type, id) => {
+    setShowSearchResults(false)
+    setSearchQuery('')
+    navigate(`/${type}/${id}`)
+  }
+
+  const handleKeyPress = (e) => {
+    if (e.key === 'Enter') {
+      handleSearch()
+    }
   }
 
   const navItems = [
@@ -73,15 +160,15 @@ const Header = () => {
   ]
 
   return (
-    <header className="bg-navy text-white sticky top-0 z-50 shadow-md">
+    <header className="bg-white text-navy sticky top-0 z-50 shadow-sm border-b border-gray-200">
       <div className="container mx-auto px-4">
         {/* Main Header */}
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2">
             <span className="text-2xl">🧪</span>
-            <span className="text-xl font-heading font-bold hidden sm:inline">FSO INSIDER</span>
-            <span className="text-lg font-heading font-bold sm:hidden">FSO</span>
+            <span className="text-xl font-heading font-bold text-navy hidden sm:inline">FSO INSIDER</span>
+            <span className="text-lg font-heading font-bold text-navy sm:hidden">FSO</span>
           </Link>
 
           {/* Desktop Navigation */}
@@ -100,7 +187,7 @@ const Header = () => {
                       if (item.dropdownKey === 'examinations') setShowExaminations(false)
                     }}
                   >
-                    <button className="px-3 py-4 text-sm font-body hover:text-golden transition flex items-center gap-1">
+                    <button className="px-3 py-4 text-sm font-body text-navy hover:text-navy transition flex items-center gap-1 relative hover:after:absolute hover:after:bottom-0 hover:after:left-0 hover:after:w-full hover:after:h-0.5 hover:after:bg-golden">
                       {item.name}
                       <ChevronDown className="w-3 h-3" />
                     </button>
@@ -108,7 +195,7 @@ const Header = () => {
                     {item.dropdownKey === 'studyMaterial' && showStudyMaterial && (
                       <div className="absolute top-full left-0 bg-white text-navy rounded-lg shadow-xl py-2 min-w-[180px] z-50 border-t-2 border-golden">
                         {studyMaterialLinks.map(link => (
-                          <Link key={link.path} to={link.path} className="block px-4 py-2 text-sm hover:bg-gray-50 hover:text-teal transition">
+                          <Link key={link.path} to={link.path} className="block px-4 py-2 text-sm hover:bg-gray-50 hover:text-navy transition">
                             {link.name}
                           </Link>
                         ))}
@@ -118,7 +205,7 @@ const Header = () => {
                     {item.dropdownKey === 'examinations' && showExaminations && (
                       <div className="absolute top-full left-0 bg-white text-navy rounded-lg shadow-xl py-2 min-w-[180px] z-50 border-t-2 border-golden">
                         {examinationsLinks.map(link => (
-                          <Link key={link.path} to={link.path} className="block px-4 py-2 text-sm hover:bg-gray-50 hover:text-teal transition">
+                          <Link key={link.path} to={link.path} className="block px-4 py-2 text-sm hover:bg-gray-50 hover:text-navy transition">
                             {link.name}
                           </Link>
                         ))}
@@ -128,8 +215,8 @@ const Header = () => {
                 ) : (
                   <Link
                     to={item.path}
-                    className={`block px-3 py-4 text-sm font-body hover:text-golden transition relative ${
-                      isActive(item.path) ? 'text-golden after:absolute after:bottom-0 after:left-0 after:w-full after:h-0.5 after:bg-golden' : ''
+                    className={`block px-3 py-4 text-sm font-body text-navy hover:text-navy transition relative ${
+                      isActive(item.path) ? 'after:absolute after:bottom-0 after:left-0 after:w-full after:h-0.5 after:bg-golden' : 'hover:after:absolute hover:after:bottom-0 hover:after:left-0 hover:after:w-full hover:after:h-0.5 hover:after:bg-golden'
                     }`}
                   >
                     {item.name}
@@ -167,20 +254,23 @@ const Header = () => {
               </a>
               <Link 
                 to="/book-session" 
-                className="px-3 py-1.5 bg-golden text-navy text-sm font-semibold rounded-lg hover:bg-golden-light transition whitespace-nowrap"
+                className="px-3 py-1.5 bg-golden text-navy text-sm font-semibold rounded-lg hover:bg-[#e5b532] transition whitespace-nowrap"
               >
                 Book 1:1 Session
               </Link>
             </div>
 
             {/* Search Icon - Mobile */}
-            <button className="lg:hidden p-2 hover:text-golden transition">
+            <button 
+              onClick={() => setShowMobileSearch(!showMobileSearch)} 
+              className="lg:hidden p-2 text-navy hover:text-navy/70 transition"
+            >
               <Search className="w-5 h-5" />
             </button>
 
             {/* Cart */}
             {user && (
-              <Link to="/cart" className="relative p-2 hover:text-golden transition">
+              <Link to="/cart" className="relative p-2 text-navy hover:text-navy/70 transition">
                 <ShoppingCart className="w-5 h-5" />
                 {cartItemCount > 0 && (
                   <span className="absolute -top-1 -right-1 bg-golden text-navy text-xs rounded-full w-4 h-4 flex items-center justify-center font-bold">
@@ -193,11 +283,11 @@ const Header = () => {
             {/* User Menu */}
             {user ? (
               <div className="relative">
-                <button onClick={() => setShowProfileMenu(!showProfileMenu)} className="p-2 hover:text-golden transition">
+                <button onClick={() => setShowProfileMenu(!showProfileMenu)} className="p-2 text-navy hover:text-navy/70 transition">
                   <User className="w-5 h-5" />
                 </button>
                 {showProfileMenu && (
-                  <div className="absolute right-0 mt-2 w-48 bg-white text-navy rounded-lg shadow-xl py-2 z-50">
+                  <div className="absolute right-0 mt-2 w-48 bg-white text-navy rounded-lg shadow-xl py-2 z-50 border border-gray-200">
                     <Link to="/my-books" onClick={() => setShowProfileMenu(false)} className="flex items-center gap-2 px-4 py-2 hover:bg-gray-50 text-sm">
                       <BookOpen className="w-4 h-4" />
                       My Books
@@ -214,33 +304,193 @@ const Header = () => {
                 )}
               </div>
             ) : (
-              <button onClick={() => navigate('/login')} className="px-4 py-2 bg-golden text-navy text-sm font-semibold rounded-lg hover:bg-golden-light transition">
+              <button onClick={() => navigate('/login')} className="px-4 py-2 bg-golden text-navy text-sm font-semibold rounded-lg hover:bg-[#e5b532] transition">
                 Log In
               </button>
             )}
 
             {/* Mobile Menu Button */}
-            <button onClick={() => setShowMobileMenu(!showMobileMenu)} className="lg:hidden p-2 hover:text-golden transition">
+            <button onClick={() => setShowMobileMenu(!showMobileMenu)} className="lg:hidden p-2 text-navy hover:text-navy/70 transition">
               {showMobileMenu ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
           </div>
         </div>
 
+        {/* Mobile Search Bar */}
+        {showMobileSearch && (
+          <div className="lg:hidden pb-3 pt-3 border-t border-gray-200">
+            <div className="relative search-container">
+              <input
+                type="text"
+                placeholder="Search blogs, courses, updates..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyPress={handleKeyPress}
+                className="w-full px-4 py-2 pr-10 rounded-lg bg-[#F1F5F9] border border-gray-300 focus:border-golden focus:outline-none text-navy placeholder-gray-500 text-sm"
+              />
+              <button onClick={handleSearch} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-navy transition">
+                <Search className="w-4 h-4" />
+              </button>
+
+              {/* Mobile Search Results */}
+              {showSearchResults && (
+                <div className="absolute top-full mt-2 w-full bg-white rounded-lg shadow-xl border border-gray-200 max-h-96 overflow-y-auto z-50">
+                  <div className="flex items-center justify-between p-3 border-b border-gray-200">
+                    <span className="text-sm font-semibold text-navy">Search Results</span>
+                    <button onClick={() => setShowSearchResults(false)} className="text-gray-500 hover:text-navy">
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  {searchResults.ebooks.length > 0 && (
+                    <div className="p-3 border-b border-gray-100">
+                      <h3 className="text-xs font-semibold text-gray-500 uppercase mb-2">Ebooks</h3>
+                      {searchResults.ebooks.map((ebook) => (
+                        <button
+                          key={ebook.id}
+                          onClick={() => { handleSearchResultClick('ebooks', ebook.id); setShowMobileSearch(false) }}
+                          className="w-full text-left p-2 hover:bg-gray-50 rounded-lg transition"
+                        >
+                          <div className="text-sm font-medium text-navy">{ebook.title}</div>
+                          <div className="text-xs text-gray-500 line-clamp-1">{ebook.description}</div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {searchResults.courses.length > 0 && (
+                    <div className="p-3 border-b border-gray-100">
+                      <h3 className="text-xs font-semibold text-gray-500 uppercase mb-2">Courses</h3>
+                      {searchResults.courses.map((course) => (
+                        <button
+                          key={course.id}
+                          onClick={() => { handleSearchResultClick('courses', course.id); setShowMobileSearch(false) }}
+                          className="w-full text-left p-2 hover:bg-gray-50 rounded-lg transition"
+                        >
+                          <div className="text-sm font-medium text-navy">{course.title}</div>
+                          <div className="text-xs text-gray-500 line-clamp-1">{course.description}</div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {searchResults.blogs.length > 0 && (
+                    <div className="p-3">
+                      <h3 className="text-xs font-semibold text-gray-500 uppercase mb-2">Blogs</h3>
+                      {searchResults.blogs.map((blog) => (
+                        <button
+                          key={blog.id}
+                          onClick={() => { handleSearchResultClick('blogs', blog.id); setShowMobileSearch(false) }}
+                          className="w-full text-left p-2 hover:bg-gray-50 rounded-lg transition"
+                        >
+                          <div className="text-sm font-medium text-navy">{blog.title}</div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {searchResults.ebooks.length === 0 && searchResults.courses.length === 0 && searchResults.blogs.length === 0 && (
+                    <div className="p-4 text-center text-gray-500 text-sm">
+                      No results found for "{searchQuery}"
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Desktop Search Bar */}
-        <div className="hidden lg:block pb-3">
+        <div className="hidden lg:block pb-3 search-container">
           <div className="relative max-w-2xl">
             <input
               type="text"
               placeholder="Search blogs, courses, updates..."
-              className="w-full px-4 py-2 pr-10 rounded-lg bg-navy-deep border border-navy-deep focus:border-golden focus:outline-none text-white placeholder-gray-400 text-sm"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyPress={handleKeyPress}
+              onFocus={() => searchQuery && handleSearch()}
+              className="w-full px-4 py-2 pr-10 rounded-lg bg-[#F1F5F9] border border-gray-300 focus:border-golden focus:outline-none text-navy placeholder-gray-500 text-sm"
             />
-            <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
+            <button onClick={handleSearch} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-navy transition">
+              <Search className="w-4 h-4" />
+            </button>
+
+            {/* Search Results Dropdown */}
+            {showSearchResults && (
+              <div className="absolute top-full mt-2 w-full bg-white rounded-lg shadow-xl border border-gray-200 max-h-96 overflow-y-auto z-50">
+                {/* Close button */}
+                <div className="flex items-center justify-between p-3 border-b border-gray-200">
+                  <span className="text-sm font-semibold text-navy">Search Results</span>
+                  <button onClick={() => setShowSearchResults(false)} className="text-gray-500 hover:text-navy">
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {/* Ebooks */}
+                {searchResults.ebooks.length > 0 && (
+                  <div className="p-3 border-b border-gray-100">
+                    <h3 className="text-xs font-semibold text-gray-500 uppercase mb-2">Ebooks</h3>
+                    {searchResults.ebooks.map((ebook) => (
+                      <button
+                        key={ebook.id}
+                        onClick={() => handleSearchResultClick('ebooks', ebook.id)}
+                        className="w-full text-left p-2 hover:bg-gray-50 rounded-lg transition"
+                      >
+                        <div className="text-sm font-medium text-navy">{ebook.title}</div>
+                        <div className="text-xs text-gray-500 line-clamp-1">{ebook.description}</div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* Courses */}
+                {searchResults.courses.length > 0 && (
+                  <div className="p-3 border-b border-gray-100">
+                    <h3 className="text-xs font-semibold text-gray-500 uppercase mb-2">Courses</h3>
+                    {searchResults.courses.map((course) => (
+                      <button
+                        key={course.id}
+                        onClick={() => handleSearchResultClick('courses', course.id)}
+                        className="w-full text-left p-2 hover:bg-gray-50 rounded-lg transition"
+                      >
+                        <div className="text-sm font-medium text-navy">{course.title}</div>
+                        <div className="text-xs text-gray-500 line-clamp-1">{course.description}</div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* Blogs */}
+                {searchResults.blogs.length > 0 && (
+                  <div className="p-3">
+                    <h3 className="text-xs font-semibold text-gray-500 uppercase mb-2">Blogs</h3>
+                    {searchResults.blogs.map((blog) => (
+                      <button
+                        key={blog.id}
+                        onClick={() => handleSearchResultClick('blogs', blog.id)}
+                        className="w-full text-left p-2 hover:bg-gray-50 rounded-lg transition"
+                      >
+                        <div className="text-sm font-medium text-navy">{blog.title}</div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* No results */}
+                {searchResults.ebooks.length === 0 && searchResults.courses.length === 0 && searchResults.blogs.length === 0 && (
+                  <div className="p-4 text-center text-gray-500 text-sm">
+                    No results found for "{searchQuery}"
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
         {/* Mobile Menu */}
         {showMobileMenu && (
-          <div className="lg:hidden border-t border-navy-deep pb-4">
+          <div className="lg:hidden border-t border-gray-200 pb-4">
             <div className="pt-4 space-y-1">
               {navItems.map((item) => (
                 <div key={item.name}>
@@ -251,7 +501,7 @@ const Header = () => {
                           if (item.dropdownKey === 'studyMaterial') setShowStudyMaterial(!showStudyMaterial)
                           if (item.dropdownKey === 'examinations') setShowExaminations(!showExaminations)
                         }}
-                        className="w-full flex items-center justify-between px-4 py-3 hover:bg-navy-deep transition text-sm"
+                        className="w-full flex items-center justify-between px-4 py-3 hover:bg-gray-50 transition text-sm text-navy"
                       >
                         {item.name}
                         <ChevronDown className={`w-4 h-4 transition-transform ${
@@ -260,18 +510,18 @@ const Header = () => {
                         }`} />
                       </button>
                       {item.dropdownKey === 'studyMaterial' && showStudyMaterial && (
-                        <div className="bg-navy-deep pl-8">
+                        <div className="bg-gray-50 pl-8">
                           {studyMaterialLinks.map(link => (
-                            <Link key={link.path} to={link.path} onClick={() => setShowMobileMenu(false)} className="block px-4 py-2 hover:text-golden transition text-sm">
+                            <Link key={link.path} to={link.path} onClick={() => setShowMobileMenu(false)} className="block px-4 py-2 hover:text-navy text-sm text-navy/80">
                               {link.name}
                             </Link>
                           ))}
                         </div>
                       )}
                       {item.dropdownKey === 'examinations' && showExaminations && (
-                        <div className="bg-navy-deep pl-8">
+                        <div className="bg-gray-50 pl-8">
                           {examinationsLinks.map(link => (
-                            <Link key={link.path} to={link.path} onClick={() => setShowMobileMenu(false)} className="block px-4 py-2 hover:text-golden transition text-sm">
+                            <Link key={link.path} to={link.path} onClick={() => setShowMobileMenu(false)} className="block px-4 py-2 hover:text-navy text-sm text-navy/80">
                               {link.name}
                             </Link>
                           ))}
@@ -282,8 +532,8 @@ const Header = () => {
                     <Link
                       to={item.path}
                       onClick={() => setShowMobileMenu(false)}
-                      className={`block px-4 py-3 hover:bg-navy-deep transition text-sm ${
-                        isActive(item.path) ? 'text-golden border-l-4 border-golden bg-navy-deep' : ''
+                      className={`block px-4 py-3 hover:bg-gray-50 transition text-sm text-navy ${
+                        isActive(item.path) ? 'border-l-4 border-golden bg-gray-50 font-semibold' : ''
                       }`}
                     >
                       {item.name}
@@ -292,7 +542,7 @@ const Header = () => {
                 </div>
               ))}
               <div className="px-4 py-3 space-y-2">
-                <Link to="/book-session" onClick={() => setShowMobileMenu(false)} className="block w-full text-center px-4 py-2 bg-golden text-navy text-sm font-semibold rounded-lg hover:bg-golden-light transition">
+                <Link to="/book-session" onClick={() => setShowMobileMenu(false)} className="block w-full text-center px-4 py-2 bg-golden text-navy text-sm font-semibold rounded-lg hover:bg-[#e5b532] transition">
                   Book 1:1 Session
                 </Link>
                 <div className="flex gap-2">
