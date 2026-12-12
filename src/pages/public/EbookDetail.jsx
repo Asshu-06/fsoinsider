@@ -95,7 +95,7 @@ const EbookDetail = () => {
   const handleAddToCart = () => {
     setAddingToCart(true)
     try {
-      addToCart({
+      const added = addToCart({
         id: ebook.id,
         title: ebook.title,
         price: ebook.sale_price || ebook.price || 0,
@@ -104,8 +104,11 @@ const EbookDetail = () => {
         featured_image_url: ebook.featured_image_url || ebook.cover_image_url,
         type: 'ebook'
       })
-      
-      showToast.success('✅ Added to cart successfully!')
+
+      if (added) {
+        showToast.success('✅ Added to cart successfully!')
+      }
+      // If added === false, login modal is already open — do nothing else
     } catch (error) {
       console.error('Error adding to cart:', error)
       showToast.error('Failed to add to cart. Please try again.')
@@ -117,10 +120,21 @@ const EbookDetail = () => {
   }
 
   const handleBuyNow = () => {
-    handleAddToCart()
-    setTimeout(() => {
-      navigate('/cart')
-    }, 800)
+    const added = addToCart({
+      id: ebook.id,
+      title: ebook.title,
+      price: ebook.sale_price || ebook.price || 0,
+      sale_price: ebook.sale_price,
+      original_price: ebook.original_price,
+      featured_image_url: ebook.featured_image_url || ebook.cover_image_url,
+      type: 'ebook'
+    })
+
+    if (added) {
+      showToast.success('✅ Added to cart successfully!')
+      setTimeout(() => navigate('/cart'), 800)
+    }
+    // If added === false, login modal is open — stay on page
   }
 
   const inCart = isInCart(ebook?.id)

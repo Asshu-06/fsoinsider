@@ -1,17 +1,31 @@
 import React from 'react'
 
-/**
- * Dashboard Statistic Card Component
- * Displays key metrics with navy/teal/gold theming
- */
-const StatCard = ({ 
-  title, 
-  value, 
+const COLOR_MAP = {
+  blue:   { bg: 'bg-blue-100',   icon: 'text-blue-600' },
+  green:  { bg: 'bg-green-100',  icon: 'text-green-600' },
+  purple: { bg: 'bg-purple-100', icon: 'text-purple-600' },
+  teal:   { bg: 'bg-teal-100',   icon: 'text-teal-600' },
+  orange: { bg: 'bg-orange-100', icon: 'text-orange-600' },
+  pink:   { bg: 'bg-pink-100',   icon: 'text-pink-600' },
+  gold:   { bg: 'bg-yellow-100', icon: 'text-yellow-600' },
+  red:    { bg: 'bg-red-100',    icon: 'text-red-600' },
+  indigo: { bg: 'bg-indigo-100', icon: 'text-indigo-600' },
+  cyan:   { bg: 'bg-cyan-100',   icon: 'text-cyan-600' },
+  violet: { bg: 'bg-violet-100', icon: 'text-violet-600' },
+  rose:   { bg: 'bg-rose-100',   icon: 'text-rose-600' },
+}
+
+const StatCard = ({
+  title,
+  value,
   icon: Icon,
+  color = 'teal',
   className = ''
 }) => {
+  const colors = COLOR_MAP[color] || COLOR_MAP.teal
+
   return (
-    <div 
+    <div
       className={`
         bg-white rounded-xl border border-[#E2E8F0] shadow-sm
         hover:shadow-md transition-shadow duration-200
@@ -29,8 +43,8 @@ const StatCard = ({
             {value}
           </p>
         </div>
-        <div className="flex-shrink-0 w-12 h-12 bg-[#168C91] bg-opacity-10 rounded-lg flex items-center justify-center">
-          <Icon className="w-6 h-6 text-[#168C91]" />
+        <div className={`flex-shrink-0 w-12 h-12 ${colors.bg} rounded-lg flex items-center justify-center`}>
+          <Icon className={`w-6 h-6 ${colors.icon}`} />
         </div>
       </div>
     </div>

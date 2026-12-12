@@ -49,6 +49,7 @@ import BookSession from './pages/public/BookSession'
 import DocumentPreview from './pages/DocumentPreview'
 import Login from './pages/auth/Login'
 import Register from './pages/auth/Register'
+import LoginModal from './components/public/LoginModal'
 
 // Admin Pages
 import Dashboard from './pages/admin/Dashboard'
@@ -145,6 +146,7 @@ function App() {
     <Router>
       <ScrollToTop />
       <ToastContainer />
+      <LoginModal />
       <Routes>
         {/* Public Routes */}
         <Route path="/" element={<PublicLayout />}>

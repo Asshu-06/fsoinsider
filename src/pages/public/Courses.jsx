@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Search, BookOpen } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 
@@ -8,7 +8,8 @@ const Courses = () => {
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
-  const [selectedCategory, setSelectedCategory] = useState('')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || '')
 
   useEffect(() => {
     fetchCategories()
@@ -97,7 +98,14 @@ const Courses = () => {
             </div>
             <select
               value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
+              onChange={(e) => {
+                setSelectedCategory(e.target.value)
+                if (e.target.value) {
+                  setSearchParams({ category: e.target.value })
+                } else {
+                  setSearchParams({})
+                }
+              }}
               className="px-4 py-2.5 rounded-lg border border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-teal font-body text-[14px] bg-white"
             >
               <option value="">All Categories</option>

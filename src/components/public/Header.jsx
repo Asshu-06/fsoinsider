@@ -2,22 +2,24 @@ import { useState, useEffect } from 'react'
 import { Search, MessageCircle, Send, ShoppingCart, BookOpen, User, LogOut, Menu, X, ChevronDown, GraduationCap, FileText } from 'lucide-react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import { useSettings } from '../../context/SettingsContext'
 
 const Header = () => {
   const navigate = useNavigate()
   const location = useLocation()
+  const { settings } = useSettings()
   const [user, setUser] = useState(null)
   const [showProfileMenu, setShowProfileMenu] = useState(false)
   const [showMobileMenu, setShowMobileMenu] = useState(false)
   const [cartItemCount, setCartItemCount] = useState(0)
   const [showStudyMaterial, setShowStudyMaterial] = useState(false)
   const [showExaminations, setShowExaminations] = useState(false)
+  const [showUpdates, setShowUpdates] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [showSearchResults, setShowSearchResults] = useState(false)
   const [searchResults, setSearchResults] = useState({ ebooks: [], courses: [], blogs: [] })
   const [showMobileSearch, setShowMobileSearch] = useState(false)
   const [showDesktopSearch, setShowDesktopSearch] = useState(false)
-  const [examCategories, setExamCategories] = useState([])
 
   const isActive = (path) => location.pathname === path
 
@@ -160,8 +162,7 @@ const Header = () => {
     { name: 'Home', path: '/' },
     { name: 'Study Material', hasDropdown: true, dropdownKey: 'studyMaterial' },
     { name: 'Examinations', hasDropdown: true, dropdownKey: 'examinations' },
-    { name: 'Vacancy Updates', path: '/vacancy-alerts' },
-    { name: 'FSSAI Updates', path: '/fssai-updates' },
+    { name: 'Updates', hasDropdown: true, dropdownKey: 'updates' },
     { name: 'Blogs', path: '/blogs' },
     { name: 'About', path: '/about' },
   ]
@@ -175,14 +176,14 @@ const Header = () => {
 
   const examinationsLinks = [
     { name: 'All Mock Tests', path: '/examinations' },
-    { name: 'Test Series', path: '/test-series' },
-    { name: 'Free Mocks', path: '/free-mocks' },
+    { name: 'Free Mocks', path: '/examinations' },
     { name: 'Examination Bundles', path: '/examination-bundles' },
-    ...(examCategories.map(cat => ({
-      name: cat.name,
-      path: `/examinations?category=${cat.id}`
-    }))),
     { name: 'My Papers', path: '/my-examination-papers' },
+  ]
+
+  const updatesLinks = [
+    { name: 'Vacancy Updates', path: '/vacancy-alerts' },
+    { name: 'FSSAI Updates', path: '/fssai-updates' },
   ]
 
   return (
@@ -192,9 +193,19 @@ const Header = () => {
         <div className="flex items-center justify-between" style={{height: '70px'}}>
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2">
-            <span className="text-2xl">🧪</span>
-            <span className="text-xl font-heading font-bold text-navy hidden sm:inline">FSO INSIDER</span>
-            <span className="text-lg font-heading font-bold text-navy sm:hidden">FSO</span>
+            {settings.logo_url ? (
+              <img
+                src={settings.logo_url}
+                alt="FSO Insider"
+                className="h-10 w-auto object-contain"
+              />
+            ) : (
+              <>
+                <span className="text-2xl">🧪</span>
+                <span className="text-xl font-heading font-bold text-navy hidden sm:inline">FSO INSIDER</span>
+                <span className="text-lg font-heading font-bold text-navy sm:hidden">FSO</span>
+              </>
+            )}
           </Link>
 
           {/* Desktop Navigation */}
@@ -207,10 +218,12 @@ const Header = () => {
                     onMouseEnter={() => {
                       if (item.dropdownKey === 'studyMaterial') setShowStudyMaterial(true)
                       if (item.dropdownKey === 'examinations') setShowExaminations(true)
+                      if (item.dropdownKey === 'updates') setShowUpdates(true)
                     }}
                     onMouseLeave={() => {
                       if (item.dropdownKey === 'studyMaterial') setShowStudyMaterial(false)
                       if (item.dropdownKey === 'examinations') setShowExaminations(false)
+                      if (item.dropdownKey === 'updates') setShowUpdates(false)
                     }}
                   >
                     <button className="px-3 py-4 text-sm font-semibold font-body text-[#062C45] hover:text-[#062C45] transition flex items-center gap-1 relative hover:after:absolute hover:after:bottom-0 hover:after:left-0 hover:after:w-full hover:after:h-0.5 hover:after:bg-[#F5C542]">
@@ -231,6 +244,16 @@ const Header = () => {
                     {item.dropdownKey === 'examinations' && showExaminations && (
                       <div className="absolute top-full left-0 bg-white text-navy rounded-lg shadow-xl py-2 min-w-[180px] z-50 border-t-2 border-[#F5C542]">
                         {examinationsLinks.map(link => (
+                          <Link key={link.name} to={link.path} className="block px-4 py-2 text-sm hover:bg-gray-50 hover:text-navy transition">
+                            {link.name}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+
+                    {item.dropdownKey === 'updates' && showUpdates && (
+                      <div className="absolute top-full left-0 bg-white text-navy rounded-lg shadow-xl py-2 min-w-[180px] z-50 border-t-2 border-[#F5C542]">
+                        {updatesLinks.map(link => (
                           <Link key={link.path} to={link.path} className="block px-4 py-2 text-sm hover:bg-gray-50 hover:text-navy transition">
                             {link.name}
                           </Link>
@@ -257,7 +280,7 @@ const Header = () => {
             {/* Desktop Quick Links */}
             <div className="hidden lg:flex items-center gap-2 mr-2">
               <a 
-                href="https://wa.me/YOUR_WHATSAPP_NUMBER" 
+                href={settings.whatsapp_link || 'https://wa.me/'}
                 target="_blank" 
                 rel="noopener noreferrer"
                 className="p-2 hover:opacity-80 transition"
@@ -268,7 +291,7 @@ const Header = () => {
                 </svg>
               </a>
               <a 
-                href="https://t.me/YOUR_TELEGRAM" 
+                href={settings.telegram_link || 'https://t.me/'}
                 target="_blank" 
                 rel="noopener noreferrer"
                 className="p-2 hover:opacity-80 transition"
@@ -414,7 +437,7 @@ const Header = () => {
                       <GraduationCap className="w-4 h-4" />
                       My Courses
                     </Link>
-                    <Link to="/my-test-series" onClick={() => setShowProfileMenu(false)} className="flex items-center gap-2 px-4 py-2 hover:bg-gray-50 text-sm">
+                    <Link to="/my-examination-papers" onClick={() => setShowProfileMenu(false)} className="flex items-center gap-2 px-4 py-2 hover:bg-gray-50 text-sm">
                       <FileText className="w-4 h-4" />
                       My Test Series
                     </Link>
@@ -538,13 +561,15 @@ const Header = () => {
                         onClick={() => {
                           if (item.dropdownKey === 'studyMaterial') setShowStudyMaterial(!showStudyMaterial)
                           if (item.dropdownKey === 'examinations') setShowExaminations(!showExaminations)
+                          if (item.dropdownKey === 'updates') setShowUpdates(!showUpdates)
                         }}
                         className="w-full flex items-center justify-between px-4 py-3 hover:bg-gray-50 transition text-sm text-navy"
                       >
                         {item.name}
                         <ChevronDown className={`w-4 h-4 transition-transform ${
                           (item.dropdownKey === 'studyMaterial' && showStudyMaterial) ||
-                          (item.dropdownKey === 'examinations' && showExaminations) ? 'rotate-180' : ''
+                          (item.dropdownKey === 'examinations' && showExaminations) ||
+                          (item.dropdownKey === 'updates' && showUpdates) ? 'rotate-180' : ''
                         }`} />
                       </button>
                       {item.dropdownKey === 'studyMaterial' && showStudyMaterial && (
@@ -559,6 +584,15 @@ const Header = () => {
                       {item.dropdownKey === 'examinations' && showExaminations && (
                         <div className="bg-gray-50 pl-8">
                           {examinationsLinks.map(link => (
+                            <Link key={link.name} to={link.path} onClick={() => setShowMobileMenu(false)} className="block px-4 py-2 hover:text-[#062C45] text-sm text-[#062C45]/80">
+                              {link.name}
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                      {item.dropdownKey === 'updates' && showUpdates && (
+                        <div className="bg-gray-50 pl-8">
+                          {updatesLinks.map(link => (
                             <Link key={link.path} to={link.path} onClick={() => setShowMobileMenu(false)} className="block px-4 py-2 hover:text-[#062C45] text-sm text-[#062C45]/80">
                               {link.name}
                             </Link>
@@ -585,7 +619,7 @@ const Header = () => {
                 </Link>
                 <div className="flex gap-2">
                   <a 
-                    href="https://wa.me/YOUR_WHATSAPP_NUMBER" 
+                    href={settings.whatsapp_link || 'https://wa.me/'}
                     target="_blank" 
                     rel="noopener noreferrer"
                     className="flex-1 px-3 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg text-sm flex items-center justify-center gap-2 transition"
@@ -596,7 +630,7 @@ const Header = () => {
                     WhatsApp
                   </a>
                   <a 
-                    href="https://t.me/YOUR_TELEGRAM" 
+                    href={settings.telegram_link || 'https://t.me/'}
                     target="_blank" 
                     rel="noopener noreferrer"
                     className="flex-1 px-3 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg text-sm flex items-center justify-center gap-2 transition"

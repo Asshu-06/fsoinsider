@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Plus, Search, Edit, Trash2, Upload, Eye, EyeOff, ExternalLink } from 'lucide-react'
+import { Plus, Search, Edit, Trash2, Upload, Eye, EyeOff, ExternalLink, X } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 
 const FSSAIUpdates = () => {
@@ -362,153 +362,100 @@ const FSSAIUpdates = () => {
 
       {/* Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-white/40 backdrop-blur-md flex items-center justify-center z-50 overflow-y-auto">
-          <div className="bg-white rounded-lg p-6 w-full max-w-2xl m-4 max-h-[90vh] overflow-y-auto">
-            <h2 className="text-xl font-bold text-gray-900 mb-4">
-              {editingUpdate ? 'Edit FSSAI Update' : 'Add New FSSAI Update'}
-            </h2>
-            <form onSubmit={handleSubmit}>
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-gray-700 font-medium mb-2">
-                    Update Title *
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.title}
-                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                    required
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="Enter update title"
-                  />
-                </div>
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg w-full max-w-lg max-h-[90vh] flex flex-col">
 
-                <div>
-                  <label className="block text-gray-700 font-medium mb-2">
-                    Update Date *
-                  </label>
-                  <input
-                    type="date"
-                    value={formData.update_date}
-                    onChange={(e) => setFormData({ ...formData, update_date: e.target.value })}
-                    required
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
+            {/* Fixed Header */}
+            <div className="flex items-center justify-between px-5 py-3 border-b flex-shrink-0">
+              <h2 className="text-base font-bold text-gray-900">
+                {editingUpdate ? 'Edit FSSAI Update' : 'Add New FSSAI Update'}
+              </h2>
+              <button type="button" onClick={() => { setShowModal(false); setEditingUpdate(null) }}
+                className="text-gray-400 hover:text-gray-600 p-1 rounded">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
 
-                <div>
-                  <label className="block text-gray-700 font-medium mb-2">
-                    Description
-                  </label>
-                  <textarea
-                    value={formData.description}
-                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    rows="4"
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="Enter update description"
-                  />
-                </div>
+            {/* Scrollable Body */}
+            <div className="overflow-y-auto flex-1 px-5 py-4">
+              <form onSubmit={handleSubmit} id="fssai-form">
+                <div className="space-y-3">
+                  <div>
+                    <label className="block text-gray-700 font-medium mb-1 text-sm">Update Title *</label>
+                    <input type="text" value={formData.title}
+                      onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                      required placeholder="Enter update title"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
 
-                <div>
-                  <label className="block text-gray-700 font-medium mb-2">
-                    Update Image
-                  </label>
-                  <div className="flex gap-3">
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleImageUpload}
-                      disabled={uploadingImage}
-                      className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                    {uploadingImage && (
-                      <div className="px-4 py-2 text-gray-500">Uploading...</div>
+                  <div>
+                    <label className="block text-gray-700 font-medium mb-1 text-sm">Update Date *</label>
+                    <input type="date" value={formData.update_date}
+                      onChange={(e) => setFormData({ ...formData, update_date: e.target.value })}
+                      required
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+
+                  <div>
+                    <label className="block text-gray-700 font-medium mb-1 text-sm">Description</label>
+                    <textarea value={formData.description}
+                      onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                      rows="3" placeholder="Enter update description"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+
+                  <div>
+                    <label className="block text-gray-700 font-medium mb-1 text-sm">Update Image</label>
+                    <input type="file" accept="image/*" onChange={handleImageUpload} disabled={uploadingImage}
+                      className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm" />
+                    {uploadingImage && <p className="text-xs text-gray-500 mt-1">Uploading...</p>}
+                    {formData.image_url && (
+                      <img src={formData.image_url} alt="Preview" className="mt-2 w-24 h-24 object-cover rounded" />
                     )}
                   </div>
-                  {formData.image_url && (
-                    <img
-                      src={formData.image_url}
-                      alt="Preview"
-                      className="mt-2 w-32 h-32 object-cover rounded"
-                    />
-                  )}
-                </div>
 
-                <div>
-                  <label className="block text-gray-700 font-medium mb-2">
-                    PDF Document
-                  </label>
-                  <div className="flex gap-3">
-                    <input
-                      type="file"
-                      accept=".pdf"
-                      onChange={handlePdfUpload}
-                      disabled={uploadingPdf}
-                      className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                    {uploadingPdf && (
-                      <div className="px-4 py-2 text-gray-500">Uploading...</div>
+                  <div>
+                    <label className="block text-gray-700 font-medium mb-1 text-sm">PDF Document</label>
+                    <input type="file" accept=".pdf" onChange={handlePdfUpload} disabled={uploadingPdf}
+                      className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm" />
+                    {uploadingPdf && <p className="text-xs text-gray-500 mt-1">Uploading...</p>}
+                    {formData.pdf_url && (
+                      <a href={formData.pdf_url} target="_blank" rel="noopener noreferrer"
+                        className="mt-1 inline-flex items-center gap-1 text-blue-600 text-xs hover:underline">
+                        <ExternalLink className="w-3 h-3" /> View PDF
+                      </a>
                     )}
                   </div>
-                  {formData.pdf_url && (
-                    <a
-                      href={formData.pdf_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-2 inline-flex items-center gap-1 text-blue-600 hover:underline text-sm"
-                    >
-                      <ExternalLink className="w-4 h-4" />
-                      View PDF
-                    </a>
-                  )}
-                </div>
 
-                <div>
-                  <label className="block text-gray-700 font-medium mb-2">
-                    Official Link
-                  </label>
-                  <input
-                    type="url"
-                    value={formData.official_link}
-                    onChange={(e) => setFormData({ ...formData, official_link: e.target.value })}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="https://example.com"
-                  />
-                </div>
+                  <div>
+                    <label className="block text-gray-700 font-medium mb-1 text-sm">Official Link</label>
+                    <input type="url" value={formData.official_link}
+                      onChange={(e) => setFormData({ ...formData, official_link: e.target.value })}
+                      placeholder="https://example.com"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
 
-                <div className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    id="published"
-                    checked={formData.published}
-                    onChange={(e) => setFormData({ ...formData, published: e.target.checked })}
-                    className="w-4 h-4 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
-                  />
-                  <label htmlFor="published" className="text-gray-700 font-medium">
-                    Publish this update
-                  </label>
+                  <div className="flex items-center gap-2 border-t pt-3">
+                    <input type="checkbox" id="published" checked={formData.published}
+                      onChange={(e) => setFormData({ ...formData, published: e.target.checked })}
+                      className="w-4 h-4 text-blue-600 rounded" />
+                    <label htmlFor="published" className="text-gray-700 font-medium text-sm">Publish this update</label>
+                  </div>
                 </div>
-              </div>
+              </form>
+            </div>
 
-              <div className="flex gap-3 mt-6">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowModal(false)
-                    setEditingUpdate(null)
-                  }}
-                  className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-                >
-                  {editingUpdate ? 'Update' : 'Create'}
-                </button>
-              </div>
-            </form>
+            {/* Fixed Footer */}
+            <div className="flex gap-3 px-5 py-3 border-t flex-shrink-0">
+              <button type="button" onClick={() => { setShowModal(false); setEditingUpdate(null) }}
+                className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition text-sm">
+                Cancel
+              </button>
+              <button type="submit" form="fssai-form"
+                className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm">
+                {editingUpdate ? 'Update' : 'Create'}
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+﻿import { useState, useEffect } from 'react'
 import { Plus, Search, Edit, Trash2, Upload, Eye, EyeOff, ExternalLink, X, Image as ImageIcon } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 
@@ -699,408 +699,257 @@ const Ebooks = () => {
 
       {/* Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-white/40 backdrop-blur-md flex items-center justify-center z-50 overflow-y-auto p-4">
-          <div className="bg-white rounded-lg p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto">
-            <h2 className="text-xl font-bold text-gray-900 mb-4">
-              {editingEbook ? 'Edit Ebook' : 'Create Ebook'}
-            </h2>
-            <form onSubmit={handleSubmit}>
-              <div className="space-y-6">
-                {/* Basic Info */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-gray-700 font-medium mb-2">
-                      Ebook Category *
-                    </label>
-                    <select
-                      value={formData.category_id}
-                      onChange={(e) => setFormData({ ...formData, category_id: e.target.value })}
-                      required
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                      <option value="">Select Category</option>
-                      {categories.map((cat) => (
-                        <option key={cat.id} value={cat.id}>{cat.name}</option>
-                      ))}
-                    </select>
-                  </div>
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg w-full max-w-3xl max-h-[90vh] flex flex-col">
 
-                  <div>
-                    <label className="block text-gray-700 font-medium mb-2">
-                      Ebook Title *
-                    </label>
-                    <input
-                      type="text"
-                      value={formData.title}
-                      onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                      required
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      placeholder="Enter ebook title"
-                    />
-                  </div>
-                </div>
+            {/* Fixed Header */}
+            <div className="flex items-center justify-between px-5 py-3 border-b flex-shrink-0">
+              <h2 className="text-base font-bold text-gray-900">
+                {editingEbook ? 'Edit Ebook' : 'Create Ebook'}
+              </h2>
+              <button type="button" onClick={() => { setShowModal(false); setEditingEbook(null) }}
+                className="text-gray-400 hover:text-gray-600 p-1 rounded"><X className="w-4 h-4" /></button>
+            </div>
 
-                {/* Images */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-gray-700 font-medium mb-2">
-                      Featured Image *
-                    </label>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleFeaturedUpload}
-                      disabled={uploadingFeatured}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-                    />
-                    {uploadingFeatured && <p className="text-sm text-gray-500 mt-1">Uploading...</p>}
-                    {formData.featured_image_url && (
-                      <img src={formData.featured_image_url} alt="Featured" className="mt-2 w-32 h-40 object-cover rounded" />
-                    )}
-                  </div>
+            {/* Scrollable Body */}
+            <div className="overflow-y-auto flex-1 px-5 py-4">
+              <form onSubmit={handleSubmit} id="ebook-form">
+                <div className="space-y-4">
 
-                  <div>
-                    <label className="block text-gray-700 font-medium mb-2">
-                      Cover Image
-                    </label>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleCoverUpload}
-                      disabled={uploadingCover}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-                    />
-                    {uploadingCover && <p className="text-sm text-gray-500 mt-1">Uploading...</p>}
-                    {formData.cover_image_url && (
-                      <img src={formData.cover_image_url} alt="Cover" className="mt-2 w-32 h-40 object-cover rounded" />
-                    )}
-                  </div>
-                </div>
-
-                {/* Gallery */}
-                <div>
-                  <label className="block text-gray-700 font-medium mb-2">
-                    Ebook Gallery (Multiple Images)
-                  </label>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    onChange={handleGalleryUpload}
-                    disabled={uploadingGallery}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-                  />
-                  <p className="text-xs text-gray-500 mt-1">You can select multiple images</p>
-                  {uploadingGallery && <p className="text-sm text-gray-500 mt-1">Uploading...</p>}
-                  {formData.gallery.length > 0 && (
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {formData.gallery.map((url, index) => (
-                        <div key={index} className="relative">
-                          <img src={url} alt={`Gallery ${index + 1}`} className="w-20 h-20 object-cover rounded" />
-                          <button
-                            type="button"
-                            onClick={() => removeGalleryImage(index)}
-                            className="absolute -top-2 -right-2 bg-red-600 text-white rounded-full p-1 hover:bg-red-700"
-                          >
-                            <X className="w-3 h-3" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* PDF and Details */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-gray-700 font-medium mb-2">
-                      Ebook PDF File *
-                    </label>
-                    <input
-                      type="file"
-                      accept=".pdf"
-                      onChange={handlePdfUpload}
-                      disabled={uploadingPdf}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-                    />
-                    {uploadingPdf && <p className="text-sm text-gray-500 mt-1">Uploading...</p>}
-                    {formData.pdf_url && (
-                      <a href={formData.pdf_url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 text-blue-600 hover:underline text-sm">
-                        <ExternalLink className="w-4 h-4" />
-                        View PDF
-                      </a>
-                    )}
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
+                  {/* Category + Title */}
+                  <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-gray-700 font-medium mb-2">
-                        File Size *
-                      </label>
-                      <input
-                        type="text"
-                        value={formData.file_size}
-                        onChange={(e) => setFormData({ ...formData, file_size: e.target.value })}
-                        required
-                        placeholder="e.g., 15 MB"
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-gray-700 font-medium mb-2">
-                        Pages *
-                      </label>
-                      <input
-                        type="number"
-                        value={formData.pages}
-                        onChange={(e) => setFormData({ ...formData, pages: e.target.value })}
-                        required
-                        min="1"
-                        placeholder="e.g., 250"
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Pricing and Language */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div>
-                    <label className="block text-gray-700 font-medium mb-2">
-                      Language *
-                    </label>
-                    <select
-                      value={formData.language}
-                      onChange={(e) => setFormData({ ...formData, language: e.target.value })}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                      <option value="English">English</option>
-                      <option value="Hindi">Hindi</option>
-                      <option value="Bilingual">Bilingual</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-gray-700 font-medium mb-2">
-                      Original Price (₹) *
-                    </label>
-                    <input
-                      type="number"
-                      value={formData.original_price}
-                      onChange={(e) => setFormData({ ...formData, original_price: e.target.value })}
-                      required
-                      min="0"
-                      step="0.01"
-                      placeholder="999"
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-gray-700 font-medium mb-2">
-                      Sale Price (₹) *
-                    </label>
-                    <input
-                      type="number"
-                      value={formData.sale_price}
-                      onChange={(e) => setFormData({ ...formData, sale_price: e.target.value })}
-                      required
-                      min="0"
-                      step="0.01"
-                      placeholder="499"
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                </div>
-
-                {/* Preview Controls */}
-                <div className="border-t pt-4">
-                  <h3 className="font-semibold text-gray-900 mb-3">📖 Preview Settings</h3>
-                  <p className="text-sm text-gray-600 mb-4">Control how many pages users can preview before purchasing</p>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-gray-700 font-medium mb-2">
-                        Preview Type
-                      </label>
-                      <select
-                        value={formData.preview_type}
-                        onChange={(e) => setFormData({ ...formData, preview_type: e.target.value })}
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      >
-                        <option value="pages">Number of Pages</option>
-                        <option value="percentage">Percentage of Pages</option>
+                      <label className="block text-gray-700 font-medium mb-1 text-sm">Ebook Category *</label>
+                      <select value={formData.category_id}
+                        onChange={(e) => setFormData({ ...formData, category_id: e.target.value })}
+                        required className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">Select Category</option>
+                        {categories.map((cat) => (
+                          <option key={cat.id} value={cat.id}>{cat.name}</option>
+                        ))}
                       </select>
                     </div>
                     <div>
-                      <label className="block text-gray-700 font-medium mb-2">
-                        {formData.preview_type === 'pages' ? 'Number of Preview Pages' : 'Preview Percentage'}
-                      </label>
-                      <input
-                        type="number"
-                        value={formData.preview_pages}
-                        onChange={(e) => setFormData({ ...formData, preview_pages: e.target.value })}
-                        min="0"
-                        max={formData.preview_type === 'percentage' ? '100' : undefined}
-                        placeholder={formData.preview_type === 'pages' ? 'e.g., 10' : 'e.g., 20'}
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      />
-                      <p className="text-xs text-gray-500 mt-1">
-                        {formData.preview_type === 'pages' 
-                          ? 'Set to 0 to disable preview' 
-                          : 'Enter percentage (1-100)'}
-                      </p>
+                      <label className="block text-gray-700 font-medium mb-1 text-sm">Ebook Title *</label>
+                      <input type="text" value={formData.title}
+                        onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                        required placeholder="Enter ebook title"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
                     </div>
                   </div>
-                </div>
 
-                {/* Descriptions */}
-                <div>
-                  <label className="block text-gray-700 font-medium mb-2">
-                    Short Description *
-                  </label>
-                  <textarea
-                    value={formData.short_description}
-                    onChange={(e) => setFormData({ ...formData, short_description: e.target.value })}
-                    required
-                    rows="2"
-                    placeholder="Brief description (1-2 lines)"
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-gray-700 font-medium mb-2">
-                    Full Description
-                  </label>
-                  <textarea
-                    value={formData.description}
-                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    rows="4"
-                    placeholder="Detailed description of the ebook"
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-
-                {/* SEO Meta Fields */}
-                <div className="border-t pt-4">
-                  <h3 className="font-semibold text-gray-900 mb-3">SEO Meta Information</h3>
-                  <div className="space-y-4">
+                  {/* Featured + Cover Image */}
+                  <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-gray-700 font-medium mb-2">
-                        Meta Title
-                      </label>
-                      <input
-                        type="text"
-                        value={formData.meta_title}
-                        onChange={(e) => setFormData({ ...formData, meta_title: e.target.value })}
-                        placeholder="SEO title"
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      />
+                      <label className="block text-gray-700 font-medium mb-1 text-sm">Featured Image *</label>
+                      <input type="file" accept="image/*" onChange={handleFeaturedUpload} disabled={uploadingFeatured}
+                        className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:bg-blue-50 file:text-blue-700" />
+                      {uploadingFeatured && <p className="text-xs text-gray-500 mt-1">Uploading...</p>}
+                      {formData.featured_image_url && <img src={formData.featured_image_url} alt="Featured" className="mt-1 w-20 h-24 object-cover rounded" />}
                     </div>
                     <div>
-                      <label className="block text-gray-700 font-medium mb-2">
-                        Meta Keywords
-                      </label>
-                      <input
-                        type="text"
-                        value={formData.meta_keywords}
-                        onChange={(e) => setFormData({ ...formData, meta_keywords: e.target.value })}
-                        placeholder="keyword1, keyword2, keyword3"
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-gray-700 font-medium mb-2">
-                        Meta Description
-                      </label>
-                      <textarea
-                        value={formData.meta_description}
-                        onChange={(e) => setFormData({ ...formData, meta_description: e.target.value })}
-                        rows="2"
-                        placeholder="SEO description"
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      />
+                      <label className="block text-gray-700 font-medium mb-1 text-sm">Cover Image</label>
+                      <input type="file" accept="image/*" onChange={handleCoverUpload} disabled={uploadingCover}
+                        className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:bg-blue-50 file:text-blue-700" />
+                      {uploadingCover && <p className="text-xs text-gray-500 mt-1">Uploading...</p>}
+                      {formData.cover_image_url && <img src={formData.cover_image_url} alt="Cover" className="mt-1 w-20 h-24 object-cover rounded" />}
                     </div>
                   </div>
-                </div>
 
-                {/* FAQ Section */}
-                <div className="border-t pt-4">
-                  <h3 className="font-semibold text-gray-900 mb-3">Ebook FAQ</h3>
-                  <div className="space-y-3">
-                    {formData.faq.map((faq, index) => (
-                      <div key={index} className="bg-gray-50 p-3 rounded-lg flex justify-between items-start">
-                        <div className="flex-1">
-                          <p className="font-medium text-gray-900">{faq.title}</p>
-                          <p className="text-sm text-gray-600">{faq.description}</p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => removeFaq(index)}
-                          className="text-red-600 hover:text-red-900 ml-2"
-                        >
-                          <X className="w-5 h-5" />
-                        </button>
+                  {/* Gallery */}
+                  <div>
+                    <label className="block text-gray-700 font-medium mb-1 text-sm">Ebook Gallery (Multiple Images)</label>
+                    <input type="file" accept="image/*" multiple onChange={handleGalleryUpload} disabled={uploadingGallery}
+                      className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:bg-blue-50 file:text-blue-700" />
+                    <p className="text-xs text-gray-400 mt-1">You can select multiple images</p>
+                    {uploadingGallery && <p className="text-xs text-gray-500 mt-1">Uploading...</p>}
+                    {formData.gallery.length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {formData.gallery.map((url, index) => (
+                          <div key={index} className="relative">
+                            <img src={url} alt={`Gallery ${index + 1}`} className="w-16 h-16 object-cover rounded" />
+                            <button type="button" onClick={() => removeGalleryImage(index)}
+                              className="absolute -top-1 -right-1 bg-red-600 text-white rounded-full p-0.5 hover:bg-red-700">
+                              <X className="w-3 h-3" />
+                            </button>
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                    <div className="grid grid-cols-1 gap-3">
-                      <input
-                        type="text"
-                        value={faqInput.title}
+                    )}
+                  </div>
+
+                  {/* PDF + File Size + Pages */}
+                  <div className="grid grid-cols-3 gap-3">
+                    <div className="col-span-1">
+                      <label className="block text-gray-700 font-medium mb-1 text-sm">Ebook PDF File *</label>
+                      <input type="file" accept=".pdf" onChange={handlePdfUpload} disabled={uploadingPdf}
+                        className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:bg-blue-50 file:text-blue-700" />
+                      {uploadingPdf && <p className="text-xs text-gray-500 mt-1">Uploading...</p>}
+                      {formData.pdf_url && (
+                        <a href={formData.pdf_url} target="_blank" rel="noopener noreferrer"
+                          className="mt-1 inline-flex items-center gap-1 text-blue-600 text-xs hover:underline">
+                          <ExternalLink className="w-3 h-3" /> View PDF
+                        </a>
+                      )}
+                    </div>
+                    <div>
+                      <label className="block text-gray-700 font-medium mb-1 text-sm">File Size *</label>
+                      <input type="text" value={formData.file_size}
+                        onChange={(e) => setFormData({ ...formData, file_size: e.target.value })}
+                        required placeholder="e.g., 15 MB"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                    </div>
+                    <div>
+                      <label className="block text-gray-700 font-medium mb-1 text-sm">Pages *</label>
+                      <input type="number" value={formData.pages}
+                        onChange={(e) => setFormData({ ...formData, pages: e.target.value })}
+                        required min="1" placeholder="e.g., 250"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                    </div>
+                  </div>
+
+                  {/* Language + Pricing */}
+                  <div className="grid grid-cols-3 gap-3">
+                    <div>
+                      <label className="block text-gray-700 font-medium mb-1 text-sm">Language *</label>
+                      <select value={formData.language}
+                        onChange={(e) => setFormData({ ...formData, language: e.target.value })}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="English">English</option>
+                        <option value="Hindi">Hindi</option>
+                        <option value="Bilingual">Bilingual</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-gray-700 font-medium mb-1 text-sm">Original Price (â‚¹) *</label>
+                      <input type="number" value={formData.original_price}
+                        onChange={(e) => setFormData({ ...formData, original_price: e.target.value })}
+                        required min="0" step="0.01" placeholder="999"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                    </div>
+                    <div>
+                      <label className="block text-gray-700 font-medium mb-1 text-sm">Sale Price (â‚¹) *</label>
+                      <input type="number" value={formData.sale_price}
+                        onChange={(e) => setFormData({ ...formData, sale_price: e.target.value })}
+                        required min="0" step="0.01" placeholder="499"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                    </div>
+                  </div>
+
+                  {/* Preview Settings */}
+                  <div className="border-t pt-3">
+                    <h3 className="font-semibold text-gray-800 mb-2 text-sm">ðŸ“– Preview Settings</h3>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-gray-700 font-medium mb-1 text-sm">Preview Type</label>
+                        <select value={formData.preview_type}
+                          onChange={(e) => setFormData({ ...formData, preview_type: e.target.value })}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                          <option value="pages">Number of Pages</option>
+                          <option value="percentage">Percentage of Pages</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-gray-700 font-medium mb-1 text-sm">
+                          {formData.preview_type === 'pages' ? 'Preview Pages' : 'Preview %'}
+                        </label>
+                        <input type="number" value={formData.preview_pages}
+                          onChange={(e) => setFormData({ ...formData, preview_pages: e.target.value })}
+                          min="0" max={formData.preview_type === 'percentage' ? '100' : undefined}
+                          placeholder={formData.preview_type === 'pages' ? 'e.g., 10' : 'e.g., 20'}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                        <p className="text-xs text-gray-400 mt-1">Set 0 to disable preview</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Descriptions */}
+                  <div>
+                    <label className="block text-gray-700 font-medium mb-1 text-sm">Short Description *</label>
+                    <textarea value={formData.short_description}
+                      onChange={(e) => setFormData({ ...formData, short_description: e.target.value })}
+                      required rows="2" placeholder="Brief description (1-2 lines)"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                  <div>
+                    <label className="block text-gray-700 font-medium mb-1 text-sm">Full Description</label>
+                    <textarea value={formData.description}
+                      onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                      rows="3" placeholder="Detailed description of the ebook"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+
+                  {/* SEO */}
+                  <div className="border-t pt-3">
+                    <h3 className="font-semibold text-gray-800 mb-2 text-sm">SEO Meta</h3>
+                    <div className="space-y-2">
+                      <input type="text" value={formData.meta_title}
+                        onChange={(e) => setFormData({ ...formData, meta_title: e.target.value })}
+                        placeholder="Meta Title"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                      <input type="text" value={formData.meta_keywords}
+                        onChange={(e) => setFormData({ ...formData, meta_keywords: e.target.value })}
+                        placeholder="Meta Keywords (comma separated)"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                      <textarea value={formData.meta_description}
+                        onChange={(e) => setFormData({ ...formData, meta_description: e.target.value })}
+                        rows="2" placeholder="Meta Description"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                    </div>
+                  </div>
+
+                  {/* FAQ */}
+                  <div className="border-t pt-3">
+                    <h3 className="font-semibold text-gray-800 mb-2 text-sm">FAQ</h3>
+                    <div className="space-y-2">
+                      {formData.faq.map((faq, index) => (
+                        <div key={index} className="bg-gray-50 p-2 rounded-lg flex justify-between items-start text-sm">
+                          <div className="flex-1">
+                            <p className="font-medium text-gray-900">{faq.title}</p>
+                            <p className="text-gray-600 text-xs">{faq.description}</p>
+                          </div>
+                          <button type="button" onClick={() => removeFaq(index)} className="text-red-600 hover:text-red-900 ml-2">
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      ))}
+                      <input type="text" value={faqInput.title}
                         onChange={(e) => setFaqInput({ ...faqInput, title: e.target.value })}
                         placeholder="FAQ Title"
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      />
-                      <textarea
-                        value={faqInput.description}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                      <textarea value={faqInput.description}
                         onChange={(e) => setFaqInput({ ...faqInput, description: e.target.value })}
-                        rows="2"
-                        placeholder="FAQ Description"
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      />
-                      <button
-                        type="button"
-                        onClick={addFaq}
-                        className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition"
-                      >
-                        Add FAQ
+                        rows="2" placeholder="FAQ Description"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                      <button type="button" onClick={addFaq}
+                        className="px-3 py-1.5 bg-green-600 text-white rounded-lg hover:bg-green-700 transition text-sm">
+                        + Add FAQ
                       </button>
                     </div>
                   </div>
-                </div>
 
-                {/* Publish Toggle */}
-                <div className="flex items-center gap-2 border-t pt-4">
-                  <input
-                    type="checkbox"
-                    id="published"
-                    checked={formData.published}
-                    onChange={(e) => setFormData({ ...formData, published: e.target.checked })}
-                    className="w-4 h-4 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
-                  />
-                  <label htmlFor="published" className="text-gray-700 font-medium">
-                    Publish this ebook
-                  </label>
+                  {/* Publish */}
+                  <div className="flex items-center gap-2 border-t pt-3">
+                    <input type="checkbox" id="published" checked={formData.published}
+                      onChange={(e) => setFormData({ ...formData, published: e.target.checked })}
+                      className="w-4 h-4 text-blue-600 rounded" />
+                    <label htmlFor="published" className="text-gray-700 font-medium text-sm">Publish this ebook</label>
+                  </div>
                 </div>
-              </div>
+              </form>
+            </div>
 
-              <div className="flex gap-3 mt-6">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowModal(false)
-                    setEditingEbook(null)
-                  }}
-                  className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-                >
-                  {editingEbook ? 'Update Ebook' : 'Create Ebook'}
-                </button>
-              </div>
-            </form>
+            {/* Fixed Footer */}
+            <div className="flex gap-3 px-5 py-3 border-t flex-shrink-0">
+              <button type="button" onClick={() => { setShowModal(false); setEditingEbook(null) }}
+                className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition text-sm">
+                Cancel
+              </button>
+              <button type="submit" form="ebook-form"
+                className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm">
+                {editingEbook ? 'Update Ebook' : 'Create Ebook'}
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -1109,3 +958,4 @@ const Ebooks = () => {
 }
 
 export default Ebooks
+

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { FileText, Book, Briefcase, Files, Users, HelpCircle, Rss, BookOpen, ShoppingCart } from 'lucide-react'
+import { Users, ShoppingCart, BookOpen, Book, TrendingUp, FileText, Briefcase, FolderOpen, HelpCircle, Rss, GraduationCap, IndianRupee, UserCheck, Package } from 'lucide-react'
 import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import { supabase } from '../../lib/supabase'
 import StatCard from '../../components/admin/StatCard'
@@ -136,18 +136,18 @@ const Dashboard = () => {
   }
 
   const statCards = [
-    { name: 'Total Users', value: stats.users, icon: Users },
-    { name: 'Purchased Users', value: stats.purchasedUsers, icon: ShoppingCart },
-    { name: 'Courses', value: stats.courses, icon: BookOpen },
-    { name: 'Ebooks', value: stats.ebooks, icon: Book },
-    { name: 'Course Purchases', value: stats.coursePurchases, icon: BookOpen },
-    { name: 'Ebook Purchases', value: stats.ebookPurchases, icon: Book },
-    { name: 'Total Revenue', value: `₹${stats.totalRevenue.toLocaleString()}`, icon: ShoppingCart },
-    { name: 'FSSAI Updates', value: stats.fssaiUpdates, icon: FileText },
-    { name: 'Vacancy Alerts', value: stats.vacancyAlerts, icon: Briefcase },
-    { name: 'Free Resources', value: stats.freeResources, icon: Files },
-    { name: 'FAQ', value: stats.faq, icon: HelpCircle },
-    { name: 'Blogs', value: stats.blogs, icon: Rss },
+    { name: 'Total Users',       value: stats.users,                              icon: Users,         color: 'blue' },
+    { name: 'Purchased Users',   value: stats.purchasedUsers,                     icon: UserCheck,     color: 'green' },
+    { name: 'Courses',           value: stats.courses,                            icon: GraduationCap, color: 'purple' },
+    { name: 'Ebooks',            value: stats.ebooks,                             icon: Book,          color: 'teal' },
+    { name: 'Course Purchases',  value: stats.coursePurchases,                    icon: ShoppingCart,  color: 'orange' },
+    { name: 'Ebook Purchases',   value: stats.ebookPurchases,                     icon: BookOpen,      color: 'pink' },
+    { name: 'Total Revenue',     value: `₹${stats.totalRevenue.toLocaleString()}`, icon: IndianRupee,  color: 'gold' },
+    { name: 'FSSAI Updates',     value: stats.fssaiUpdates,                       icon: FileText,      color: 'red' },
+    { name: 'Vacancy Alerts',    value: stats.vacancyAlerts,                      icon: Briefcase,     color: 'indigo' },
+    { name: 'Free Resources',    value: stats.freeResources,                      icon: FolderOpen,    color: 'cyan' },
+    { name: 'FAQ',               value: stats.faq,                                icon: HelpCircle,    color: 'violet' },
+    { name: 'Blogs',             value: stats.blogs,                              icon: Rss,           color: 'rose' },
   ]
 
   if (loading) {
@@ -174,6 +174,7 @@ const Dashboard = () => {
             title={stat.name}
             value={stat.value}
             icon={stat.icon}
+            color={stat.color}
           />
         ))}
       </div>

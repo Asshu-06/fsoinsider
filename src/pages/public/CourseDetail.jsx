@@ -3,6 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Calendar, Users, Clock, CheckCircle } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useCart } from '../../context/CartContext'
+import { showToast } from '../../utils/toast'
 
 const CourseDetail = () => {
   const { id } = useParams()
@@ -212,7 +213,7 @@ const CourseDetail = () => {
   const handleAddToCart = () => {
     if (!course) return
 
-    addToCart({
+    const added = addToCart({
       id: course.id,
       title: course.title,
       price: course.price,
@@ -220,7 +221,10 @@ const CourseDetail = () => {
       image_url: course.image_url
     })
 
-    alert('Course added to cart!')
+    if (added) {
+      showToast.success('✅ Course added to cart!')
+    }
+    // If added === false, login modal is already open
   }
 
   if (loading) {

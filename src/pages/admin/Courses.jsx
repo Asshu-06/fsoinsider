@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Plus, Search, Edit, Trash2, Upload, Eye, EyeOff } from 'lucide-react'
+import { Plus, Search, Edit, Trash2, Upload, Eye, EyeOff, X } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 
 const Courses = () => {
@@ -457,220 +457,192 @@ const Courses = () => {
 
       {/* Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-white/40 backdrop-blur-md flex items-center justify-center z-50 overflow-y-auto">
-          <div className="bg-white rounded-lg p-6 w-full max-w-2xl m-4">
-            <h2 className="text-xl font-bold text-gray-900 mb-4">
-              {editingCourse ? 'Edit Course' : 'Add New Course'}
-            </h2>
-            <form onSubmit={handleSubmit}>
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-gray-700 font-medium mb-2">
-                    Course Title *
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.title}
-                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                    required
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="Enter course title"
-                  />
-                </div>
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg w-full max-w-2xl max-h-[90vh] flex flex-col">
+            {/* Fixed Header */}
+            <div className="flex items-center justify-between px-5 py-3 border-b flex-shrink-0">
+              <h2 className="text-base font-bold text-gray-900">
+                {editingCourse ? 'Edit Course' : 'Add New Course'}
+              </h2>
+              <button
+                type="button"
+                onClick={() => { setShowModal(false); setEditingCourse(null) }}
+                className="text-gray-400 hover:text-gray-600 p-1 rounded"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
 
-                <div>
-                  <label className="block text-gray-700 font-medium mb-2">
-                    Category
-                  </label>
-                  <select
-                    value={formData.category_id}
-                    onChange={(e) => setFormData({ ...formData, category_id: e.target.value })}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="">Select Category</option>
-                    {categories.map((category) => (
-                      <option key={category.id} value={category.id}>
-                        {category.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+            {/* Scrollable Body */}
+            <div className="overflow-y-auto flex-1 px-5 py-4">
+              <form onSubmit={handleSubmit} id="course-form">
+                <div className="space-y-3">
+                  <div>
+                    <label className="block text-gray-700 font-medium mb-1 text-sm">Course Title *</label>
+                    <input
+                      type="text"
+                      value={formData.title}
+                      onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                      required
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                      placeholder="Enter course title"
+                    />
+                  </div>
 
-                <div>
-                  <label className="block text-gray-700 font-medium mb-2">
-                    Description
-                  </label>
-                  <textarea
-                    value={formData.description}
-                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    rows="4"
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="Enter course description"
-                  />
-                </div>
+                  <div>
+                    <label className="block text-gray-700 font-medium mb-1 text-sm">Category</label>
+                    <select
+                      value={formData.category_id}
+                      onChange={(e) => setFormData({ ...formData, category_id: e.target.value })}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                    >
+                      <option value="">Select Category</option>
+                      {categories.map((category) => (
+                        <option key={category.id} value={category.id}>{category.name}</option>
+                      ))}
+                    </select>
+                  </div>
 
-                <div>
-                  <label className="block text-gray-700 font-medium mb-2">
-                    Price (₹) *
-                  </label>
-                  <input
-                    type="number"
-                    value={formData.price}
-                    onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-                    required
-                    min="0"
-                    step="0.01"
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="Enter price"
-                  />
-                </div>
+                  <div>
+                    <label className="block text-gray-700 font-medium mb-1 text-sm">Description</label>
+                    <textarea
+                      value={formData.description}
+                      onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                      rows="3"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                      placeholder="Enter course description"
+                    />
+                  </div>
 
-                <div>
-                  <label className="block text-gray-700 font-medium mb-2">
-                    Course Image
-                  </label>
-                  <div className="flex gap-3">
+                  <div>
+                    <label className="block text-gray-700 font-medium mb-1 text-sm">Price (₹) *</label>
+                    <input
+                      type="number"
+                      value={formData.price}
+                      onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+                      required
+                      min="0"
+                      step="0.01"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                      placeholder="Enter price"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-gray-700 font-medium mb-1 text-sm">Course Image</label>
                     <input
                       type="file"
                       accept="image/*"
                       onChange={handleImageUpload}
                       disabled={uploadingImage}
-                      className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm"
                     />
-                    {uploadingImage && (
-                      <div className="px-4 py-2 text-gray-500">Uploading...</div>
+                    {uploadingImage && <p className="text-xs text-gray-500 mt-1">Uploading...</p>}
+                    {formData.image_url && (
+                      <img src={formData.image_url} alt="Preview" className="mt-2 w-20 h-20 object-cover rounded" />
                     )}
                   </div>
-                  {formData.image_url && (
-                    <img
-                      src={formData.image_url}
-                      alt="Preview"
-                      className="mt-2 w-32 h-32 object-cover rounded"
-                    />
-                  )}
-                </div>
 
-                {/* Video Section */}
-                <div className="border-t pt-4">
-                  <h3 className="font-semibold text-gray-900 mb-3">🎥 Course Video</h3>
-                  
-                  <div className="space-y-4">
-                    <div>
-                      <label className="block text-gray-700 font-medium mb-2">
-                        Course Video
-                      </label>
-                      <input
-                        type="file"
-                        accept="video/*"
-                        onChange={handleVideoUpload}
-                        disabled={uploadingVideo}
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-                      />
-                      {uploadingVideo && <p className="text-sm text-gray-500 mt-1">Uploading video...</p>}
-                      {formData.video_url && (
-                        <p className="text-sm text-green-600 mt-1">✓ Video uploaded</p>
-                      )}
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
+                  {/* Video Section */}
+                  <div className="border-t pt-3">
+                    <h3 className="font-semibold text-gray-800 mb-2 text-sm">🎥 Course Video</h3>
+                    <div className="space-y-3">
                       <div>
-                        <label className="block text-gray-700 font-medium mb-2">
-                          Video Duration (seconds)
-                        </label>
+                        <label className="block text-gray-700 font-medium mb-1 text-sm">Course Video</label>
                         <input
-                          type="number"
-                          value={formData.video_duration}
-                          onChange={(e) => setFormData({ ...formData, video_duration: e.target.value })}
-                          min="0"
-                          placeholder="e.g., 1800"
-                          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          type="file"
+                          accept="video/*"
+                          onChange={handleVideoUpload}
+                          disabled={uploadingVideo}
+                          className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm file:mr-3 file:py-1 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700"
+                        />
+                        {uploadingVideo && <p className="text-xs text-gray-500 mt-1">Uploading video...</p>}
+                        {formData.video_url && <p className="text-xs text-green-600 mt-1">✓ Video uploaded</p>}
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-gray-700 font-medium mb-1 text-sm">Duration (seconds)</label>
+                          <input
+                            type="number"
+                            value={formData.video_duration}
+                            onChange={(e) => setFormData({ ...formData, video_duration: e.target.value })}
+                            min="0"
+                            placeholder="e.g., 1800"
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                          />
+                        </div>
+                        <div className="flex items-center gap-2 mt-5">
+                          <input
+                            type="checkbox"
+                            id="is_paid"
+                            checked={formData.is_paid}
+                            onChange={(e) => setFormData({ ...formData, is_paid: e.target.checked })}
+                            className="w-4 h-4 text-blue-600 rounded"
+                          />
+                          <label htmlFor="is_paid" className="text-gray-700 text-sm">Paid Video</label>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-gray-700 font-medium mb-1 text-sm">Video Thumbnail</label>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleVideoThumbnailUpload}
+                          disabled={uploadingVideoThumbnail}
+                          className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm file:mr-3 file:py-1 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700"
+                        />
+                        {uploadingVideoThumbnail && <p className="text-xs text-gray-500 mt-1">Uploading...</p>}
+                        {formData.video_thumbnail_url && (
+                          <img src={formData.video_thumbnail_url} alt="Thumbnail" className="mt-2 w-24 h-14 object-cover rounded" />
+                        )}
+                      </div>
+
+                      <div>
+                        <label className="block text-gray-700 font-medium mb-1 text-sm">Preview Video URL (Optional)</label>
+                        <input
+                          type="url"
+                          value={formData.preview_video_url}
+                          onChange={(e) => setFormData({ ...formData, preview_video_url: e.target.value })}
+                          placeholder="https://youtube.com/watch?v=..."
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
                         />
                       </div>
-                      
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="checkbox"
-                          id="is_paid"
-                          checked={formData.is_paid}
-                          onChange={(e) => setFormData({ ...formData, is_paid: e.target.checked })}
-                          className="w-4 h-4 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
-                        />
-                        <label htmlFor="is_paid" className="text-gray-700 font-medium">
-                          Paid Video (Requires Purchase)
-                        </label>
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-gray-700 font-medium mb-2">
-                        Video Thumbnail
-                      </label>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={handleVideoThumbnailUpload}
-                        disabled={uploadingVideoThumbnail}
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-                      />
-                      {uploadingVideoThumbnail && <p className="text-sm text-gray-500 mt-1">Uploading thumbnail...</p>}
-                      {formData.video_thumbnail_url && (
-                        <img
-                          src={formData.video_thumbnail_url}
-                          alt="Video thumbnail"
-                          className="mt-2 w-32 h-20 object-cover rounded"
-                        />
-                      )}
-                    </div>
-
-                    <div>
-                      <label className="block text-gray-700 font-medium mb-2">
-                        Preview Video URL (Optional)
-                      </label>
-                      <input
-                        type="url"
-                        value={formData.preview_video_url}
-                        onChange={(e) => setFormData({ ...formData, preview_video_url: e.target.value })}
-                        placeholder="https://youtube.com/watch?v=..."
-                        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      />
-                      <p className="text-xs text-gray-500 mt-1">URL to a preview video (e.g., YouTube) that users can watch without payment</p>
                     </div>
                   </div>
-                </div>
 
-                <div className="flex items-center gap-2 border-t pt-4">
-                  <input
-                    type="checkbox"
-                    id="published"
-                    checked={formData.published}
-                    onChange={(e) => setFormData({ ...formData, published: e.target.checked })}
-                    className="w-4 h-4 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
-                  />
-                  <label htmlFor="published" className="text-gray-700 font-medium">
-                    Publish this course
-                  </label>
+                  <div className="flex items-center gap-2 border-t pt-3">
+                    <input
+                      type="checkbox"
+                      id="published"
+                      checked={formData.published}
+                      onChange={(e) => setFormData({ ...formData, published: e.target.checked })}
+                      className="w-4 h-4 text-blue-600 rounded"
+                    />
+                    <label htmlFor="published" className="text-gray-700 text-sm font-medium">Publish this course</label>
+                  </div>
                 </div>
-              </div>
+              </form>
+            </div>
 
-              <div className="flex gap-3 mt-6">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowModal(false)
-                    setEditingCourse(null)
-                  }}
-                  className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-                >
-                  {editingCourse ? 'Update' : 'Create'}
-                </button>
-              </div>
-            </form>
+            {/* Fixed Footer */}
+            <div className="flex gap-3 px-5 py-3 border-t flex-shrink-0">
+              <button
+                type="button"
+                onClick={() => { setShowModal(false); setEditingCourse(null) }}
+                className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition text-sm"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="course-form"
+                className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm"
+              >
+                {editingCourse ? 'Update' : 'Create'}
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -3,10 +3,12 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Package, FileText, Clock, Award, ShoppingCart, CheckCircle, Calendar, ArrowLeft, Loader, BookOpen } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { showToast } from '../../utils/toast'
+import { useAuth } from '../../context/AuthContext'
 
 const ExaminationBundleDetail = () => {
   const navigate = useNavigate()
   const { bundleId } = useParams()
+  const { openLoginModal } = useAuth()
   
   const [bundle, setBundle] = useState(null)
   const [exams, setExams] = useState([])
@@ -115,8 +117,7 @@ const ExaminationBundleDetail = () => {
 
   const handlePurchase = async () => {
     if (!user) {
-      showToast.warning('Please login to purchase')
-      navigate('/login')
+      openLoginModal()
       return
     }
 

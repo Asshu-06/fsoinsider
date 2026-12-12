@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect } from 'react'
+import { useAuth } from './AuthContext'
 
 const CartContext = createContext()
 
@@ -12,6 +13,7 @@ export const useCart = () => {
 
 export const CartProvider = ({ children }) => {
   const [cart, setCart] = useState([])
+  const { user, openLoginModal } = useAuth()
 
   // Load cart from localStorage on mount
   useEffect(() => {
@@ -30,13 +32,21 @@ export const CartProvider = ({ children }) => {
     localStorage.setItem('fso_cart', JSON.stringify(cart))
   }, [cart])
 
+  /**
+   * Attempts to add an item to the cart.
+   * If the user is not logged in, opens the login modal instead and returns false.
+   * Returns true when the item was successfully added.
+   */
   const addToCart = (item) => {
+    if (!user) {
+      openLoginModal()
+      return false
+    }
+
     setCart(prevCart => {
-      // Check if item already exists
       const existingIndex = prevCart.findIndex(cartItem => cartItem.id === item.id)
-      
+
       if (existingIndex > -1) {
-        // Item exists, update quantity
         const newCart = [...prevCart]
         newCart[existingIndex] = {
           ...newCart[existingIndex],
@@ -44,10 +54,11 @@ export const CartProvider = ({ children }) => {
         }
         return newCart
       } else {
-        // Add new item
         return [...prevCart, { ...item, quantity: 1 }]
       }
     })
+
+    return true
   }
 
   const removeFromCart = (itemId) => {
@@ -60,8 +71,8 @@ export const CartProvider = ({ children }) => {
       return
     }
 
-    setCart(prevCart => 
-      prevCart.map(item => 
+    setCart(prevCart =>
+      prevCart.map(item =>
         item.id === itemId ? { ...item, quantity } : item
       )
     )

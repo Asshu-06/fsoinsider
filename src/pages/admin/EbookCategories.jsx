@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Plus, Search, Edit, Trash2 } from 'lucide-react'
+import { Plus, Search, Edit, Trash2, X } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 
 const EbookCategories = () => {
@@ -251,100 +251,79 @@ const EbookCategories = () => {
 
       {/* Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-white/40 backdrop-blur-md flex items-center justify-center z-50 overflow-y-auto p-4">
-          <div className="bg-white rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-            <h2 className="text-xl font-bold text-gray-900 mb-4">
-              {editingCategory ? 'Edit Ebook Category' : 'Create Ebook Category'}
-            </h2>
-            <form onSubmit={handleSubmit}>
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-gray-700 font-medium mb-2">
-                      Category Name *
-                    </label>
-                    <input
-                      type="text"
-                      value={formData.name}
-                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      required
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      placeholder="Enter category name"
-                    />
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg w-full max-w-lg max-h-[90vh] flex flex-col">
+
+            {/* Fixed Header */}
+            <div className="flex items-center justify-between px-5 py-3 border-b flex-shrink-0">
+              <h2 className="text-base font-bold text-gray-900">
+                {editingCategory ? 'Edit Ebook Category' : 'Create Ebook Category'}
+              </h2>
+              <button type="button" onClick={() => { setShowModal(false); setEditingCategory(null) }}
+                className="text-gray-400 hover:text-gray-600 p-1 rounded">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Scrollable Body */}
+            <div className="overflow-y-auto flex-1 px-5 py-4">
+              <form onSubmit={handleSubmit} id="category-form">
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-gray-700 font-medium mb-1 text-sm">Category Name *</label>
+                      <input type="text" value={formData.name}
+                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                        required placeholder="Enter category name"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                    </div>
+                    <div>
+                      <label className="block text-gray-700 font-medium mb-1 text-sm">Category Meta Title</label>
+                      <input type="text" value={formData.meta_title}
+                        onChange={(e) => setFormData({ ...formData, meta_title: e.target.value })}
+                        placeholder="SEO meta title"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                    </div>
                   </div>
+
                   <div>
-                    <label className="block text-gray-700 font-medium mb-2">
-                      Category Meta Title
-                    </label>
-                    <input
-                      type="text"
-                      value={formData.meta_title}
-                      onChange={(e) => setFormData({ ...formData, meta_title: e.target.value })}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      placeholder="SEO meta title"
-                    />
+                    <label className="block text-gray-700 font-medium mb-1 text-sm">Category Description</label>
+                    <textarea value={formData.description}
+                      onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                      rows="3" placeholder="Enter category description"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+
+                  <div>
+                    <label className="block text-gray-700 font-medium mb-1 text-sm">Category Meta Keywords</label>
+                    <input type="text" value={formData.meta_keywords}
+                      onChange={(e) => setFormData({ ...formData, meta_keywords: e.target.value })}
+                      placeholder="keyword1, keyword2, keyword3"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+
+                  <div>
+                    <label className="block text-gray-700 font-medium mb-1 text-sm">Category Meta Description</label>
+                    <textarea value={formData.meta_description}
+                      onChange={(e) => setFormData({ ...formData, meta_description: e.target.value })}
+                      rows="2" placeholder="SEO meta description"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
                   </div>
                 </div>
+              </form>
+            </div>
 
-                <div>
-                  <label className="block text-gray-700 font-medium mb-2">
-                    Category Description
-                  </label>
-                  <textarea
-                    value={formData.description}
-                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    rows="3"
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="Enter category description"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-gray-700 font-medium mb-2">
-                    Category Meta Keywords
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.meta_keywords}
-                    onChange={(e) => setFormData({ ...formData, meta_keywords: e.target.value })}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="keyword1, keyword2, keyword3"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-gray-700 font-medium mb-2">
-                    Category Meta Description
-                  </label>
-                  <textarea
-                    value={formData.meta_description}
-                    onChange={(e) => setFormData({ ...formData, meta_description: e.target.value })}
-                    rows="2"
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="SEO meta description"
-                  />
-                </div>
-              </div>
-
-              <div className="flex gap-3 mt-6">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowModal(false)
-                    setEditingCategory(null)
-                  }}
-                  className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-                >
-                  {editingCategory ? 'Update Category' : 'Create Category'}
-                </button>
-              </div>
-            </form>
+            {/* Fixed Footer */}
+            <div className="flex gap-3 px-5 py-3 border-t flex-shrink-0">
+              <button type="button" onClick={() => { setShowModal(false); setEditingCategory(null) }}
+                className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition text-sm">
+                Cancel
+              </button>
+              <button type="submit" form="category-form"
+                className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm">
+                {editingCategory ? 'Update Category' : 'Create Category'}
+              </button>
+            </div>
           </div>
         </div>
       )}

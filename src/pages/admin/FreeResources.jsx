@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Plus, Search, Edit, Trash2, Eye, EyeOff, ExternalLink } from 'lucide-react'
+import { Plus, Search, Edit, Trash2, Eye, EyeOff, ExternalLink, X } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 
 const FreeResources = () => {
@@ -390,136 +390,129 @@ const FreeResources = () => {
       </div>
 
       {showModal && (
-        <div className="fixed inset-0 bg-white/40 backdrop-blur-md flex items-center justify-center z-50 overflow-y-auto">
-          <div className="bg-white rounded-lg p-6 w-full max-w-2xl m-4">
-            <h2 className="text-xl font-bold text-gray-900 mb-4">
-              {editingResource ? 'Edit Resource' : 'Add New Resource'}
-            </h2>
-            <form onSubmit={handleSubmit}>
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-gray-700 font-medium mb-2">
-                    Resource Title *
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.title}
-                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                    required
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="Enter resource title"
-                  />
-                </div>
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-lg w-full max-w-lg max-h-[90vh] flex flex-col">
+            {/* Fixed Header */}
+            <div className="flex items-center justify-between px-5 py-3 border-b flex-shrink-0">
+              <h2 className="text-base font-bold text-gray-900">
+                {editingResource ? 'Edit Resource' : 'Add New Resource'}
+              </h2>
+              <button
+                type="button"
+                onClick={() => { setShowModal(false); setEditingResource(null) }}
+                className="text-gray-400 hover:text-gray-600 p-1 rounded"
+              >
+                <X className="w-4 h-4" />
+                ✕
+              </button>
+            </div>
 
-                <div>
-                  <label className="block text-gray-700 font-medium mb-2">
-                    Resource Type *
-                  </label>
-                  <select
-                    value={formData.resource_type}
-                    onChange={(e) => setFormData({ ...formData, resource_type: e.target.value })}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="pdf">PDF</option>
-                    <option value="document">Document</option>
-                    <option value="image">Image</option>
-                  </select>
-                </div>
+            {/* Scrollable Body */}
+            <div className="overflow-y-auto flex-1 px-5 py-4">
+              <form onSubmit={handleSubmit} id="resource-form">
+                <div className="space-y-3">
+                  <div>
+                    <label className="block text-gray-700 font-medium mb-1 text-sm">Resource Title *</label>
+                    <input
+                      type="text"
+                      value={formData.title}
+                      onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                      required
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                      placeholder="Enter resource title"
+                    />
+                  </div>
 
-                <div>
-                  <label className="block text-gray-700 font-medium mb-2">
-                    Description
-                  </label>
-                  <textarea
-                    value={formData.description}
-                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    rows="3"
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="Enter description"
-                  />
-                </div>
+                  <div>
+                    <label className="block text-gray-700 font-medium mb-1 text-sm">Resource Type *</label>
+                    <select
+                      value={formData.resource_type}
+                      onChange={(e) => setFormData({ ...formData, resource_type: e.target.value })}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                    >
+                      <option value="pdf">PDF</option>
+                      <option value="document">Document</option>
+                      <option value="image">Image</option>
+                    </select>
+                  </div>
 
-                <div>
-                  <label className="block text-gray-700 font-medium mb-2">
-                    Resource File *
-                  </label>
-                  <div className="flex gap-3">
+                  <div>
+                    <label className="block text-gray-700 font-medium mb-1 text-sm">Description</label>
+                    <textarea
+                      value={formData.description}
+                      onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                      rows="2"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                      placeholder="Enter description"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-gray-700 font-medium mb-1 text-sm">Resource File *</label>
                     <input
                       type="file"
                       onChange={handleFileUpload}
                       disabled={uploadingFile}
-                      className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                      className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm file:mr-3 file:py-1 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700"
                     />
-                    {uploadingFile && (
-                      <div className="px-4 py-2 text-gray-500">Uploading...</div>
+                    {uploadingFile && <p className="text-xs text-gray-500 mt-1">Uploading...</p>}
+                    {formData.file_url && (
+                      <a href={formData.file_url} target="_blank" rel="noopener noreferrer"
+                        className="mt-1 inline-flex items-center gap-1 text-blue-600 hover:underline text-xs">
+                        <ExternalLink className="w-3 h-3" /> View File
+                      </a>
                     )}
                   </div>
-                  {formData.file_url && (
-                    <a
-                      href={formData.file_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-2 inline-flex items-center gap-1 text-blue-600 hover:underline text-sm"
-                    >
-                      <ExternalLink className="w-4 h-4" />
-                      View File
-                    </a>
-                  )}
-                </div>
 
-                <div>
-                  <label className="block text-gray-700 font-medium mb-2">
-                    Thumbnail Image *
-                  </label>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleThumbnailUpload}
-                    disabled={uploadingThumbnail}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100"
-                  />
-                  <p className="text-xs text-gray-500 mt-1">Upload a preview image for this resource (max 5MB)</p>
-                  {uploadingThumbnail && <p className="text-sm text-gray-500 mt-1">Uploading thumbnail...</p>}
-                  {formData.thumbnail_url && (
-                    <div className="mt-2">
-                      <img src={formData.thumbnail_url} alt="Thumbnail" className="w-32 h-32 object-cover rounded border" />
-                    </div>
-                  )}
-                </div>
+                  <div>
+                    <label className="block text-gray-700 font-medium mb-1 text-sm">Thumbnail Image *</label>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleThumbnailUpload}
+                      disabled={uploadingThumbnail}
+                      className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm file:mr-3 file:py-1 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-purple-50 file:text-purple-700"
+                    />
+                    <p className="text-xs text-gray-400 mt-1">Preview image for this resource (max 5MB)</p>
+                    {uploadingThumbnail && <p className="text-xs text-gray-500 mt-1">Uploading thumbnail...</p>}
+                    {formData.thumbnail_url && (
+                      <img src={formData.thumbnail_url} alt="Thumbnail" className="mt-2 w-24 h-24 object-cover rounded border" />
+                    )}
+                  </div>
 
-                <div className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    id="visible"
-                    checked={formData.visible}
-                    onChange={(e) => setFormData({ ...formData, visible: e.target.checked })}
-                    className="w-4 h-4 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
-                  />
-                  <label htmlFor="visible" className="text-gray-700 font-medium">
-                    Make this resource visible
-                  </label>
+                  <div className="flex items-center gap-2 border-t pt-3">
+                    <input
+                      type="checkbox"
+                      id="visible"
+                      checked={formData.visible}
+                      onChange={(e) => setFormData({ ...formData, visible: e.target.checked })}
+                      className="w-4 h-4 text-blue-600 rounded"
+                    />
+                    <label htmlFor="visible" className="text-gray-700 font-medium text-sm">
+                      Make this resource visible
+                    </label>
+                  </div>
                 </div>
-              </div>
+              </form>
+            </div>
 
-              <div className="flex gap-3 mt-6">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowModal(false)
-                    setEditingResource(null)
-                  }}
-                  className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-                >
-                  {editingResource ? 'Update' : 'Create'}
-                </button>
-              </div>
-            </form>
+            {/* Fixed Footer */}
+            <div className="flex gap-3 px-5 py-3 border-t flex-shrink-0">
+              <button
+                type="button"
+                onClick={() => { setShowModal(false); setEditingResource(null) }}
+                className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition text-sm"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="resource-form"
+                className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm"
+              >
+                {editingResource ? 'Update' : 'Create'}
+              </button>
+            </div>
           </div>
         </div>
       )}
