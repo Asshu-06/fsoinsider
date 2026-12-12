@@ -3,15 +3,16 @@ import { Search, MessageCircle, Send, ShoppingCart, BookOpen, User, LogOut, Menu
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useSettings } from '../../context/SettingsContext'
+import { useCart } from '../../context/CartContext'
 
 const Header = () => {
   const navigate = useNavigate()
   const location = useLocation()
   const { settings } = useSettings()
+  const { getCartCount } = useCart()
   const [user, setUser] = useState(null)
   const [showProfileMenu, setShowProfileMenu] = useState(false)
   const [showMobileMenu, setShowMobileMenu] = useState(false)
-  const [cartItemCount, setCartItemCount] = useState(0)
   const [showStudyMaterial, setShowStudyMaterial] = useState(false)
   const [showExaminations, setShowExaminations] = useState(false)
   const [showUpdates, setShowUpdates] = useState(false)
@@ -36,37 +37,15 @@ const Header = () => {
   }, [])
 
   useEffect(() => {
-    fetchExamCategories()
-  }, [])
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null)
+    })
 
-  const fetchExamCategories = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('exam_categories')
-        .select('id, name')
-        .order('name')
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null)
+    })
 
-      if (error) throw error
-      setExamCategories(data || [])
-    } catch (error) {
-      console.error('Error fetching exam categories:', error)
-    }
-  }
-
-  useEffect(() => {
-    const updateCartCount = () => {
-      const cart = JSON.parse(localStorage.getItem('cart') || '[]')
-      setCartItemCount(cart.length)
-    }
-
-    updateCartCount()
-    window.addEventListener('storage', updateCartCount)
-    window.addEventListener('cartUpdated', updateCartCount)
-
-    return () => {
-      window.removeEventListener('storage', updateCartCount)
-      window.removeEventListener('cartUpdated', updateCartCount)
-    }
+    return () => subscription.unsubscribe()
   }, [])
 
   // Close search results when clicking outside
@@ -176,7 +155,7 @@ const Header = () => {
 
   const examinationsLinks = [
     { name: 'All Mock Tests', path: '/examinations' },
-    { name: 'Free Mocks', path: '/examinations' },
+    { name: 'Free Mocks', path: '/examinations?free=true' },
     { name: 'Examination Bundles', path: '/examination-bundles' },
     { name: 'My Papers', path: '/my-examination-papers' },
   ]
@@ -413,9 +392,9 @@ const Header = () => {
             {user && (
               <Link to="/cart" className="relative p-2 text-navy hover:text-navy/70 transition">
                 <ShoppingCart className="w-5 h-5" />
-                {cartItemCount > 0 && (
-                  <span className="absolute -top-1 -right-1 bg-[#F5C542] text-navy text-xs rounded-full w-4 h-4 flex items-center justify-center font-bold">
-                    {cartItemCount}
+                {getCartCount() > 0 && (
+                  <span className="absolute -top-1 -right-1 bg-red-600 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
+                    {getCartCount()}
                   </span>
                 )}
               </Link>

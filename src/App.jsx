@@ -2,6 +2,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'r
 import { useState, useEffect } from 'react'
 import { supabase } from './lib/supabase'
 import { ToastContainer } from 'react-toastify'
+import { Toaster } from 'react-hot-toast'
 import 'react-toastify/dist/ReactToastify.css'
 import './App.css'
 
@@ -146,6 +147,7 @@ function App() {
     <Router>
       <ScrollToTop />
       <ToastContainer />
+      <Toaster position="top-right" />
       <LoginModal />
       <Routes>
         {/* Public Routes */}

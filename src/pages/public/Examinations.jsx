@@ -1,10 +1,15 @@
 import { useState, useEffect } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { Search, Clock, FileText, Award, Play, Lock, TrendingUp, CheckCircle, XCircle, Eye } from 'lucide-react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Search, Clock, FileText, Award, Play, Lock, TrendingUp, CheckCircle, XCircle, Eye, ShoppingCart } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
+import { useCart } from '../../context/CartContext'
+import { toast } from 'react-hot-toast'
 
 const Examinations = () => {
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const freeOnly = searchParams.get('free') === 'true'
+  const { addToCart } = useCart()
   const [examinations, setExaminations] = useState([])
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
@@ -98,8 +103,17 @@ const Examinations = () => {
     }
   }
 
+  const handleCategoryChange = (categoryId) => {
+    setSelectedCategory(categoryId)
+    // If selecting a category while on free filter, remove the free filter
+    if (categoryId && freeOnly) {
+      setSearchParams({})
+    }
+  }
+
   const fetchExaminations = async () => {
     try {
+      setLoading(true)
       let query = supabase
         .from('examinations')
         .select(`
@@ -112,10 +126,18 @@ const Examinations = () => {
         .eq('archived', false)
         .order('created_at', { ascending: false })
 
+      // Apply free filter
+      if (freeOnly) {
+        console.log('Filtering for free exams only')
+        query = query.eq('is_free', true)
+      }
+
+      // Apply category filter
       if (selectedCategory) {
         query = query.eq('category_id', selectedCategory)
       }
 
+      // Apply search filter
       if (searchQuery.trim()) {
         query = query.ilike('title', `%${searchQuery}%`)
       }
@@ -123,6 +145,7 @@ const Examinations = () => {
       const { data, error } = await query
 
       if (error) throw error
+      console.log(`Fetched ${data?.length || 0} examinations (freeOnly: ${freeOnly})`)
       setExaminations(data || [])
     } catch (error) {
       console.error('Error fetching examinations:', error)
@@ -133,7 +156,7 @@ const Examinations = () => {
 
   useEffect(() => {
     fetchExaminations()
-  }, [selectedCategory, searchQuery])
+  }, [selectedCategory, searchQuery, freeOnly])
 
   const getQuestionCount = (exam) => {
     return exam.exam_questions?.[0]?.count || 0
@@ -141,7 +164,7 @@ const Examinations = () => {
 
   const handleStartExam = async (exam) => {
     if (!user) {
-      alert('Please login to take the examination')
+      toast.error('Please login to take the examination')
       navigate('/login')
       return
     }
@@ -156,15 +179,37 @@ const Examinations = () => {
       )
 
       if (!hasAccess) {
-        // Redirect to purchase flow
-        alert(`This is a paid mock test. Price: ₹${exam.price}\nAccess Duration: ${exam.access_duration_days ? exam.access_duration_days + ' days' : 'Lifetime'}\n\nPlease purchase access to attempt this exam.`)
-        // You can redirect to a purchase page or open a payment modal here
-        // For now, we'll just show an alert
+        // User doesn't have access - redirect to purchase
+        handlePurchaseExam(exam)
         return
       }
     }
 
     navigate(`/examinations/${exam.id}`)
+  }
+
+  const handlePurchaseExam = (exam) => {
+    // Add examination to cart
+    const cartItem = {
+      id: exam.id,
+      title: exam.title,
+      description: exam.description,
+      price: exam.price,
+      sale_price: exam.price,
+      featured_image_url: null, // Exams don't have images
+      type: 'examination',
+      access_duration_days: exam.access_duration_days
+    }
+
+    const success = addToCart(cartItem)
+    
+    if (success) {
+      toast.success('Examination added to cart!')
+      // Ask user if they want to checkout now
+      if (window.confirm('Examination added to cart! Would you like to proceed to checkout?')) {
+        navigate('/checkout')
+      }
+    }
   }
 
   return (
@@ -174,12 +219,13 @@ const Examinations = () => {
         <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1280px]">
           <div className="text-center">
             <h1 className="text-[24px] md:text-[28px] lg:text-[32px] font-heading font-bold text-white mb-2">
-              Online Examinations
+              {freeOnly ? 'Free Mock Tests' : 'Online Examinations'}
             </h1>
             <p className="text-[13px] md:text-[14px] text-gray-300 font-body">
               <Link to="/" className="hover:text-golden transition">HOME</Link>
               <span className="mx-2">/</span>
-              <span className="text-golden font-medium">EXAMINATIONS</span>
+              <Link to="/examinations" className="hover:text-golden transition">EXAMINATIONS</Link>
+              {freeOnly && <><span className="mx-2">/</span><span className="text-golden font-medium">FREE MOCKS</span></>}
             </p>
           </div>
         </div>
@@ -201,7 +247,7 @@ const Examinations = () => {
             </div>
             <select
               value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
+              onChange={(e) => handleCategoryChange(e.target.value)}
               className="px-4 py-2.5 rounded-lg border border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-teal font-body text-[14px] bg-white"
             >
               <option value="">All Categories</option>
@@ -454,8 +500,8 @@ const Examinations = () => {
                     >
                       {isLocked ? (
                         <>
-                          <Lock className="w-4 h-4" />
-                          Purchase Access
+                          <ShoppingCart className="w-4 h-4" />
+                          Add to Cart
                         </>
                       ) : (
                         <>

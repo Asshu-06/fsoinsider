@@ -14,6 +14,7 @@ const Checkout = () => {
   const [appliedCoupon, setAppliedCoupon] = useState(null)
   const [couponError, setCouponError] = useState('')
   const [applyingCoupon, setApplyingCoupon] = useState(false)
+  const [showCouponField, setShowCouponField] = useState(false)
 
   useEffect(() => {
     checkUser()
@@ -140,6 +141,7 @@ const Checkout = () => {
     setAppliedCoupon(null)
     setCouponCode('')
     setCouponError('')
+    setShowCouponField(false)
   }
 
   const calculateDiscount = () => {
@@ -691,43 +693,62 @@ const Checkout = () => {
               </div>
               
               {/* Coupon Section */}
-              <div className="mb-4 p-4 bg-gray-50 rounded-lg">
-                {!appliedCoupon ? (
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Have a coupon code?
+              {!appliedCoupon && !showCouponField && (
+                <div className="mb-4">
+                  <button
+                    onClick={() => setShowCouponField(true)}
+                    className="text-purple-600 hover:text-purple-700 text-sm font-medium flex items-center gap-1"
+                  >
+                    <Tag className="w-4 h-4" />
+                    Have a coupon code?
+                  </button>
+                </div>
+              )}
+
+              {showCouponField && !appliedCoupon && (
+                <div className="mb-4 p-4 bg-gray-50 rounded-lg">
+                  <div className="flex items-start gap-2 mb-2">
+                    <label className="block text-sm font-medium text-gray-700 flex-1">
+                      Enter coupon code
                     </label>
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        value={couponCode}
-                        onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                        placeholder="Enter coupon code"
-                        className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-                      />
-                      <button
-                        onClick={validateCoupon}
-                        disabled={applyingCoupon || !couponCode.trim()}
-                        className="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-                      >
-                        {applyingCoupon ? (
-                          <>
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                            Applying...
-                          </>
-                        ) : (
-                          <>
-                            <Tag className="w-4 h-4" />
-                            Apply
-                          </>
-                        )}
-                      </button>
-                    </div>
-                    {couponError && (
-                      <p className="mt-2 text-sm text-red-600">{couponError}</p>
-                    )}
+                    <button
+                      onClick={() => setShowCouponField(false)}
+                      className="text-gray-400 hover:text-gray-600"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
                   </div>
-                ) : (
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={couponCode}
+                      onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                      placeholder="Enter code"
+                      className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                    />
+                    <button
+                      onClick={validateCoupon}
+                      disabled={applyingCoupon || !couponCode.trim()}
+                      className="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                    >
+                      {applyingCoupon ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          Applying...
+                        </>
+                      ) : (
+                        'Apply'
+                      )}
+                    </button>
+                  </div>
+                  {couponError && (
+                    <p className="mt-2 text-sm text-red-600">{couponError}</p>
+                  )}
+                </div>
+              )}
+
+              {appliedCoupon && (
+                <div className="mb-4">
                   <div className="flex items-center justify-between bg-green-50 border border-green-200 rounded-lg p-3">
                     <div className="flex items-center gap-2">
                       <Tag className="w-5 h-5 text-green-600" />
@@ -743,8 +764,8 @@ const Checkout = () => {
                       <X className="w-5 h-5" />
                     </button>
                   </div>
-                )}
-              </div>
+                </div>
+              )}
 
               {appliedCoupon && (
                 <div className="flex justify-between items-center mb-2 text-green-600">

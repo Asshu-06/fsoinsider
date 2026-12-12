@@ -19,6 +19,7 @@
     "razorpay": "^2.9.8",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-hot-toast": "^2.6.1",
     "react-pageflip": "^2.0.3",
     "react-pdf": "^11.1.0",
     "react-router-dom": "^7.18.7",

@@ -98,19 +98,101 @@ const Examinations = () => {
   }, [selectedCategory, statusFilter, searchQuery])
 
   const handleDelete = async (id) => {
-    if (!confirm('Are you sure you want to delete this examination? This will also delete all questions and student attempts.')) return
+    if (!confirm('Are you sure you want to delete this examination? This will also delete all questions, student attempts, and results.')) return
 
     try {
+      console.log('Starting deletion process for exam:', id)
+      
+      // Delete in order: results -> attempts -> answer keys -> options -> questions -> bundle relations -> user access -> examination
+      
+      // 1. Delete exam results
+      console.log('Deleting exam results...')
+      const { error: resultsError } = await supabase.from('exam_results').delete().eq('examination_id', id)
+      if (resultsError && resultsError.code !== 'PGRST116') {
+        console.error('Error deleting results:', resultsError)
+        // Continue anyway as results might not exist or have RLS restrictions
+      }
+      
+      // 2. Delete exam attempts
+      console.log('Deleting exam attempts...')
+      const { error: attemptsError } = await supabase.from('exam_attempts').delete().eq('examination_id', id)
+      if (attemptsError && attemptsError.code !== 'PGRST116') {
+        console.error('Error deleting attempts:', attemptsError)
+        // Continue anyway
+      }
+      
+      // 3. Get all question IDs for this exam
+      console.log('Fetching questions...')
+      const { data: questions, error: questionsQueryError } = await supabase
+        .from('exam_questions')
+        .select('id')
+        .eq('examination_id', id)
+      
+      if (questionsQueryError) {
+        console.error('Error fetching questions:', questionsQueryError)
+      }
+      
+      if (questions && questions.length > 0) {
+        const questionIds = questions.map(q => q.id)
+        console.log('Found questions:', questionIds.length)
+        
+        // 4. Delete answer keys
+        console.log('Deleting answer keys...')
+        const { error: keysError } = await supabase.from('exam_answer_keys').delete().in('question_id', questionIds)
+        if (keysError && keysError.code !== 'PGRST116') {
+          console.error('Error deleting answer keys:', keysError)
+        }
+        
+        // 5. Delete options
+        console.log('Deleting options...')
+        const { error: optionsError } = await supabase.from('exam_question_options').delete().in('question_id', questionIds)
+        if (optionsError && optionsError.code !== 'PGRST116') {
+          console.error('Error deleting options:', optionsError)
+        }
+        
+        // 6. Delete questions
+        console.log('Deleting questions...')
+        const { error: questionsError } = await supabase.from('exam_questions').delete().in('id', questionIds)
+        if (questionsError) {
+          console.error('Error deleting questions:', questionsError)
+          throw questionsError
+        }
+      }
+      
+      // 7. Delete bundle relationships (skip if table doesn't exist or has permission issues)
+      console.log('Deleting bundle relationships...')
+      try {
+        await supabase.from('bundle_exams').delete().eq('exam_id', id)
+      } catch (bundleError) {
+        console.log('Skipping bundle deletion (table may not exist or have permissions):', bundleError)
+      }
+      
+      // 8. Skip user exam access deletion if permission denied
+      console.log('Deleting user access...')
+      try {
+        await supabase.from('user_exam_access').delete().eq('examination_id', id)
+      } catch (accessError) {
+        console.log('Skipping user access deletion (permission denied):', accessError)
+      }
+      
+      // 9. Finally delete the examination
+      console.log('Deleting examination...')
       const { error } = await supabase
         .from('examinations')
         .delete()
         .eq('id', id)
 
-      if (error) throw error
+      if (error) {
+        console.error('Error deleting examination:', error)
+        throw error
+      }
+      
+      console.log('Examination deleted successfully!')
+      alert('Examination deleted successfully!')
       fetchExaminations()
     } catch (error) {
       console.error('Error deleting examination:', error)
-      alert('Error deleting examination')
+      alert(`Error deleting examination: ${error.message}\n\nCheck console for details.`)
     }
   }
 
@@ -313,7 +395,8 @@ const Examinations = () => {
 
       {/* Examinations Table */}
       <div className="bg-white rounded-lg shadow overflow-hidden">
-        <table className="w-full">
+        <div className="overflow-x-auto">
+        <table className="w-full min-w-[900px]">
           <thead className="bg-gray-50">
             <tr>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -464,9 +547,11 @@ const Examinations = () => {
             )}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   )
 }
 
 export default Examinations
+

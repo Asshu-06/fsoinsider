@@ -79,12 +79,12 @@ const WebsiteSettings = () => {
     setUploadingLogo(true)
     try {
       const fileExt = file.name.split('.').pop()
-      const fileName = `logo-${Math.random()}.${fileExt}`
+      const fileName = `logo-${Date.now()}.${fileExt}`
       const filePath = `${fileName}`
 
       const { error: uploadError } = await supabase.storage
         .from('settings')
-        .upload(filePath, file)
+        .upload(filePath, file, { upsert: true })
 
       if (uploadError) throw uploadError
 
@@ -92,8 +92,28 @@ const WebsiteSettings = () => {
         .from('settings')
         .getPublicUrl(filePath)
 
-      setFormData({ ...formData, logo_url: publicUrl })
-      alert('Logo uploaded successfully!')
+      // Update state
+      const updatedForm = { ...formData, logo_url: publicUrl }
+      setFormData(updatedForm)
+
+      // Auto-save logo_url to DB immediately
+      const { data: existing } = await supabase
+        .from('website_settings')
+        .select('id')
+        .single()
+
+      if (existing) {
+        await supabase
+          .from('website_settings')
+          .update({ logo_url: publicUrl })
+          .eq('id', existing.id)
+      } else {
+        await supabase
+          .from('website_settings')
+          .insert([{ logo_url: publicUrl }])
+      }
+
+      alert('Logo uploaded and saved successfully!')
     } catch (error) {
       console.error('Error uploading logo:', error)
       alert(`Error uploading logo: ${error.message}`)
@@ -109,12 +129,12 @@ const WebsiteSettings = () => {
     setUploadingFounderImage(true)
     try {
       const fileExt = file.name.split('.').pop()
-      const fileName = `founder-${Math.random()}.${fileExt}`
+      const fileName = `founder-${Date.now()}.${fileExt}`
       const filePath = `${fileName}`
 
       const { error: uploadError } = await supabase.storage
         .from('settings')
-        .upload(filePath, file)
+        .upload(filePath, file, { upsert: true })
 
       if (uploadError) throw uploadError
 
@@ -122,8 +142,27 @@ const WebsiteSettings = () => {
         .from('settings')
         .getPublicUrl(filePath)
 
-      setFormData({ ...formData, founder_image_url: publicUrl })
-      alert('Founder image uploaded successfully!')
+      const updatedForm = { ...formData, founder_image_url: publicUrl }
+      setFormData(updatedForm)
+
+      // Auto-save to DB
+      const { data: existing } = await supabase
+        .from('website_settings')
+        .select('id')
+        .single()
+
+      if (existing) {
+        await supabase
+          .from('website_settings')
+          .update({ founder_image_url: publicUrl })
+          .eq('id', existing.id)
+      } else {
+        await supabase
+          .from('website_settings')
+          .insert([{ founder_image_url: publicUrl }])
+      }
+
+      alert('Founder image uploaded and saved successfully!')
     } catch (error) {
       console.error('Error uploading founder image:', error)
       alert(`Error uploading founder image: ${error.message}`)
