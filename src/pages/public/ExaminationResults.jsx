@@ -39,6 +39,8 @@ const ExaminationResults = () => {
 
   const fetchBundleInfo = async () => {
     try {
+      console.log('Fetching bundle info for exam:', examId)
+      
       // Check if this exam belongs to any bundle
       const { data: bundleExamData, error: bundleExamError } = await supabase
         .from('bundle_exams')
@@ -56,7 +58,10 @@ const ExaminationResults = () => {
         .limit(1)
         .maybeSingle()
       
+      console.log('Bundle exam data:', bundleExamData, bundleExamError)
+      
       if (bundleExamError || !bundleExamData) {
+        console.log('Not part of a bundle')
         return // Not part of a bundle
       }
 
@@ -69,13 +74,27 @@ const ExaminationResults = () => {
         .eq('id', bundle.id)
         .single()
       
-      const isExamFree = bundleData?.free_exam_ids?.includes(examId) || examination?.is_free
+      console.log('Bundle free exam IDs:', bundleData?.free_exam_ids)
+      
+      // Also fetch exam's is_free status
+      const { data: examData } = await supabase
+        .from('examinations')
+        .select('is_free')
+        .eq('id', examId)
+        .single()
+      
+      const isExamFree = bundleData?.free_exam_ids?.includes(examId) || examData?.is_free
+      
+      console.log('Is exam free?', isExamFree, 'exam.is_free:', examData?.is_free)
       
       if (!isExamFree) {
+        console.log('Not a free exam, no promo')
         return // Not a free exam, no need to show promo
       }
 
       // Check if user already purchased the bundle
+      const { data: { user } } = await supabase.auth.getUser()
+      
       if (user) {
         const { data: purchaseData } = await supabase
           .from('bundle_purchases')
@@ -85,9 +104,16 @@ const ExaminationResults = () => {
           .eq('purchase_status', 'completed')
           .maybeSingle()
         
+        console.log('Has purchased?', !!purchaseData)
         setHasPurchasedBundle(!!purchaseData)
+        
+        if (purchaseData) {
+          console.log('User already purchased bundle, no promo')
+          return // Don't show promo if already purchased
+        }
       }
 
+      console.log('Showing bundle promo for:', bundle.title)
       setBundleInfo(bundle)
       setShowBundlePromo(true) // Show promo for free exam completions
       

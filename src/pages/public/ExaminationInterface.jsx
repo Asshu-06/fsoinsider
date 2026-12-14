@@ -535,7 +535,7 @@ const ExaminationInterface = () => {
                   <button
                     key={question.id}
                     onClick={() => setCurrentQuestionIndex(index)}
-                    className={`w-10 h-10 rounded font-medium text-sm transition ${
+                    className={`w-12 h-12 flex items-center justify-center rounded font-medium text-sm transition ${
                       isCurrent
                         ? 'ring-2 ring-purple-600 ring-offset-2'
                         : ''
