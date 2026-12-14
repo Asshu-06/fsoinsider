@@ -239,6 +239,14 @@ const ExaminationInterface = () => {
     })
   }
 
+  const handleClearResponse = (questionId) => {
+    setAnswers(prev => {
+      const newAnswers = { ...prev }
+      delete newAnswers[questionId]
+      return newAnswers
+    })
+  }
+
   const handleSubmit = async (isAutoSubmit = false) => {
     if (!isAutoSubmit) {
       const answered = Object.keys(answers).length
@@ -409,25 +417,25 @@ const ExaminationInterface = () => {
       {/* Main Content Container - Split into Question Area and Palette */}
       <div className="flex-1 flex overflow-hidden min-h-0">
         {/* Left Side: Question Panel (Static, only scrolls if single question is too tall) */}
-        <div className="flex-1 overflow-y-auto px-4 py-6">
-          <div className="max-w-4xl">
+        <div className="flex-1 overflow-y-auto px-3 sm:px-4 md:px-6 py-4 md:py-6">
+          <div className="max-w-4xl mx-auto">
             {/* Question Card */}
-            <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
-              <div className="flex items-start justify-between mb-4">
-                <h2 className="text-lg font-bold text-gray-900">
+            <div className="bg-white rounded-xl md:rounded-2xl shadow-lg p-4 sm:p-5 md:p-6 mb-4 md:mb-6">
+              <div className="flex items-start justify-between mb-3 md:mb-4">
+                <h2 className="text-base sm:text-lg font-bold text-gray-900">
                   Question {currentQuestion.question_number}
                 </h2>
-                <span className="px-3 py-1 bg-purple-100 text-purple-700 text-sm font-medium rounded-full">
+                <span className="px-2 sm:px-3 py-1 bg-purple-100 text-purple-700 text-xs sm:text-sm font-medium rounded-full whitespace-nowrap">
                   {currentQuestion.marks} marks
                 </span>
               </div>
               
-              <div className="text-gray-800 text-lg mb-6 leading-relaxed">
+              <div className="text-gray-800 text-base sm:text-lg mb-4 sm:mb-6 leading-relaxed">
                 {currentQuestion.question_text}
               </div>
 
               {/* Options */}
-              <div className="space-y-3">
+              <div className="space-y-2 sm:space-y-3">
                 {currentQuestion.exam_question_options
                   .sort((a, b) => a.display_order - b.display_order)
                   .map((option) => {
@@ -435,7 +443,7 @@ const ExaminationInterface = () => {
                     return (
                       <label
                         key={option.id}
-                        className={`flex items-start gap-3 p-4 rounded-lg border-2 cursor-pointer transition ${
+                        className={`flex items-start gap-2 sm:gap-3 p-3 sm:p-4 rounded-lg border-2 cursor-pointer transition ${
                           isSelected
                             ? 'border-purple-600 bg-purple-50'
                             : 'border-gray-200 hover:border-purple-300 hover:bg-gray-50'
@@ -446,13 +454,13 @@ const ExaminationInterface = () => {
                           name={`question-${currentQuestion.id}`}
                           checked={isSelected}
                           onChange={() => handleAnswerSelect(currentQuestion.id, option.option_key)}
-                          className="mt-1 w-5 h-5 text-purple-600"
+                          className="mt-0.5 sm:mt-1 w-4 h-4 sm:w-5 sm:h-5 text-purple-600 flex-shrink-0"
                         />
-                        <div className="flex-1">
-                          <span className="font-medium text-gray-700 mr-2">
+                        <div className="flex-1 min-w-0">
+                          <span className="font-medium text-gray-700 mr-1 sm:mr-2 text-sm sm:text-base">
                             {option.option_key}.
                           </span>
-                          <span className="text-gray-800">{option.option_text}</span>
+                          <span className="text-gray-800 text-sm sm:text-base break-words">{option.option_text}</span>
                         </div>
                       </label>
                     )
@@ -460,29 +468,30 @@ const ExaminationInterface = () => {
               </div>
 
               {/* Mark for Review */}
-              <div className="mt-6 flex items-center gap-3">
+              <div className="mt-4 sm:mt-6 flex items-center gap-2 sm:gap-3">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={markedForReview.has(currentQuestion.id)}
                     onChange={() => handleMarkForReview(currentQuestion.id)}
-                    className="w-5 h-5 text-orange-600 rounded focus:ring-2 focus:ring-orange-500"
+                    className="w-4 h-4 sm:w-5 sm:h-5 text-orange-600 rounded focus:ring-2 focus:ring-orange-500"
                   />
-                  <Flag className="w-5 h-5 text-orange-600" />
-                  <span className="text-gray-700 font-medium">Mark for Review</span>
+                  <Flag className="w-4 h-4 sm:w-5 sm:h-5 text-orange-600" />
+                  <span className="text-gray-700 font-medium text-sm sm:text-base">Mark for Review</span>
                 </label>
               </div>
             </div>
 
             {/* Navigation Buttons */}
-            <div className="flex items-center justify-between gap-4 pb-4">
+            <div className="flex items-center justify-between gap-3 sm:gap-4 pb-4">
               <button
                 onClick={() => setCurrentQuestionIndex(prev => Math.max(0, prev - 1))}
                 disabled={currentQuestionIndex === 0}
-                className="px-6 py-3 bg-white border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                className="px-4 sm:px-6 py-2 sm:py-3 bg-white border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1 sm:gap-2 text-sm sm:text-base"
               >
-                <ChevronLeft className="w-5 h-5" />
-                Previous
+                <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+                <span className="hidden sm:inline">Previous</span>
+                <span className="sm:hidden">Prev</span>
               </button>
               
               <button
@@ -493,10 +502,21 @@ const ExaminationInterface = () => {
                     setCurrentQuestionIndex(prev => prev + 1)
                   }
                 }}
-                className="px-6 py-3 bg-purple-600 text-white font-medium rounded-lg hover:bg-purple-700 transition flex items-center gap-2"
+                className="px-4 sm:px-6 py-2 sm:py-3 bg-purple-600 text-white font-medium rounded-lg hover:bg-purple-700 transition flex items-center gap-1 sm:gap-2 text-sm sm:text-base"
               >
                 {currentQuestionIndex === questions.length - 1 ? 'Submit' : 'Next'}
-                {currentQuestionIndex < questions.length - 1 && <ChevronRight className="w-5 h-5" />}
+                {currentQuestionIndex < questions.length - 1 && <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />}
+              </button>
+            </div>
+
+            {/* Clear Response Button - Mobile Only */}
+            <div className="md:hidden mt-3 pb-4">
+              <button
+                onClick={() => handleClearResponse(currentQuestion.id)}
+                disabled={!answers[currentQuestion.id]}
+                className="w-full px-4 py-2 bg-red-50 border border-red-200 text-red-600 font-medium rounded-lg hover:bg-red-100 transition disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+              >
+                Clear Response
               </button>
             </div>
           </div>
