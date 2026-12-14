@@ -177,11 +177,17 @@ const CreateExaminationBundle = () => {
       }
 
       const bundleData = {
-        ...formData,
+        title: formData.title,
+        description: formData.description,
         thumbnail_url: thumbnailUrl,
-        price: parseFloat(formData.price),
+        category_id: formData.category_id || null,
+        subcategory_id: formData.subcategory_id || null,
+        price: parseFloat(formData.price) || 0,
         original_price: formData.original_price ? parseFloat(formData.original_price) : null,
-        validity_days: formData.validity_days ? parseInt(formData.validity_days) : null
+        validity_days: formData.validity_days ? parseInt(formData.validity_days) : null,
+        status: formData.status || 'draft',
+        free_attempts: parseInt(formData.free_attempts) || 0,
+        free_exam_ids: formData.free_exam_ids && formData.free_exam_ids.length > 0 ? formData.free_exam_ids : null
       }
 
       if (isEditing) {
