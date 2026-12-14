@@ -4,11 +4,13 @@ import { Package, FileText, Clock, Award, ShoppingCart, CheckCircle, Calendar, A
 import { supabase } from '../../lib/supabase'
 import { showToast } from '../../utils/toast'
 import { useAuth } from '../../context/AuthContext'
+import { useCart } from '../../context/CartContext'
 
 const ExaminationBundleDetail = () => {
   const navigate = useNavigate()
   const { bundleId } = useParams()
   const { openLoginModal } = useAuth()
+  const { addToCart } = useCart()
   
   const [bundle, setBundle] = useState(null)
   const [exams, setExams] = useState([])
@@ -153,106 +155,50 @@ const ExaminationBundleDetail = () => {
       return
     }
 
-    setPurchasing(true)
+    if (!bundle) return
 
     try {
-      // Check if development mode is enabled
-      const isDevelopmentMode = import.meta.env.VITE_DEV_MODE === 'true'
+      setPurchasing(true)
 
-      if (isDevelopmentMode) {
-        // Development mode - simulate purchase without Razorpay
-        console.log('Development mode: Simulating bundle purchase...')
-        
-        // Check if already purchased
-        const { data: existing } = await supabase
-          .from('bundle_purchases')
-          .select('id')
-          .eq('user_id', user.id)
-          .eq('bundle_id', bundle.id)
-          .eq('purchase_status', 'completed')
-          .single()
+      // Check if already purchased
+      const { data: existing } = await supabase
+        .from('bundle_purchases')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('bundle_id', bundle.id)
+        .eq('purchase_status', 'completed')
+        .single()
 
-        if (existing) {
-          showToast.info('You already own this bundle!')
-          setHasPurchased(true)
-          navigate('/my-examination-papers')
-          return
-        }
-
-        // Create purchase record
-        const { error: purchaseError } = await supabase
-          .from('bundle_purchases')
-          .insert({
-            user_id: user.id,
-            bundle_id: bundle.id,
-            amount_paid: bundle.price,
-            purchase_status: 'completed'
-          })
-
-        if (purchaseError) throw purchaseError
-
-        showToast.success('Purchase successful! (Development Mode)')
+      if (existing) {
+        showToast.info('You already own this bundle!')
         setHasPurchased(true)
         navigate('/my-examination-papers')
         return
       }
 
-      // Production mode - use Razorpay Edge Functions
-      // Create Razorpay order
-      const { data: orderData, error: orderError } = await supabase
-        .functions.invoke('create-bundle-order', {
-          body: {
-            bundleId: bundle.id,
-            amount: bundle.price
-          }
-        })
-
-      if (orderError) throw orderError
-
-      // Open Razorpay payment
-      const options = {
-        key: import.meta.env.VITE_RAZORPAY_KEY_ID,
-        amount: bundle.price * 100,
-        currency: 'INR',
-        name: 'FSO Insider',
-        description: bundle.title,
-        order_id: orderData.orderId,
-        handler: async function (response) {
-          // Verify payment
-          try {
-            const { error: verifyError } = await supabase
-              .functions.invoke('verify-bundle-payment', {
-                body: {
-                  razorpay_order_id: response.razorpay_order_id,
-                  razorpay_payment_id: response.razorpay_payment_id,
-                  razorpay_signature: response.razorpay_signature,
-                  bundleId: bundle.id
-                }
-              })
-
-            if (verifyError) throw verifyError
-
-            showToast.success('Purchase successful!')
-            setHasPurchased(true)
-            navigate('/my-examination-papers')
-          } catch (error) {
-            console.error('Payment verification failed:', error)
-            showToast.error('Payment verification failed. Please contact support.')
-          }
-        },
-        prefill: {
-          email: user.email
-        },
-        theme: {
-          color: '#7C3AED'
-        }
+      // Add bundle to cart
+      const cartItem = {
+        id: bundle.id,
+        title: bundle.title,
+        description: bundle.description,
+        price: bundle.price,
+        sale_price: bundle.price,
+        original_price: bundle.original_price,
+        featured_image_url: bundle.image_url || null,
+        type: 'bundle',
+        access_duration_days: bundle.access_duration_days
       }
 
-      const razorpay = new window.Razorpay(options)
-      razorpay.open()
+      const success = addToCart(cartItem)
+      
+      if (success) {
+        showToast.success('Bundle added to cart!')
+        // Navigate directly to checkout
+        navigate('/checkout')
+      }
     } catch (error) {
-      console.error('Error initiating purchase:', error)
-      showToast.error('Failed to initiate purchase')
+      console.error('Error adding bundle to cart:', error)
+      showToast.error('Failed to add bundle to cart')
     } finally {
       setPurchasing(false)
     }
