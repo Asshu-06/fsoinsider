@@ -13,7 +13,7 @@ const AdminLayout = () => {
   const navigate = useNavigate()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
-  const [expandedMenus, setExpandedMenus] = useState(['course', 'examinations', 'ebooks'])
+  const [expandedMenus, setExpandedMenus] = useState(['course', 'examinations', 'examination-bundles', 'ebooks'])
   const [showProfileMenu, setShowProfileMenu] = useState(false)
 
   const isActive = (path) => location.pathname === path
@@ -69,9 +69,16 @@ const AdminLayout = () => {
       subItems: [
         { name: 'All Examinations', path: '/admin/examinations', icon: FileText },
         { name: 'Create Examination', path: '/admin/examinations/create', icon: Plus },
-        { name: 'Examination Bundles', path: '/admin/examination-bundles', icon: BookOpen },
         { name: 'Categories & Sub-Categories', path: '/admin/exam-categories', icon: FolderOpen },
         { name: 'Examination Results', path: '/admin/examinations/results', icon: BarChart },
+      ]
+    },
+    {
+      name: 'Examination Bundles',
+      icon: BookOpen,
+      subItems: [
+        { name: 'All Bundles', path: '/admin/examination-bundles', icon: BookOpen },
+        { name: 'Bundle Categories', path: '/admin/bundle-categories', icon: FolderOpen },
       ]
     },
     { 

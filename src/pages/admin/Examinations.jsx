@@ -37,8 +37,7 @@ const Examinations = () => {
         .select(`
           *,
           exam_categories(name),
-          exam_subcategories(name),
-          exam_questions(count)
+          exam_subcategories(name)
         `)
         .order('created_at', { ascending: false })
 
@@ -64,24 +63,43 @@ const Examinations = () => {
 
       if (error) throw error
       
-      // Try to fetch bundle information separately to avoid join errors
+      // Fetch question counts separately
       if (data && data.length > 0) {
+        const examIds = data.map(exam => exam.id)
+        
+        // Get question counts
+        const { data: questionCounts } = await supabase
+          .from('exam_questions')
+          .select('examination_id')
+          .in('examination_id', examIds)
+        
+        // Count questions per exam
+        const countMap = {}
+        if (questionCounts) {
+          questionCounts.forEach(q => {
+            countMap[q.examination_id] = (countMap[q.examination_id] || 0) + 1
+          })
+        }
+        
+        // Try to fetch bundle information separately to avoid join errors
         try {
-          const examIds = data.map(exam => exam.id)
           const { data: bundleData } = await supabase
             .from('bundle_exams')
             .select('examination_id, exam_bundles(id, title)')
             .in('examination_id', examIds)
           
-          // Merge bundle data with examinations
-          if (bundleData) {
-            data.forEach(exam => {
-              exam.bundle_exams = bundleData.filter(b => b.examination_id === exam.id)
-            })
-          }
+          // Merge data with examinations
+          data.forEach(exam => {
+            exam.question_count = countMap[exam.id] || 0
+            exam.bundle_exams = bundleData ? bundleData.filter(b => b.examination_id === exam.id) : []
+          })
         } catch (bundleError) {
           // Silently fail if bundle tables don't exist
           console.warn('Bundle data not available:', bundleError.message)
+          data.forEach(exam => {
+            exam.question_count = countMap[exam.id] || 0
+            exam.bundle_exams = []
+          })
         }
       }
       
@@ -162,7 +180,7 @@ const Examinations = () => {
       // 7. Delete bundle relationships (skip if table doesn't exist or has permission issues)
       console.log('Deleting bundle relationships...')
       try {
-        await supabase.from('bundle_exams').delete().eq('exam_id', id)
+        await supabase.from('bundle_exams').delete().eq('examination_id', id)
       } catch (bundleError) {
         console.log('Skipping bundle deletion (table may not exist or have permissions):', bundleError)
       }
@@ -311,7 +329,7 @@ const Examinations = () => {
   }
 
   const getQuestionCount = (exam) => {
-    return exam.exam_questions?.[0]?.count || 0
+    return exam.question_count || 0
   }
 
   const formatDate = (dateString) => {
@@ -458,7 +476,7 @@ const Examinations = () => {
                       <div className="flex flex-col gap-1">
                         {exam.bundle_exams.map((bundleExam, idx) => (
                           <span key={idx} className="inline-block px-2 py-1 bg-purple-100 text-purple-800 text-xs rounded">
-                            {bundleExam.examination_bundles?.title || 'Unnamed Bundle'}
+                            {bundleExam.exam_bundles?.title || 'Unnamed Bundle'}
                           </span>
                         ))}
                       </div>

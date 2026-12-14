@@ -12,6 +12,8 @@ const ExaminationInstructions = () => {
   const [attemptCount, setAttemptCount] = useState(0)
   const [canAttempt, setCanAttempt] = useState(true)
   const [agreedToTerms, setAgreedToTerms] = useState(false)
+  const [bundleInfo, setBundleInfo] = useState(null)
+  const [showBundlePrompt, setShowBundlePrompt] = useState(false)
 
   useEffect(() => {
     checkUserAndFetchExam()
@@ -51,6 +53,19 @@ const ExaminationInstructions = () => {
       }
 
       setExamination(examData)
+
+      // Check if this exam is a free trial in a bundle
+      const { data: bundleData, error: bundleError } = await supabase
+        .from('exam_bundles')
+        .select('id, title, price, free_exam_ids')
+        .contains('free_exam_ids', [examId])
+        .eq('status', 'published')
+        .maybeSingle()
+
+      if (!bundleError && bundleData) {
+        setBundleInfo(bundleData)
+        setShowBundlePrompt(true)
+      }
 
       // Check previous attempts (for display only, no longer blocking)
       const { data: attempts, error: attemptsError } = await supabase
@@ -251,6 +266,64 @@ const ExaminationInstructions = () => {
   return (
     <div className="min-h-screen bg-gray-50 py-8">
       <div className="container mx-auto px-4 max-w-4xl">
+        {/* Bundle Purchase Prompt Modal */}
+        {showBundlePrompt && bundleInfo && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+            <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 animate-fade-in">
+              <div className="text-center mb-4">
+                <div className="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Award className="w-8 h-8 text-purple-600" />
+                </div>
+                <h3 className="text-xl font-bold text-gray-900 mb-2">
+                  🎁 Free Trial Test
+                </h3>
+                <p className="text-gray-600 text-sm">
+                  This mock test is part of our premium bundle
+                </p>
+              </div>
+              
+              <div className="bg-purple-50 border border-purple-200 rounded-lg p-4 mb-4">
+                <p className="font-semibold text-purple-900 mb-1">
+                  {bundleInfo.title}
+                </p>
+                <p className="text-sm text-purple-700">
+                  Get access to all tests in this series for just <span className="font-bold">₹{bundleInfo.price}</span>
+                </p>
+              </div>
+              
+              <div className="space-y-3 mb-6">
+                <div className="flex items-start gap-2 text-sm text-gray-700">
+                  <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
+                  <span>Try this test for free before purchasing</span>
+                </div>
+                <div className="flex items-start gap-2 text-sm text-gray-700">
+                  <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
+                  <span>Unlock all tests in the bundle after purchase</span>
+                </div>
+                <div className="flex items-start gap-2 text-sm text-gray-700">
+                  <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
+                  <span>Lifetime access to all mock tests</span>
+                </div>
+              </div>
+              
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setShowBundlePrompt(false)}
+                  className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition"
+                >
+                  Continue Free Trial
+                </button>
+                <button
+                  onClick={() => navigate(`/examination-bundles/${bundleInfo.id}`)}
+                  className="flex-1 px-4 py-2.5 bg-gradient-to-r from-purple-600 to-blue-600 text-white font-medium rounded-lg hover:opacity-90 transition"
+                >
+                  View Bundle
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Header */}
         <div className="bg-gradient-to-r from-purple-600 to-blue-600 rounded-2xl p-8 text-white mb-6">
           <div className="flex items-start justify-between mb-4">
