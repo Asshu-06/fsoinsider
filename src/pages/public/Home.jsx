@@ -98,16 +98,15 @@ const Home = () => {
 
             {/* Right Image */}
             <div className="relative">
-              <div className="relative aspect-[3/4] rounded-2xl overflow-hidden shadow-2xl bg-gray-800 max-w-sm mx-auto border-4 border-white/10">
-                <img
-                  src={settings.founder_image_url || settings.hero_image_url || '/src/assets/hero.png'}
-                  alt="FSO Exam Preparation"
-                  className="w-full h-full object-cover"
-                  onError={(e) => {
-                    e.target.src = 'https://images.unsplash.com/photo-1532094349884-543bc11b234d?w=600&h=800&fit=crop'
-                  }}
-                />
-              </div>
+              {(settings.founder_image_url || settings.hero_image_url) && (
+                <div className="relative aspect-[3/4] rounded-2xl overflow-hidden shadow-2xl bg-gray-800 max-w-sm mx-auto border-4 border-white/10">
+                  <img
+                    src={settings.founder_image_url || settings.hero_image_url}
+                    alt="FSO Exam Preparation"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              )}
             </div>
           </div>
         </div>
