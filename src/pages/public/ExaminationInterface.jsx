@@ -367,10 +367,10 @@ const ExaminationInterface = () => {
   const marked = markedForReview.size
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header with Timer */}
-      <div className="bg-white shadow-md sticky top-0 z-30">
-        <div className="container mx-auto px-4 py-4">
+    <div className="h-screen overflow-hidden flex flex-col bg-gray-50">
+      {/* Fixed Header with Timer */}
+      <div className="flex-shrink-0 bg-white shadow-md z-30">
+        <div className="px-4 py-4">
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-xl font-bold text-gray-900">{examination.title}</h1>
@@ -390,17 +390,19 @@ const ExaminationInterface = () => {
                 disabled={submitting}
                 className="px-6 py-2 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 transition disabled:opacity-50"
               >
-                {submitting ? 'Submitting...' : 'Submit Exam'}
+                {submitting ? 'Submitting..' : 'Submit Exam'}
               </button>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="container mx-auto px-4 py-6">
-        <div className="grid lg:grid-cols-4 gap-6">
-          {/* Question Panel */}
-          <div className="lg:col-span-3">
+      {/* Main Content Container - Split into Question Area and Palette */}
+      <div className="flex-1 flex overflow-hidden min-h-0">
+        {/* Left Side: Question Panel (Static, only scrolls if single question is too tall) */}
+        <div className="flex-1 overflow-y-auto px-4 py-6">
+          <div className="max-w-4xl">
+            {/* Question Card */}
             <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
               <div className="flex items-start justify-between mb-4">
                 <h2 className="text-lg font-bold text-gray-900">
@@ -464,7 +466,7 @@ const ExaminationInterface = () => {
             </div>
 
             {/* Navigation Buttons */}
-            <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center justify-between gap-4 pb-4">
               <button
                 onClick={() => setCurrentQuestionIndex(prev => Math.max(0, prev - 1))}
                 disabled={currentQuestionIndex === 0}
@@ -489,54 +491,56 @@ const ExaminationInterface = () => {
               </button>
             </div>
           </div>
+        </div>
 
-          {/* Question Navigator Sidebar */}
-          <div className="lg:col-span-1">
-            <div className="bg-white rounded-2xl shadow-lg p-6 sticky top-24">
-              <h3 className="font-bold text-gray-900 mb-4">Question Palette</h3>
-              
-              {/* Legend */}
-              <div className="space-y-2 mb-4 text-sm">
-                <div className="flex items-center gap-2">
-                  <div className="w-6 h-6 rounded bg-green-500"></div>
-                  <span>Answered ({answered})</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-6 h-6 rounded bg-orange-500"></div>
-                  <span>Marked ({marked})</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-6 h-6 rounded bg-gray-300"></div>
-                  <span>Not Answered ({notAnswered})</span>
-                </div>
+        {/* Right Side: Question Palette Sidebar (Independent Scroll) */}
+        <div className="flex-shrink-0 w-80 bg-white border-l border-gray-200 overflow-y-auto" style={{ scrollbarWidth: 'thin' }}>
+          <div className="p-6 sticky top-0 bg-white z-10 border-b border-gray-100">
+            <h3 className="font-bold text-gray-900 mb-4">Question Palette</h3>
+            
+            {/* Legend */}
+            <div className="space-y-2 text-sm">
+              <div className="flex items-center gap-2">
+                <div className="w-6 h-6 rounded bg-green-500"></div>
+                <span>Answered ({answered})</span>
               </div>
+              <div className="flex items-center gap-2">
+                <div className="w-6 h-6 rounded bg-orange-500"></div>
+                <span>Marked ({marked})</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-6 h-6 rounded bg-gray-300"></div>
+                <span>Not Answered ({notAnswered})</span>
+              </div>
+            </div>
+          </div>
 
-              {/* Question Grid */}
-              <div className="grid grid-cols-5 gap-2">
-                {questions.map((question, index) => {
-                  const status = getQuestionStatus(question)
-                  const isCurrent = index === currentQuestionIndex
-                  
-                  return (
-                    <button
-                      key={question.id}
-                      onClick={() => setCurrentQuestionIndex(index)}
-                      className={`w-10 h-10 rounded font-medium text-sm transition ${
-                        isCurrent
-                          ? 'ring-2 ring-purple-600 ring-offset-2'
-                          : ''
-                      } ${
-                        status === 'answered' ? 'bg-green-500 text-white hover:bg-green-600' :
-                        status === 'answered-marked' ? 'bg-green-500 text-white hover:bg-green-600' :
-                        status === 'marked' ? 'bg-orange-500 text-white hover:bg-orange-600' :
-                        'bg-gray-300 text-gray-700 hover:bg-gray-400'
-                      }`}
-                    >
-                      {index + 1}
-                    </button>
-                  )
-                })}
-              </div>
+          {/* Scrollable Question Grid */}
+          <div className="p-6">
+            <div className="grid grid-cols-5 gap-2">
+              {questions.map((question, index) => {
+                const status = getQuestionStatus(question)
+                const isCurrent = index === currentQuestionIndex
+                
+                return (
+                  <button
+                    key={question.id}
+                    onClick={() => setCurrentQuestionIndex(index)}
+                    className={`w-10 h-10 rounded font-medium text-sm transition ${
+                      isCurrent
+                        ? 'ring-2 ring-purple-600 ring-offset-2'
+                        : ''
+                    } ${
+                      status === 'answered' ? 'bg-green-500 text-white hover:bg-green-600' :
+                      status === 'answered-marked' ? 'bg-green-500 text-white hover:bg-green-600' :
+                      status === 'marked' ? 'bg-orange-500 text-white hover:bg-orange-600' :
+                      'bg-gray-300 text-gray-700 hover:bg-gray-400'
+                    }`}
+                  >
+                    {index + 1}
+                  </button>
+                )
+              })}
             </div>
           </div>
         </div>
