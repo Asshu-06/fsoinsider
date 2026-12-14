@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { Clock, ChevronLeft, ChevronRight, Flag, CheckCircle, Circle, AlertTriangle, Grid3x3, X } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
-
 const ExaminationInterface = () => {
   const { examId, attemptId } = useParams()
   const navigate = useNavigate()
