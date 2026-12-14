@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { Clock, ChevronLeft, ChevronRight, Flag, CheckCircle, Circle, AlertTriangle } from 'lucide-react'
+import { Clock, ChevronLeft, ChevronRight, Flag, CheckCircle, Circle, AlertTriangle, Grid3x3, X } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 
 const ExaminationInterface = () => {
@@ -16,6 +16,7 @@ const ExaminationInterface = () => {
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [autoSubmitted, setAutoSubmitted] = useState(false)
+  const [showMobilePalette, setShowMobilePalette] = useState(false)
 
   useEffect(() => {
     fetchExamData()
@@ -370,27 +371,35 @@ const ExaminationInterface = () => {
     <div className="h-screen overflow-hidden flex flex-col bg-gray-50">
       {/* Fixed Header with Timer */}
       <div className="flex-shrink-0 bg-white shadow-md z-30">
-        <div className="px-4 py-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-xl font-bold text-gray-900">{examination.title}</h1>
-              <div className="text-sm text-gray-600">
+        <div className="px-4 py-3 md:py-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex-1 min-w-0">
+              <h1 className="text-base md:text-xl font-bold text-gray-900 truncate">{examination.title}</h1>
+              <div className="text-xs md:text-sm text-gray-600">
                 Question {currentQuestionIndex + 1} of {questions.length}
               </div>
             </div>
-            <div className="flex items-center gap-6">
-              <div className={`flex items-center gap-2 px-4 py-2 rounded-lg ${
+            <div className="flex items-center gap-2 md:gap-6">
+              <div className={`flex items-center gap-1 md:gap-2 px-2 md:px-4 py-1.5 md:py-2 rounded-lg text-sm md:text-base ${
                 timeRemaining < 300 ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'
               }`}>
-                <Clock className="w-5 h-5" />
-                <span className="text-lg font-bold font-mono">{formatTime(timeRemaining)}</span>
+                <Clock className="w-4 h-4 md:w-5 md:h-5" />
+                <span className="font-bold font-mono">{formatTime(timeRemaining)}</span>
               </div>
               <button
                 onClick={() => handleSubmit(false)}
                 disabled={submitting}
-                className="px-6 py-2 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 transition disabled:opacity-50"
+                className="hidden sm:flex px-4 md:px-6 py-2 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 transition disabled:opacity-50 text-sm md:text-base"
               >
-                {submitting ? 'Submitting..' : 'Submit Exam'}
+                {submitting ? 'Submitting..' : 'Submit'}
+              </button>
+              {/* Mobile Palette Toggle */}
+              <button
+                onClick={() => setShowMobilePalette(true)}
+                className="md:hidden p-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition"
+                title="Question Palette"
+              >
+                <Grid3x3 className="w-5 h-5" />
               </button>
             </div>
           </div>
@@ -493,8 +502,8 @@ const ExaminationInterface = () => {
           </div>
         </div>
 
-        {/* Right Side: Question Palette Sidebar (Independent Scroll) */}
-        <div className="flex-shrink-0 w-80 bg-white border-l border-gray-200 overflow-y-auto" style={{ scrollbarWidth: 'thin' }}>
+        {/* Right Side: Question Palette Sidebar (Desktop) / Drawer (Mobile) */}
+        <div className="hidden md:flex md:flex-shrink-0 md:w-80 bg-white border-l border-gray-200 overflow-y-auto" style={{ scrollbarWidth: 'thin' }}>
           <div className="p-6 sticky top-0 bg-white z-10 border-b border-gray-100">
             <h3 className="font-bold text-gray-900 mb-4">Question Palette</h3>
             
@@ -545,6 +554,88 @@ const ExaminationInterface = () => {
           </div>
         </div>
       </div>
+
+      {/* Mobile Question Palette Drawer */}
+      {showMobilePalette && (
+        <div className="md:hidden fixed inset-0 z-50 flex items-end justify-center bg-black/50" onClick={() => setShowMobilePalette(false)}>
+          <div className="bg-white w-full max-h-[85vh] rounded-t-3xl shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            {/* Drawer Header */}
+            <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 rounded-t-3xl">
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-bold text-gray-900">Question Palette</h3>
+                <button
+                  onClick={() => setShowMobilePalette(false)}
+                  className="p-2 hover:bg-gray-100 rounded-full transition"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              
+              {/* Legend */}
+              <div className="mt-4 flex flex-wrap gap-3 text-xs">
+                <div className="flex items-center gap-2">
+                  <div className="w-5 h-5 rounded bg-green-500"></div>
+                  <span>Answered ({answered})</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="w-5 h-5 rounded bg-orange-500"></div>
+                  <span>Marked ({marked})</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="w-5 h-5 rounded bg-gray-300"></div>
+                  <span>Not Answered ({notAnswered})</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Scrollable Question Grid */}
+            <div className="overflow-y-auto px-6 py-4" style={{ maxHeight: 'calc(85vh - 140px)' }}>
+              <div className="grid grid-cols-5 gap-3">
+                {questions.map((question, index) => {
+                  const status = getQuestionStatus(question)
+                  const isCurrent = index === currentQuestionIndex
+                  
+                  return (
+                    <button
+                      key={question.id}
+                      onClick={() => {
+                        setCurrentQuestionIndex(index)
+                        setShowMobilePalette(false)
+                      }}
+                      className={`aspect-square rounded-lg font-medium text-sm transition ${
+                        isCurrent
+                          ? 'ring-2 ring-purple-600 ring-offset-2'
+                          : ''
+                      } ${
+                        status === 'answered' ? 'bg-green-500 text-white' :
+                        status === 'answered-marked' ? 'bg-green-500 text-white' :
+                        status === 'marked' ? 'bg-orange-500 text-white' :
+                        'bg-gray-300 text-gray-700'
+                      }`}
+                    >
+                      {index + 1}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            {/* Drawer Footer with Submit Button */}
+            <div className="sticky bottom-0 bg-white border-t border-gray-200 px-6 py-4">
+              <button
+                onClick={() => {
+                  setShowMobilePalette(false)
+                  handleSubmit(false)
+                }}
+                disabled={submitting}
+                className="w-full px-6 py-3 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 transition disabled:opacity-50"
+              >
+                {submitting ? 'Submitting...' : 'Submit Exam'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Warning Modal for Time Running Out */}
       {timeRemaining > 0 && timeRemaining < 60 && (
