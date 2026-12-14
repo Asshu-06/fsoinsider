@@ -331,10 +331,10 @@ const Examinations = () => {
         </div>
       </section>
 
-      {/* Search and Filter */}
+      {/* Search and Filter - Stack on Mobile */}
       <section className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1280px] -mt-6 relative z-20">
         <div className="bg-white rounded-xl shadow-lg p-4 md:p-5 border border-[#E2E8F0]">
-          <div className="grid md:grid-cols-3 gap-3 md:gap-4">
+          <div className="flex flex-col md:grid md:grid-cols-3 gap-3 md:gap-4">
             <div className="relative">
               <input
                 type="text"
@@ -503,7 +503,7 @@ const Examinations = () => {
             <div className="text-[16px] md:text-[18px] text-gray-600 font-body">No examinations found</div>
           </div>
         ) : (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">
             {examinations.map((exam) => {
               const hasAccess = exam.is_free || exam.is_bundle_free_trial || !exam.requires_payment || 
                 userExamAccess.find(
