@@ -24,6 +24,7 @@ const ManageBundleExams = () => {
   // Global settings for bulk uploaded exams
   const [globalSettings, setGlobalSettings] = useState({
     category_id: '',
+    subcategory_id: '',
     duration_minutes: 60,
     marks_per_question: 1,
     negative_marks: 0,
@@ -33,6 +34,7 @@ const ManageBundleExams = () => {
   })
   
   const [categories, setCategories] = useState([])
+  const [subcategories, setSubcategories] = useState([])
 
   useEffect(() => {
     fetchBundle()
@@ -70,6 +72,27 @@ const ManageBundleExams = () => {
       setCategories(data || [])
     } catch (error) {
       console.error('Error fetching categories:', error)
+    }
+  }
+
+  const fetchSubcategories = async (categoryId) => {
+    if (!categoryId) {
+      setSubcategories([])
+      return
+    }
+    
+    try {
+      const { data, error } = await supabase
+        .from('exam_subcategories')
+        .select('*')
+        .eq('category_id', categoryId)
+        .order('name')
+
+      if (error) throw error
+      setSubcategories(data || [])
+    } catch (error) {
+      console.error('Error fetching subcategories:', error)
+      setSubcategories([])
     }
   }
 
@@ -324,6 +347,7 @@ const ManageBundleExams = () => {
         // Create examination record
         const examData = {
           category_id: globalSettings.category_id,
+          subcategory_id: globalSettings.subcategory_id || null,
           title: parsedFile.title,
           description: `Auto-generated from ${parsedFile.filename}`,
           duration_minutes: globalSettings.duration_minutes,
@@ -888,13 +912,34 @@ const ManageBundleExams = () => {
               <label className="block text-gray-700 font-medium mb-2 text-sm">Category *</label>
               <select
                 value={globalSettings.category_id}
-                onChange={(e) => setGlobalSettings({ ...globalSettings, category_id: e.target.value })}
+                onChange={(e) => {
+                  const categoryId = e.target.value
+                  setGlobalSettings({ ...globalSettings, category_id: categoryId, subcategory_id: '' })
+                  fetchSubcategories(categoryId)
+                }}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
               >
                 <option value="">Select Category</option>
                 {categories.map((category) => (
                   <option key={category.id} value={category.id}>
                     {category.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-gray-700 font-medium mb-2 text-sm">Sub-Category</label>
+              <select
+                value={globalSettings.subcategory_id}
+                onChange={(e) => setGlobalSettings({ ...globalSettings, subcategory_id: e.target.value })}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                disabled={!globalSettings.category_id}
+              >
+                <option value="">Select Sub-Category (Optional)</option>
+                {subcategories.map((subcategory) => (
+                  <option key={subcategory.id} value={subcategory.id}>
+                    {subcategory.name}
                   </option>
                 ))}
               </select>
