@@ -137,9 +137,18 @@ const ExaminationBundleDetail = () => {
         .eq('bundle_id', bundleId)
         .order('display_order')
 
-      if (ebooksError) throw ebooksError
-
-      setEbooks(ebooksData || [])
+      // Handle ebooks gracefully - don't fail if table doesn't exist
+      if (ebooksError) {
+        if (ebooksError.code === '42P01' || ebooksError.message?.includes('does not exist')) {
+          console.warn('bundle_ebooks table does not exist - skipping ebooks')
+          setEbooks([])
+        } else {
+          console.error('Error fetching ebooks:', ebooksError)
+          setEbooks([])
+        }
+      } else {
+        setEbooks(ebooksData || [])
+      }
     } catch (error) {
       console.error('Error fetching bundle details:', error)
       showToast.error('Bundle not found')

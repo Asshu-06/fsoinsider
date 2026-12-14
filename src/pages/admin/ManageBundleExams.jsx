@@ -122,11 +122,23 @@ const ManageBundleExams = () => {
         .eq('bundle_id', bundleId)
         .order('display_order')
 
-      if (error) throw error
+      if (error) {
+        // Check if table doesn't exist
+        if (error.code === '42P01' || error.message.includes('does not exist')) {
+          console.warn('bundle_ebooks table does not exist - feature disabled')
+          setEbooks([])
+          return
+        }
+        throw error
+      }
       setEbooks(data || [])
     } catch (error) {
       console.error('Error fetching bundle ebooks:', error)
-      showToast.error('Failed to load ebooks')
+      // Don't show error toast if table doesn't exist - just log it
+      if (!error.message?.includes('does not exist')) {
+        showToast.error('Failed to load ebooks')
+      }
+      setEbooks([])
     }
   }
 
@@ -138,10 +150,19 @@ const ManageBundleExams = () => {
         .select('id, title, thumbnail_url, price')
         .order('title')
 
-      if (error) throw error
+      if (error) {
+        // Check if table doesn't exist
+        if (error.code === '42P01' || error.message.includes('does not exist')) {
+          console.warn('ebooks table does not exist - feature disabled')
+          setAvailableEbooks([])
+          return
+        }
+        throw error
+      }
       setAvailableEbooks(data || [])
     } catch (error) {
       console.error('Error fetching available ebooks:', error)
+      setAvailableEbooks([])
     }
   }
 
