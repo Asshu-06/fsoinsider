@@ -439,8 +439,8 @@ const ManageExamQuestions = () => {
             return (
               <div key={question.id} className="bg-white rounded-lg shadow hover:shadow-md transition">
                 <div className="p-6">
-                  {/* Question Header */}
-                  <div className="flex items-start justify-between mb-4">
+                  {/* Question Header - Stack on Mobile */}
+                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-4">
                     <div className="flex-1">
                       <div className="flex items-center gap-3 mb-2">
                         <span className="px-3 py-1 bg-blue-100 text-blue-800 text-sm font-medium rounded-full">
@@ -467,21 +467,21 @@ const ManageExamQuestions = () => {
                       )}
                     </div>
                     
-                    {/* Action Buttons */}
-                    <div className="flex items-center gap-2 ml-4">
+                    {/* Action Buttons - Stack on Mobile */}
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 mt-4 sm:mt-0 sm:ml-4">
                       {isEditing ? (
                         <>
                           <button
                             onClick={() => handleEditQuestion(question.id)}
                             disabled={loading}
-                            className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition flex items-center gap-2 disabled:opacity-50"
+                            className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition flex items-center justify-center gap-2 disabled:opacity-50 text-sm"
                           >
                             <Save className="w-4 h-4" />
                             Save
                           </button>
                           <button
                             onClick={cancelEditing}
-                            className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition flex items-center gap-2"
+                            className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition flex items-center justify-center gap-2 text-sm"
                           >
                             <X className="w-4 h-4" />
                             Cancel
