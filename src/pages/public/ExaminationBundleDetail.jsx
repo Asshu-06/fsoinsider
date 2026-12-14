@@ -587,15 +587,6 @@ const ExaminationBundleDetail = () => {
           {/* Sidebar - Purchase Card */}
           <div className="lg:col-span-1">
             <div className="bg-white rounded-2xl shadow-lg p-6 sticky top-6">
-              {/* Thumbnail */}
-              {bundle.thumbnail_url && (
-                <img
-                  src={bundle.thumbnail_url}
-                  alt={bundle.title}
-                  className="w-full h-48 object-cover rounded-lg mb-4"
-                />
-              )}
-
               {/* Price */}
               <div className="mb-6">
                 <div className="flex items-baseline gap-3 mb-2">
