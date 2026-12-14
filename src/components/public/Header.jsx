@@ -19,8 +19,23 @@ const Header = () => {
   const [searchQuery, setSearchQuery] = useState('')
   const [showSearchResults, setShowSearchResults] = useState(false)
   const [searchResults, setSearchResults] = useState({ ebooks: [], courses: [], blogs: [] })
+  const [scrolled, setScrolled] = useState(false)
 
   const isActive = (path) => location.pathname === path
+
+  // Scroll listener to hide/show top strip
+  useEffect(() => {
+    const handleScroll = () => {
+      if (window.scrollY > 50) {
+        setScrolled(true)
+      } else {
+        setScrolled(false)
+      }
+    }
+
+    window.addEventListener('scroll', handleScroll)
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [])
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -110,9 +125,11 @@ const Header = () => {
   ]
 
   return (
-    <header className="bg-white text-navy sticky top-0 z-50 shadow-sm">
-      {/* TOP STRIP: Logo, Search, Social, Auth */}
-      <div className="border-b border-gray-200">
+    <header className="sticky top-0 z-50">
+      {/* TOP STRIP: Logo, Search, Social, Auth - Hides on Scroll */}
+      <div className={`bg-white text-navy border-b border-gray-200 transition-all duration-300 ${
+        scrolled ? '-translate-y-full opacity-0 h-0 overflow-hidden' : 'translate-y-0 opacity-100'
+      }`}>
         <div className="container mx-auto px-4">
           <div className="flex items-center justify-between py-3">
             {/* Logo - Left */}
@@ -295,8 +312,10 @@ const Header = () => {
         </div>
       </div>
 
-      {/* BOTTOM NAVIGATION STRIP */}
-      <div className="bg-[#062C45]">
+      {/* BOTTOM NAVIGATION STRIP - Always Visible, Sticky */}
+      <div className={`bg-[#062C45] transition-shadow duration-300 ${
+        scrolled ? 'shadow-lg' : 'shadow-sm'
+      }`}>
         <div className="container mx-auto px-4">
           <nav className="hidden lg:flex items-center gap-1">
             {/* Home */}
