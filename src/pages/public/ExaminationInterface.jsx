@@ -526,7 +526,7 @@ const ExaminationInterface = () => {
 
           {/* Scrollable Question Grid */}
           <div className="p-6">
-            <div className="grid grid-cols-5 gap-2">
+            <div className="grid grid-cols-5 gap-1.5">
               {questions.map((question, index) => {
                 const status = getQuestionStatus(question)
                 const isCurrent = index === currentQuestionIndex
@@ -535,7 +535,7 @@ const ExaminationInterface = () => {
                   <button
                     key={question.id}
                     onClick={() => setCurrentQuestionIndex(index)}
-                    className={`w-12 h-12 flex items-center justify-center rounded font-medium text-sm transition ${
+                    className={`w-11 h-11 flex items-center justify-center rounded font-medium text-xs transition ${
                       isCurrent
                         ? 'ring-2 ring-purple-600 ring-offset-2'
                         : ''
