@@ -521,31 +521,37 @@ const ExaminationInterface = () => {
           </div>
         </div>
 
-        {/* Right Side: Question Palette Sidebar (Desktop) / Drawer (Mobile) */}
-        <div className="hidden md:flex md:flex-shrink-0 md:w-80 bg-white border-l border-gray-200 overflow-y-auto" style={{ scrollbarWidth: 'thin' }}>
-          <div className="p-6 sticky top-0 bg-white z-10 border-b border-gray-100">
-            <h3 className="font-bold text-gray-900 mb-4">Question Palette</h3>
-            
-            {/* Legend */}
-            <div className="space-y-2 text-sm">
-              <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded bg-green-500"></div>
-                <span>Answered ({answered})</span>
+        {/* Right Side: Question Palette Sidebar (Desktop) - Clean Vertical Layout */}
+        <div className="hidden md:flex md:flex-col md:flex-shrink-0 md:w-80 bg-white border-l border-gray-200 overflow-hidden">
+          {/* Header Section - Sticky */}
+          <div className="flex-shrink-0 px-6 py-4 border-b border-gray-200">
+            <h3 className="text-lg font-bold text-gray-900">Question Palette</h3>
+          </div>
+
+          {/* Status Legend Section - Sticky */}
+          <div className="flex-shrink-0 px-6 py-4 border-b border-gray-200 bg-gray-50">
+            <div className="space-y-3">
+              <div className="flex items-center gap-3">
+                <div className="w-6 h-6 rounded bg-green-500 flex-shrink-0"></div>
+                <span className="text-sm text-gray-700">Answered ({answered})</span>
               </div>
-              <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded bg-orange-500"></div>
-                <span>Marked ({marked})</span>
+              <div className="flex items-center gap-3">
+                <div className="w-6 h-6 rounded bg-orange-500 flex-shrink-0"></div>
+                <span className="text-sm text-gray-700">Marked ({marked})</span>
               </div>
-              <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded bg-gray-300"></div>
-                <span>Not Answered ({notAnswered})</span>
+              <div className="flex items-center gap-3">
+                <div className="w-6 h-6 rounded bg-gray-300 flex-shrink-0"></div>
+                <span className="text-sm text-gray-700">Not Answered ({notAnswered})</span>
               </div>
             </div>
           </div>
 
-          {/* Scrollable Question Grid */}
-          <div className="p-6">
-            <div className="grid grid-cols-5 gap-1.5">
+          {/* Scrollable Question Grid Section */}
+          <div className="flex-1 overflow-y-auto overflow-x-hidden p-6">
+            <div 
+              className="grid gap-2.5"
+              style={{ gridTemplateColumns: 'repeat(5, minmax(0, 1fr))' }}
+            >
               {questions.map((question, index) => {
                 const status = getQuestionStatus(question)
                 const isCurrent = index === currentQuestionIndex
@@ -554,15 +560,16 @@ const ExaminationInterface = () => {
                   <button
                     key={question.id}
                     onClick={() => setCurrentQuestionIndex(index)}
-                    className={`w-11 h-11 flex items-center justify-center rounded font-medium text-xs transition ${
+                    style={{ aspectRatio: '1 / 1' }}
+                    className={`flex items-center justify-center rounded-lg font-medium text-sm transition-all ${
                       isCurrent
-                        ? 'ring-2 ring-purple-600 ring-offset-2'
-                        : ''
+                        ? 'border-2 border-purple-600 bg-purple-50'
+                        : 'border border-transparent'
                     } ${
                       status === 'answered' ? 'bg-green-500 text-white hover:bg-green-600' :
                       status === 'answered-marked' ? 'bg-green-500 text-white hover:bg-green-600' :
                       status === 'marked' ? 'bg-orange-500 text-white hover:bg-orange-600' :
-                      'bg-gray-300 text-gray-700 hover:bg-gray-400'
+                      'bg-gray-200 text-gray-700 hover:bg-gray-300'
                     }`}
                   >
                     {index + 1}
