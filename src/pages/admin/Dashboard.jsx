@@ -117,16 +117,23 @@ const Dashboard = () => {
   const fetchSalesData = async () => {
     try {
       const currentYear = new Date().getFullYear()
-      const startOfYear = new Date(currentYear, 0, 1).toISOString()
+      const currentMonth = new Date().getMonth()
       
-      console.log('Fetching sales data for year:', currentYear)
+      // Fetch purchases from last 12 months instead of just current year
+      const twelveMonthsAgo = new Date()
+      twelveMonthsAgo.setMonth(twelveMonthsAgo.getMonth() - 11)
+      twelveMonthsAgo.setDate(1)
+      twelveMonthsAgo.setHours(0, 0, 0, 0)
       
-      // Fetch ALL purchases for this year, then filter in JavaScript
+      console.log('Fetching sales data from:', twelveMonthsAgo.toISOString())
+      console.log('Current year:', currentYear, 'Current month:', currentMonth)
+      
+      // Fetch ALL purchases from last 12 months
       const { data: allPurchases, error } = await supabase
         .from('purchases')
         .select('amount, created_at, course_id, ebook_id, purchase_type')
         .eq('payment_status', 'completed')
-        .gte('created_at', startOfYear)
+        .gte('created_at', twelveMonthsAgo.toISOString())
 
       if (error) {
         console.error('Error fetching purchases:', error)
@@ -136,7 +143,7 @@ const Dashboard = () => {
         return
       }
 
-      console.log('All purchases fetched:', allPurchases?.length || 0)
+      console.log('All purchases fetched:', allPurchases?.length || 0, allPurchases)
 
       // Filter course purchases (has course_id OR purchase_type='course')
       const coursePurchases = (allPurchases || []).filter(p => 
@@ -148,10 +155,10 @@ const Dashboard = () => {
         p.ebook_id || p.purchase_type === 'ebook'
       )
 
-      console.log('Course purchases:', coursePurchases.length)
-      console.log('Ebook purchases:', ebookPurchases.length)
+      console.log('Course purchases:', coursePurchases.length, coursePurchases)
+      console.log('Ebook purchases:', ebookPurchases.length, ebookPurchases)
 
-      // Process data by month
+      // Process data by month (last 12 months)
       const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
       
       const courseData = months.map((month, index) => ({
@@ -167,19 +174,33 @@ const Dashboard = () => {
       }))
 
       coursePurchases.forEach(purchase => {
-        const month = new Date(purchase.created_at).getMonth()
-        courseData[month].revenue += purchase.amount || 0
-        courseData[month].sales += 1
+        const purchaseDate = new Date(purchase.created_at)
+        const month = purchaseDate.getMonth()
+        const year = purchaseDate.getFullYear()
+        
+        // Only include if it's from current year
+        if (year === currentYear) {
+          courseData[month].revenue += purchase.amount || 0
+          courseData[month].sales += 1
+          console.log(`Added course purchase: Month ${month}, Amount: ${purchase.amount}`)
+        }
       })
 
       ebookPurchases.forEach(purchase => {
-        const month = new Date(purchase.created_at).getMonth()
-        ebookData[month].revenue += purchase.amount || 0
-        ebookData[month].sales += 1
+        const purchaseDate = new Date(purchase.created_at)
+        const month = purchaseDate.getMonth()
+        const year = purchaseDate.getFullYear()
+        
+        // Only include if it's from current year
+        if (year === currentYear) {
+          ebookData[month].revenue += purchase.amount || 0
+          ebookData[month].sales += 1
+          console.log(`Added ebook purchase: Month ${month}, Amount: ${purchase.amount}`)
+        }
       })
 
-      console.log('Course Sales Data:', courseData)
-      console.log('Ebook Sales Data:', ebookData)
+      console.log('Final Course Sales Data:', courseData)
+      console.log('Final Ebook Sales Data:', ebookData)
 
       // Always set data even if it's all zeros - this will show the chart axes
       setCourseSales(courseData)
