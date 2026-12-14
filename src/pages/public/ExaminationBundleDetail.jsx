@@ -409,16 +409,16 @@ const ExaminationBundleDetail = () => {
                 Included Examinations ({exams.length})
               </h2>
 
-              {/* Category Tabs */}
+              {/* Category Tabs - Horizontally Scrollable on Mobile */}
               {availableTabs.length > 0 && (
-                <div className="mb-4 border-b border-gray-200">
-                  <div className="flex flex-wrap gap-2 -mb-px">
+                <div className="mb-4 border-b border-gray-200 -mx-6 px-6 md:mx-0 md:px-0">
+                  <div className="flex gap-2 -mb-px overflow-x-auto scrollbar-hide whitespace-nowrap pb-2">
                     <button
                       onClick={() => {
                         setActiveTab('all')
                         setSelectedSubcategory('all')
                       }}
-                      className={`px-4 py-2 font-medium text-sm rounded-t-lg transition ${
+                      className={`px-4 py-2 font-medium text-sm rounded-t-lg transition flex-shrink-0 ${
                         activeTab === 'all'
                           ? 'border-b-2 border-purple-600 text-purple-600'
                           : 'text-gray-600 hover:text-purple-600 hover:border-b-2 hover:border-gray-300'
@@ -433,7 +433,7 @@ const ExaminationBundleDetail = () => {
                           setActiveTab(category.id)
                           setSelectedSubcategory('all')
                         }}
-                        className={`px-4 py-2 font-medium text-sm rounded-t-lg transition ${
+                        className={`px-4 py-2 font-medium text-sm rounded-t-lg transition flex-shrink-0 ${
                           activeTab === category.id
                             ? 'border-b-2 border-purple-600 text-purple-600'
                             : 'text-gray-600 hover:text-purple-600 hover:border-b-2 hover:border-gray-300'
@@ -446,13 +446,13 @@ const ExaminationBundleDetail = () => {
                 </div>
               )}
 
-              {/* Subcategory Pills */}
+              {/* Subcategory Pills - Horizontally Scrollable on Mobile */}
               {availableSubcategories.length > 0 && activeTab !== 'all' && (
-                <div className="mb-4">
-                  <div className="flex flex-wrap gap-2">
+                <div className="mb-4 -mx-6 px-6 md:mx-0 md:px-0">
+                  <div className="flex gap-2 overflow-x-auto scrollbar-hide whitespace-nowrap pb-2">
                     <button
                       onClick={() => setSelectedSubcategory('all')}
-                      className={`px-4 py-1.5 rounded-full text-sm font-medium transition ${
+                      className={`px-4 py-1.5 rounded-full text-sm font-medium transition flex-shrink-0 ${
                         selectedSubcategory === 'all'
                           ? 'bg-purple-600 text-white'
                           : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
@@ -470,7 +470,7 @@ const ExaminationBundleDetail = () => {
                         <button
                           key={subcategory.id}
                           onClick={() => setSelectedSubcategory(subcategory.id)}
-                          className={`px-4 py-1.5 rounded-full text-sm font-medium transition ${
+                          className={`px-4 py-1.5 rounded-full text-sm font-medium transition flex-shrink-0 ${
                             selectedSubcategory === subcategory.id
                               ? 'bg-purple-600 text-white'
                               : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
