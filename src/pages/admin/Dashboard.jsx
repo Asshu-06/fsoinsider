@@ -22,8 +22,13 @@ const Dashboard = () => {
     coursePurchases: 0,
     totalRevenue: 0
   })
-  const [courseSales, setCourseSales] = useState([])
-  const [ebookSales, setEbookSales] = useState([])
+  
+  // Initialize with empty monthly data to show chart axes
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  const initialMonthlyData = months.map(month => ({ month, revenue: 0, sales: 0 }))
+  
+  const [courseSales, setCourseSales] = useState(initialMonthlyData)
+  const [ebookSales, setEbookSales] = useState(initialMonthlyData)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -114,6 +119,8 @@ const Dashboard = () => {
       const currentYear = new Date().getFullYear()
       const startOfYear = new Date(currentYear, 0, 1).toISOString()
       
+      console.log('Fetching sales data for year:', currentYear)
+      
       // Fetch ALL purchases for this year, then filter in JavaScript
       const { data: allPurchases, error } = await supabase
         .from('purchases')
@@ -123,10 +130,13 @@ const Dashboard = () => {
 
       if (error) {
         console.error('Error fetching purchases:', error)
+        // Return dummy data to show charts even with no purchases
+        setCourseSales(getDummyMonthlyData())
+        setEbookSales(getDummyMonthlyData())
         return
       }
 
-      console.log('All purchases fetched:', allPurchases)
+      console.log('All purchases fetched:', allPurchases?.length || 0)
 
       // Filter course purchases (has course_id OR purchase_type='course')
       const coursePurchases = (allPurchases || []).filter(p => 
@@ -138,8 +148,8 @@ const Dashboard = () => {
         p.ebook_id || p.purchase_type === 'ebook'
       )
 
-      console.log('Course purchases:', coursePurchases)
-      console.log('Ebook purchases:', ebookPurchases)
+      console.log('Course purchases:', coursePurchases.length)
+      console.log('Ebook purchases:', ebookPurchases.length)
 
       // Process data by month
       const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -171,11 +181,25 @@ const Dashboard = () => {
       console.log('Course Sales Data:', courseData)
       console.log('Ebook Sales Data:', ebookData)
 
+      // Always set data even if it's all zeros - this will show the chart axes
       setCourseSales(courseData)
       setEbookSales(ebookData)
     } catch (error) {
       console.error('Error fetching sales data:', error)
+      // Set dummy data to show charts
+      setCourseSales(getDummyMonthlyData())
+      setEbookSales(getDummyMonthlyData())
     }
+  }
+
+  // Helper function to generate dummy monthly data
+  const getDummyMonthlyData = () => {
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+    return months.map(month => ({
+      month,
+      revenue: 0,
+      sales: 0
+    }))
   }
 
   const statCards = [
