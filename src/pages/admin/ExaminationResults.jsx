@@ -321,7 +321,7 @@ const ExaminationResults = () => {
               <div className="space-y-4">
                 {selectedResult.answers?.map((answer, index) => {
                   const question = answer.exam_questions
-                  const correctOption = question.exam_answer_keys[0]?.correct_option
+                  const correctOption = question?.exam_answer_keys?.[0]?.correct_option || null
                   const isCorrect = answer.is_correct
 
                   return (
@@ -342,9 +342,9 @@ const ExaminationResults = () => {
                           <span className="text-gray-600 font-medium">Not Answered</span>
                         )}
                       </div>
-                      <p className="text-gray-900 mb-3">{question.question_text}</p>
+                      <p className="text-gray-900 mb-3">{question?.question_text || 'Question text not available'}</p>
                       <div className="space-y-2">
-                        {question.exam_question_options.map(option => (
+                        {question?.exam_question_options?.map(option => (
                           <div
                             key={option.id}
                             className={`p-2 rounded ${
