@@ -85,13 +85,13 @@ const Examinations = () => {
         try {
           const { data: bundleData } = await supabase
             .from('bundle_exams')
-            .select('examination_id, exam_bundles(id, title)')
-            .in('examination_id', examIds)
+            .select('exam_id, exam_bundles(id, title)')
+            .in('exam_id', examIds)
           
           // Merge data with examinations
           data.forEach(exam => {
             exam.question_count = countMap[exam.id] || 0
-            exam.bundle_exams = bundleData ? bundleData.filter(b => b.examination_id === exam.id) : []
+            exam.bundle_exams = bundleData ? bundleData.filter(b => b.exam_id === exam.id) : []
           })
         } catch (bundleError) {
           // Silently fail if bundle tables don't exist

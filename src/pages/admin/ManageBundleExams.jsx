@@ -30,7 +30,8 @@ const ManageBundleExams = () => {
     negative_marks: 0,
     passing_marks: 40,
     max_attempts: 1,
-    published: false
+    published: false,
+    is_free: false
   })
   
   const [categories, setCategories] = useState([])
@@ -356,10 +357,10 @@ const ManageBundleExams = () => {
           negative_marks: globalSettings.negative_marks,
           passing_marks: globalSettings.passing_marks,
           max_attempts: globalSettings.max_attempts,
-          is_free: false,
-          requires_payment: true,
-          price: bundle?.price || 0,
-          access_duration_days: bundle?.validity_days,
+          is_free: globalSettings.is_free,
+          requires_payment: !globalSettings.is_free,
+          price: globalSettings.is_free ? 0 : (bundle?.price || 0),
+          access_duration_days: globalSettings.is_free ? null : bundle?.validity_days,
           published: globalSettings.published,
           created_by: user?.id || null
         }
@@ -966,6 +967,18 @@ const ManageBundleExams = () => {
                 step="0.5"
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
               />
+            </div>
+
+            <div className="flex items-center">
+              <label className="flex items-center cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={globalSettings.is_free}
+                  onChange={(e) => setGlobalSettings({ ...globalSettings, is_free: e.target.checked })}
+                  className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                />
+                <span className="ml-2 text-gray-700 font-medium text-sm">Mark as Free (No Payment Required)</span>
+              </label>
             </div>
           </div>
         </div>
