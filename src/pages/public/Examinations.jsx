@@ -503,7 +503,148 @@ const Examinations = () => {
             <div className="text-[16px] md:text-[18px] text-gray-600 font-body">No examinations found</div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">
+          <>
+            {/* 2-Column Layout for Free Mock Tests */}
+            {freeOnly ? (
+              <div className="space-y-6">
+                {/* 2-Column Grid with Divider */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 relative">
+                  {/* Vertical Divider Line (Desktop Only) */}
+                  <div className="hidden lg:block absolute left-1/2 top-0 bottom-0 w-px bg-gray-200 -translate-x-1/2"></div>
+                  
+                  {/* Left Column */}
+                  <div className="flex flex-col gap-3">
+                    {examinations.slice(0, Math.ceil(examinations.length / 2)).map((exam) => {
+                      const hasAccess = exam.is_free || exam.is_bundle_free_trial || !exam.requires_payment || 
+                        userExamAccess.find(
+                          access => access.examination_id === exam.id && 
+                          access.is_active && 
+                          (!access.access_expires_at || new Date(access.access_expires_at) > new Date())
+                        )
+                      const isLocked = exam.requires_payment && !exam.is_free && !exam.is_bundle_free_trial && !hasAccess
+
+                      return (
+                        <div
+                          key={exam.id}
+                          className="bg-white rounded-lg shadow-sm hover:shadow-md transition border border-gray-200 p-4 flex items-center justify-between gap-4"
+                        >
+                          {/* Left Side: Title + Metadata */}
+                          <div className="flex-1 min-w-0">
+                            {/* Title Row with Free Badge */}
+                            <div className="flex items-center gap-2 mb-2">
+                              <h3 className="text-[15px] md:text-[16px] font-bold text-gray-900 font-heading truncate">
+                                {exam.title}
+                              </h3>
+                              {exam.is_free && (
+                                <span className="px-2.5 py-0.5 bg-sky-100 text-sky-700 text-[11px] font-semibold rounded-full whitespace-nowrap flex-shrink-0">
+                                  Free
+                                </span>
+                              )}
+                            </div>
+                            
+                            {/* Metadata Row */}
+                            <div className="flex items-center gap-2 text-[12px] md:text-[13px] text-gray-600 font-body flex-wrap">
+                              {exam.exam_categories && (
+                                <span className="px-2 py-0.5 bg-gray-100 text-gray-700 rounded">
+                                  {exam.exam_categories.name}
+                                </span>
+                              )}
+                              <span>•</span>
+                              <span>{getQuestionCount(exam)} Questions</span>
+                              <span>•</span>
+                              <span>{exam.duration_minutes} Mins</span>
+                              <span>•</span>
+                              <span>{exam.total_marks} Marks</span>
+                            </div>
+                          </div>
+                          
+                          {/* Right Side: CTA Button */}
+                          <button
+                            onClick={() => handleStartExam(exam)}
+                            className="px-5 py-2 border-2 border-teal text-teal bg-white hover:bg-sky-50 rounded-md font-semibold text-[13px] whitespace-nowrap transition flex-shrink-0"
+                          >
+                            Take Test
+                          </button>
+                        </div>
+                      )
+                    })}
+                  </div>
+                  
+                  {/* Right Column */}
+                  <div className="flex flex-col gap-3">
+                    {examinations.slice(Math.ceil(examinations.length / 2)).map((exam) => {
+                      const hasAccess = exam.is_free || exam.is_bundle_free_trial || !exam.requires_payment || 
+                        userExamAccess.find(
+                          access => access.examination_id === exam.id && 
+                          access.is_active && 
+                          (!access.access_expires_at || new Date(access.access_expires_at) > new Date())
+                        )
+                      const isLocked = exam.requires_payment && !exam.is_free && !exam.is_bundle_free_trial && !hasAccess
+
+                      return (
+                        <div
+                          key={exam.id}
+                          className="bg-white rounded-lg shadow-sm hover:shadow-md transition border border-gray-200 p-4 flex items-center justify-between gap-4"
+                        >
+                          {/* Left Side: Title + Metadata */}
+                          <div className="flex-1 min-w-0">
+                            {/* Title Row with Free Badge */}
+                            <div className="flex items-center gap-2 mb-2">
+                              <h3 className="text-[15px] md:text-[16px] font-bold text-gray-900 font-heading truncate">
+                                {exam.title}
+                              </h3>
+                              {exam.is_free && (
+                                <span className="px-2.5 py-0.5 bg-sky-100 text-sky-700 text-[11px] font-semibold rounded-full whitespace-nowrap flex-shrink-0">
+                                  Free
+                                </span>
+                              )}
+                            </div>
+                            
+                            {/* Metadata Row */}
+                            <div className="flex items-center gap-2 text-[12px] md:text-[13px] text-gray-600 font-body flex-wrap">
+                              {exam.exam_categories && (
+                                <span className="px-2 py-0.5 bg-gray-100 text-gray-700 rounded">
+                                  {exam.exam_categories.name}
+                                </span>
+                              )}
+                              <span>•</span>
+                              <span>{getQuestionCount(exam)} Questions</span>
+                              <span>•</span>
+                              <span>{exam.duration_minutes} Mins</span>
+                              <span>•</span>
+                              <span>{exam.total_marks} Marks</span>
+                            </div>
+                          </div>
+                          
+                          {/* Right Side: CTA Button */}
+                          <button
+                            onClick={() => handleStartExam(exam)}
+                            className="px-5 py-2 border-2 border-teal text-teal bg-white hover:bg-sky-50 rounded-md font-semibold text-[13px] whitespace-nowrap transition flex-shrink-0"
+                          >
+                            Take Test
+                          </button>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+                
+                {/* Bottom Promo Banner */}
+                <div className="bg-gradient-to-r from-amber-50 via-yellow-50 to-amber-50 rounded-lg p-4 text-center border border-amber-200">
+                  <p className="text-[14px] md:text-[15px] text-gray-800 font-body">
+                    Liked the Free Mocks?{' '}
+                    <Link 
+                      to="/examination-bundles" 
+                      className="font-bold text-amber-700 hover:text-amber-800 hover:underline inline-flex items-center gap-1"
+                    >
+                      Unlock 25+ Premium All-India Mocks →
+                    </Link>
+                  </p>
+                </div>
+              </div>
+            ) : (
+              /* Original 3-Column Grid for Paid Tests */
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">
             {examinations.map((exam) => {
               const hasAccess = exam.is_free || exam.is_bundle_free_trial || !exam.requires_payment || 
                 userExamAccess.find(
@@ -628,6 +769,8 @@ const Examinations = () => {
               )
             })}
           </div>
+            )}
+          </>
         )}
       </section>
       )}
