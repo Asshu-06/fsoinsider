@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Package, FileText, Clock, Award, ShoppingCart, CheckCircle, Calendar, ArrowLeft, Loader, BookOpen } from 'lucide-react'
+import { Package, FileText, Clock, Award, ShoppingCart, CheckCircle, Calendar, ArrowLeft, Loader, BookOpen, Lock } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { showToast } from '../../utils/toast'
 import { useAuth } from '../../context/AuthContext'
@@ -17,6 +17,10 @@ const ExaminationBundleDetail = () => {
   const [user, setUser] = useState(null)
   const [hasPurchased, setHasPurchased] = useState(false)
   const [purchasing, setPurchasing] = useState(false)
+  const [activeTab, setActiveTab] = useState('all')
+  const [selectedSubcategory, setSelectedSubcategory] = useState('all')
+  const [availableTabs, setAvailableTabs] = useState([])
+  const [availableSubcategories, setAvailableSubcategories] = useState([])
 
   useEffect(() => {
     checkUser()
@@ -57,7 +61,11 @@ const ExaminationBundleDetail = () => {
       // Fetch bundle
       const { data: bundleData, error: bundleError } = await supabase
         .from('exam_bundles')
-        .select('*')
+        .select(`
+          *,
+          exam_categories(id, name),
+          exam_subcategories(id, name)
+        `)
         .eq('id', bundleId)
         .eq('status', 'published')
         .single()
@@ -77,6 +85,8 @@ const ExaminationBundleDetail = () => {
             description,
             duration_minutes,
             total_marks,
+            category_id,
+            subcategory_id,
             exam_questions (count)
           )
         `)
@@ -86,6 +96,28 @@ const ExaminationBundleDetail = () => {
       if (examsError) throw examsError
 
       setExams(examsData || [])
+
+      // Extract unique categories and subcategories from exams
+      const categories = [...new Set(examsData.map(e => e.examinations?.category_id).filter(Boolean))]
+      const subcategories = [...new Set(examsData.map(e => e.examinations?.subcategory_id).filter(Boolean))]
+      
+      // Fetch category names
+      if (categories.length > 0) {
+        const { data: catData } = await supabase
+          .from('exam_categories')
+          .select('id, name')
+          .in('id', categories)
+        setAvailableTabs(catData || [])
+      }
+
+      // Fetch subcategory names
+      if (subcategories.length > 0) {
+        const { data: subData } = await supabase
+          .from('exam_subcategories')
+          .select('id, name')
+          .in('id', subcategories)
+        setAvailableSubcategories(subData || [])
+      }
 
       // Fetch ebooks in bundle
       const { data: ebooksData, error: ebooksError } = await supabase
@@ -246,6 +278,29 @@ const ExaminationBundleDetail = () => {
     return bundle.free_exam_ids.length
   }
 
+  const getFilteredExams = () => {
+    let filtered = exams
+
+    // Filter by category tab
+    if (activeTab !== 'all') {
+      filtered = filtered.filter(exam => exam.examinations?.category_id === activeTab)
+    }
+
+    // Filter by subcategory
+    if (selectedSubcategory !== 'all') {
+      filtered = filtered.filter(exam => exam.examinations?.subcategory_id === selectedSubcategory)
+    }
+
+    // Sort: free exams first
+    return filtered.sort((a, b) => {
+      const aIsFree = isExamFree(a.examinations.id)
+      const bIsFree = isExamFree(b.examinations.id)
+      if (aIsFree && !bIsFree) return -1
+      if (!aIsFree && bIsFree) return 1
+      return 0
+    })
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -274,6 +329,22 @@ const ExaminationBundleDetail = () => {
           </button>
           
           <div className="text-center">
+            {/* Category & Subcategory */}
+            {(bundle.exam_categories || bundle.exam_subcategories) && (
+              <div className="flex items-center justify-center gap-2 mb-4">
+                {bundle.exam_categories && (
+                  <span className="inline-block px-4 py-1.5 bg-purple-600 text-white text-sm font-semibold rounded-full">
+                    {bundle.exam_categories.name}
+                  </span>
+                )}
+                {bundle.exam_subcategories && (
+                  <span className="inline-block px-4 py-1.5 bg-blue-600 text-white text-sm font-semibold rounded-full">
+                    {bundle.exam_subcategories.name}
+                  </span>
+                )}
+              </div>
+            )}
+            
             <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
               {bundle.title}
             </h1>
@@ -337,6 +408,81 @@ const ExaminationBundleDetail = () => {
               <h2 className="text-2xl font-bold text-gray-900 mb-4">
                 Included Examinations ({exams.length})
               </h2>
+
+              {/* Category Tabs */}
+              {availableTabs.length > 0 && (
+                <div className="mb-4 border-b border-gray-200">
+                  <div className="flex flex-wrap gap-2 -mb-px">
+                    <button
+                      onClick={() => {
+                        setActiveTab('all')
+                        setSelectedSubcategory('all')
+                      }}
+                      className={`px-4 py-2 font-medium text-sm rounded-t-lg transition ${
+                        activeTab === 'all'
+                          ? 'border-b-2 border-purple-600 text-purple-600'
+                          : 'text-gray-600 hover:text-purple-600 hover:border-b-2 hover:border-gray-300'
+                      }`}
+                    >
+                      All Tests
+                    </button>
+                    {availableTabs.map((category) => (
+                      <button
+                        key={category.id}
+                        onClick={() => {
+                          setActiveTab(category.id)
+                          setSelectedSubcategory('all')
+                        }}
+                        className={`px-4 py-2 font-medium text-sm rounded-t-lg transition ${
+                          activeTab === category.id
+                            ? 'border-b-2 border-purple-600 text-purple-600'
+                            : 'text-gray-600 hover:text-purple-600 hover:border-b-2 hover:border-gray-300'
+                        }`}
+                      >
+                        {category.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Subcategory Pills */}
+              {availableSubcategories.length > 0 && activeTab !== 'all' && (
+                <div className="mb-4">
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      onClick={() => setSelectedSubcategory('all')}
+                      className={`px-4 py-1.5 rounded-full text-sm font-medium transition ${
+                        selectedSubcategory === 'all'
+                          ? 'bg-purple-600 text-white'
+                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      }`}
+                    >
+                      All
+                    </button>
+                    {availableSubcategories
+                      .filter(sub => {
+                        // Show only subcategories relevant to active tab
+                        const relevantExams = exams.filter(e => e.examinations?.category_id === activeTab)
+                        return relevantExams.some(e => e.examinations?.subcategory_id === sub.id)
+                      })
+                      .map((subcategory) => (
+                        <button
+                          key={subcategory.id}
+                          onClick={() => setSelectedSubcategory(subcategory.id)}
+                          className={`px-4 py-1.5 rounded-full text-sm font-medium transition ${
+                            selectedSubcategory === subcategory.id
+                              ? 'bg-purple-600 text-white'
+                              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                          }`}
+                        >
+                          {subcategory.name}
+                        </button>
+                      ))}
+                  </div>
+                </div>
+              )}
+
               {bundle.free_attempts > 0 && getFreeExamsCount() > 0 && (
                 <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg">
                   <p className="text-sm text-green-800">
@@ -345,59 +491,100 @@ const ExaminationBundleDetail = () => {
                 </div>
               )}
               <div className="space-y-3">
-                {exams.map((exam, index) => {
-                  const isFree = isExamFree(exam.examinations.id)
-                  
-                  return (
-                    <div
-                      key={exam.id}
-                      className={`p-4 border-2 rounded-lg transition ${
-                        isFree
-                          ? 'border-green-300 bg-green-50/50 hover:border-green-400'
-                          : 'border-gray-200 hover:border-purple-300 hover:bg-purple-50/50'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-3 mb-2">
-                            <span className={`px-2 py-1 text-xs font-medium rounded ${
-                              isFree ? 'bg-green-200 text-green-800' : 'bg-purple-100 text-purple-700'
-                            }`}>
-                              #{index + 1}
-                            </span>
-                            <h3 className="font-medium text-gray-900">
-                              {exam.examinations.title}
-                            </h3>
-                            {isFree && (
-                              <span className="px-3 py-1 bg-green-500 text-white text-xs font-bold rounded-full">
-                                FREE
+                {getFilteredExams().length === 0 ? (
+                  <div className="text-center py-8 text-gray-500">
+                    No exams found in this category
+                  </div>
+                ) : (
+                  getFilteredExams().map((exam, index) => {
+                    const isFree = isExamFree(exam.examinations.id)
+                    const isLocked = !hasPurchased && !isFree
+                    
+                    return (
+                      <div
+                        key={exam.id}
+                        onClick={() => {
+                          if (isLocked) {
+                            // Auto-add bundle to cart and redirect
+                            if (window.confirm(`This test is locked. Add "${bundle.title}" bundle to cart?`)) {
+                              handlePurchase()
+                            }
+                          } else if (isFree || hasPurchased) {
+                            navigate(`/examinations/${exam.examinations.id}`)
+                          }
+                        }}
+                        className={`p-4 border-2 rounded-lg transition cursor-pointer ${
+                          isFree
+                            ? 'border-green-300 bg-green-50/50 hover:border-green-400'
+                            : isLocked
+                            ? 'border-gray-300 bg-gray-50 hover:border-orange-400 hover:bg-orange-50/30'
+                            : 'border-purple-200 bg-purple-50/50 hover:border-purple-400'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between">
+                          <div className="flex-1">
+                            <div className="flex items-center gap-3 mb-2">
+                              <span className={`px-2 py-1 text-xs font-medium rounded ${
+                                isFree ? 'bg-green-200 text-green-800' : 
+                                isLocked ? 'bg-gray-200 text-gray-700' :
+                                'bg-purple-100 text-purple-700'
+                              }`}>
+                                #{index + 1}
                               </span>
+                              <h3 className="font-medium text-gray-900">
+                                {exam.examinations.title}
+                              </h3>
+                              {isFree && (
+                                <span className="px-3 py-1 bg-green-500 text-white text-xs font-bold rounded-full">
+                                  FREE
+                                </span>
+                              )}
+                              {isLocked && (
+                                <span className="px-3 py-1 bg-orange-500 text-white text-xs font-bold rounded-full flex items-center gap-1">
+                                  <Lock className="w-3 h-3" />
+                                  LOCKED
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-4 text-sm text-gray-600">
+                              <span className="flex items-center gap-1">
+                                <FileText className="w-4 h-4" />
+                                {exam.examinations.exam_questions?.[0]?.count || 0} Questions
+                              </span>
+                              <span className="flex items-center gap-1">
+                                <Clock className="w-4 h-4" />
+                                {exam.examinations.duration_minutes} Min
+                              </span>
+                              <span className="flex items-center gap-1">
+                                <Award className="w-4 h-4" />
+                                {exam.examinations.total_marks} Marks
+                              </span>
+                            </div>
+                            {isFree && (
+                              <p className="text-xs text-green-700 mt-2 font-medium">
+                                ✓ Try this exam {bundle.free_attempts} {bundle.free_attempts === 1 ? 'time' : 'times'} without purchasing
+                              </p>
+                            )}
+                            {isLocked && (
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  if (window.confirm(`Add "${bundle.title}" bundle to cart?`)) {
+                                    handlePurchase()
+                                  }
+                                }}
+                                className="mt-2 px-4 py-2 bg-orange-500 text-white text-sm font-medium rounded-lg hover:bg-orange-600 transition flex items-center gap-2"
+                              >
+                                <Lock className="w-4 h-4" />
+                                Unlock Now
+                              </button>
                             )}
                           </div>
-                          <div className="flex items-center gap-4 text-sm text-gray-600">
-                            <span className="flex items-center gap-1">
-                              <FileText className="w-4 h-4" />
-                              {exam.examinations.exam_questions?.[0]?.count || 0} Questions
-                            </span>
-                            <span className="flex items-center gap-1">
-                              <Clock className="w-4 h-4" />
-                              {exam.examinations.duration_minutes} Min
-                            </span>
-                            <span className="flex items-center gap-1">
-                              <Award className="w-4 h-4" />
-                              {exam.examinations.total_marks} Marks
-                            </span>
-                          </div>
-                          {isFree && (
-                            <p className="text-xs text-green-700 mt-2 font-medium">
-                              ✓ Try this exam {bundle.free_attempts} {bundle.free_attempts === 1 ? 'time' : 'times'} without purchasing
-                            </p>
-                          )}
                         </div>
                       </div>
-                    </div>
-                  )
-                })}
+                    )
+                  })
+                )}
               </div>
             </div>
 

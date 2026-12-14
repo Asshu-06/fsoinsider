@@ -11,10 +11,14 @@ const CreateExaminationBundle = () => {
 
   const [loading, setLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [categories, setCategories] = useState([])
+  const [subcategories, setSubcategories] = useState([])
   const [formData, setFormData] = useState({
     title: '',
     description: '',
     thumbnail_url: '',
+    category_id: '',
+    subcategory_id: '',
     price: 0,
     original_price: null,
     validity_days: null,
@@ -26,10 +30,48 @@ const CreateExaminationBundle = () => {
   const [thumbnailPreview, setThumbnailPreview] = useState('')
 
   useEffect(() => {
+    fetchCategories()
     if (isEditing) {
       fetchBundle()
     }
   }, [id])
+
+  useEffect(() => {
+    if (formData.category_id) {
+      fetchSubcategories(formData.category_id)
+    } else {
+      setSubcategories([])
+    }
+  }, [formData.category_id])
+
+  const fetchCategories = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('exam_categories')
+        .select('*')
+        .order('name')
+
+      if (error) throw error
+      setCategories(data || [])
+    } catch (error) {
+      console.error('Error fetching categories:', error)
+    }
+  }
+
+  const fetchSubcategories = async (categoryId) => {
+    try {
+      const { data, error } = await supabase
+        .from('exam_subcategories')
+        .select('*')
+        .eq('category_id', categoryId)
+        .order('name')
+
+      if (error) throw error
+      setSubcategories(data || [])
+    } catch (error) {
+      console.error('Error fetching subcategories:', error)
+    }
+  }
 
   const fetchBundle = async () => {
     try {
@@ -231,6 +273,54 @@ const CreateExaminationBundle = () => {
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder="Describe what's included in this bundle..."
               />
+            </div>
+
+            {/* Category & Subcategory */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Category */}
+              <div>
+                <label className="block text-gray-700 font-medium mb-2">
+                  Category
+                </label>
+                <select
+                  value={formData.category_id}
+                  onChange={(e) => setFormData({ ...formData, category_id: e.target.value, subcategory_id: '' })}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="">Select Category</option>
+                  {categories.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.name}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-sm text-gray-500 mt-1">
+                  e.g., Exam Tests, Subject Tests
+                </p>
+              </div>
+
+              {/* Subcategory */}
+              <div>
+                <label className="block text-gray-700 font-medium mb-2">
+                  Subcategory (Optional)
+                </label>
+                <select
+                  value={formData.subcategory_id}
+                  onChange={(e) => setFormData({ ...formData, subcategory_id: e.target.value })}
+                  disabled={!formData.category_id || subcategories.length === 0}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                >
+                  <option value="">Select Subcategory</option>
+                  {subcategories.map((subcategory) => (
+                    <option key={subcategory.id} value={subcategory.id}>
+                      {subcategory.name}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-sm text-gray-500 mt-1">
+                  e.g., Full Length Mocks
+                </p>
+              </div>
             </div>
 
             {/* Thumbnail */}

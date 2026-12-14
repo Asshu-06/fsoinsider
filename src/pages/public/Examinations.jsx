@@ -145,8 +145,108 @@ const Examinations = () => {
       const { data, error } = await query
 
       if (error) throw error
-      console.log(`Fetched ${data?.length || 0} examinations (freeOnly: ${freeOnly})`)
-      setExaminations(data || [])
+      
+      let allExams = data || []
+      
+      // Get all exam IDs that belong to bundles (to filter them out from standalone listing)
+      let bundleExamIds = []
+      if (!freeOnly) {
+        // Only filter out bundle exams when NOT showing free tests
+        const { data: bundleExamsData, error: bundleExamsError } = await supabase
+          .from('bundle_exams')
+          .select('examination_id')
+        
+        if (!bundleExamsError && bundleExamsData) {
+          bundleExamIds = bundleExamsData.map(be => be.examination_id)
+        }
+      }
+      
+      // If filtering for free exams, also fetch exams that are free in bundles
+      if (freeOnly) {
+        try {
+          // Fetch all bundles with free exam IDs
+          const { data: bundlesData, error: bundlesError } = await supabase
+            .from('exam_bundles')
+            .select('free_exam_ids, id, title')
+            .not('free_exam_ids', 'is', null)
+            .eq('status', 'published')
+          
+          if (bundlesError) throw bundlesError
+          
+          // Extract all free exam IDs from bundles
+          const freeExamIds = []
+          const bundleMap = {} // Map exam ID to bundle info
+          
+          if (bundlesData) {
+            bundlesData.forEach(bundle => {
+              if (bundle.free_exam_ids && Array.isArray(bundle.free_exam_ids)) {
+                bundle.free_exam_ids.forEach(examId => {
+                  freeExamIds.push(examId)
+                  bundleMap[examId] = {
+                    bundleId: bundle.id,
+                    bundleTitle: bundle.title
+                  }
+                })
+              }
+            })
+          }
+          
+          // Fetch these exams if they're not already in the list
+          if (freeExamIds.length > 0) {
+            const existingIds = allExams.map(e => e.id)
+            const newFreeIds = freeExamIds.filter(id => !existingIds.includes(id))
+            
+            if (newFreeIds.length > 0) {
+              const { data: bundleFreeExams, error: bundleFreeError } = await supabase
+                .from('examinations')
+                .select(`
+                  *,
+                  exam_categories(name),
+                  exam_subcategories(name),
+                  exam_questions(count)
+                `)
+                .in('id', newFreeIds)
+                .eq('published', true)
+                .eq('archived', false)
+              
+              if (bundleFreeError) throw bundleFreeError
+              
+              // Add bundle info to these exams
+              const examsWithBundleInfo = (bundleFreeExams || []).map(exam => ({
+                ...exam,
+                is_bundle_free_trial: true,
+                bundle_info: bundleMap[exam.id]
+              }))
+              
+              allExams = [...allExams, ...examsWithBundleInfo]
+            }
+          }
+          
+          // Also add bundle info to existing free exams if they're in bundles
+          allExams = allExams.map(exam => {
+            if (bundleMap[exam.id]) {
+              return {
+                ...exam,
+                is_bundle_free_trial: true,
+                bundle_info: bundleMap[exam.id]
+              }
+            }
+            return exam
+          })
+        } catch (bundleError) {
+          console.error('Error fetching bundle free exams:', bundleError)
+          // Continue with regular exams even if bundle fetch fails
+        }
+      }
+      
+      // Filter out exams that belong to bundles (unless we're showing free tests)
+      if (!freeOnly && bundleExamIds.length > 0) {
+        allExams = allExams.filter(exam => !bundleExamIds.includes(exam.id))
+        console.log(`Filtered out ${bundleExamIds.length} bundle exams from standalone listing`)
+      }
+      
+      console.log(`Fetched ${allExams.length} examinations (freeOnly: ${freeOnly})`)
+      setExaminations(allExams)
     } catch (error) {
       console.error('Error fetching examinations:', error)
     } finally {
@@ -405,13 +505,13 @@ const Examinations = () => {
         ) : (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">
             {examinations.map((exam) => {
-              const hasAccess = exam.is_free || !exam.requires_payment || 
+              const hasAccess = exam.is_free || exam.is_bundle_free_trial || !exam.requires_payment || 
                 userExamAccess.find(
                   access => access.examination_id === exam.id && 
                   access.is_active && 
                   (!access.access_expires_at || new Date(access.access_expires_at) > new Date())
                 )
-              const isLocked = exam.requires_payment && !exam.is_free && !hasAccess
+              const isLocked = exam.requires_payment && !exam.is_free && !exam.is_bundle_free_trial && !hasAccess
 
               return (
                 <div
@@ -436,6 +536,10 @@ const Examinations = () => {
                         <span className="px-2 py-0.5 bg-green-500 text-white text-[11px] md:text-[12px] font-semibold rounded font-body">
                           FREE
                         </span>
+                      ) : exam.is_bundle_free_trial ? (
+                        <span className="px-2 py-0.5 bg-purple-500 text-white text-[11px] md:text-[12px] font-semibold rounded font-body">
+                          FREE TRIAL
+                        </span>
                       ) : isLocked ? (
                         <span className="px-2 py-0.5 bg-red-500 text-white text-[11px] md:text-[12px] font-semibold rounded font-body flex items-center gap-1">
                           <Lock className="w-3 h-3" />
@@ -457,6 +561,15 @@ const Examinations = () => {
                     <p className="text-[13px] md:text-[14px] text-gray-600 font-body mb-3 line-clamp-2 leading-snug">
                       {exam.description || 'No description available'}
                     </p>
+                    
+                    {/* Bundle Free Trial Notice */}
+                    {exam.is_bundle_free_trial && exam.bundle_info && (
+                      <div className="mb-3 p-2 bg-purple-50 border border-purple-200 rounded-lg">
+                        <p className="text-[11px] md:text-[12px] text-purple-800 font-medium">
+                          🎁 Free trial from: <span className="font-bold">{exam.bundle_info.bundleTitle}</span>
+                        </p>
+                      </div>
+                    )}
 
                     <div className="space-y-2 mb-3">
                       <div className="flex items-center gap-2 text-gray-700">

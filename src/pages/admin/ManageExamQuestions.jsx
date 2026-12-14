@@ -17,12 +17,12 @@ const ManageExamQuestions = () => {
   const [filteredQuestions, setFilteredQuestions] = useState([])
   const [searchTerm, setSearchTerm] = useState('')
   const [showAddModal, setShowAddModal] = useState(false)
-  const [showEditModal, setShowEditModal] = useState(false)
+  const [editingQuestionId, setEditingQuestionId] = useState(null)
   const [showPreviewModal, setShowPreviewModal] = useState(false)
   const [currentQuestion, setCurrentQuestion] = useState(null)
   const [previewMode, setPreviewMode] = useState('student') // 'student' or 'admin'
   
-  // Form state for add/edit
+  // Form state for add modal only
   const [formData, setFormData] = useState({
     question_text: '',
     option_a: '',
@@ -32,6 +32,9 @@ const ManageExamQuestions = () => {
     correct_option: 'A',
     explanation: ''
   })
+
+  // Inline editing state - stores edited values for the question being edited
+  const [editData, setEditData] = useState({})
 
   useEffect(() => {
     if (examId) {
@@ -176,11 +179,9 @@ const ManageExamQuestions = () => {
     }
   }
 
-  const handleEditQuestion = async (e) => {
-    e.preventDefault()
-
-    if (!currentQuestion || !formData.question_text) {
-      showToast.warning('Please fill in required fields')
+  const handleEditQuestion = async (questionId) => {
+    if (!editData.question_text) {
+      showToast.warning('Please fill in question text')
       return
     }
 
@@ -191,10 +192,10 @@ const ManageExamQuestions = () => {
       const { error: questionError } = await supabase
         .from('exam_questions')
         .update({
-          question_text: formData.question_text,
-          explanation: formData.explanation || null
+          question_text: editData.question_text,
+          explanation: editData.explanation || null
         })
-        .eq('id', currentQuestion.id)
+        .eq('id', questionId)
 
       if (questionError) throw questionError
 
@@ -202,13 +203,13 @@ const ManageExamQuestions = () => {
       await supabase
         .from('exam_question_options')
         .delete()
-        .eq('question_id', currentQuestion.id)
+        .eq('question_id', questionId)
 
       const optionsToInsert = []
-      if (formData.option_a) optionsToInsert.push({ question_id: currentQuestion.id, option_key: 'A', option_text: formData.option_a, display_order: 1 })
-      if (formData.option_b) optionsToInsert.push({ question_id: currentQuestion.id, option_key: 'B', option_text: formData.option_b, display_order: 2 })
-      if (formData.option_c) optionsToInsert.push({ question_id: currentQuestion.id, option_key: 'C', option_text: formData.option_c, display_order: 3 })
-      if (formData.option_d) optionsToInsert.push({ question_id: currentQuestion.id, option_key: 'D', option_text: formData.option_d, display_order: 4 })
+      if (editData.option_a) optionsToInsert.push({ question_id: questionId, option_key: 'A', option_text: editData.option_a, display_order: 1 })
+      if (editData.option_b) optionsToInsert.push({ question_id: questionId, option_key: 'B', option_text: editData.option_b, display_order: 2 })
+      if (editData.option_c) optionsToInsert.push({ question_id: questionId, option_key: 'C', option_text: editData.option_c, display_order: 3 })
+      if (editData.option_d) optionsToInsert.push({ question_id: questionId, option_key: 'D', option_text: editData.option_d, display_order: 4 })
 
       const { error: optionsError } = await supabase
         .from('exam_question_options')
@@ -220,17 +221,16 @@ const ManageExamQuestions = () => {
       const { error: answerError } = await supabase
         .from('exam_answer_keys')
         .update({
-          correct_option: formData.correct_option,
-          explanation: formData.explanation || null
+          correct_option: editData.correct_option,
+          explanation: editData.explanation || null
         })
-        .eq('question_id', currentQuestion.id)
+        .eq('question_id', questionId)
 
       if (answerError) throw answerError
 
       showToast.success('Question updated successfully!')
-      setShowEditModal(false)
-      setCurrentQuestion(null)
-      resetForm()
+      setEditingQuestionId(null)
+      setEditData({})
       fetchQuestions()
     } catch (error) {
       console.error('Error updating question:', error)
@@ -238,6 +238,35 @@ const ManageExamQuestions = () => {
     } finally {
       setLoading(false)
     }
+  }
+
+  const startEditingQuestion = (question) => {
+    // Find options
+    const options = question.exam_question_options || []
+    const optionA = options.find(o => o.option_key === 'A')
+    const optionB = options.find(o => o.option_key === 'B')
+    const optionC = options.find(o => o.option_key === 'C')
+    const optionD = options.find(o => o.option_key === 'D')
+    
+    // Find answer
+    const answer = question.exam_answer_keys?.[0]
+
+    setEditData({
+      question_text: question.question_text || '',
+      option_a: optionA?.option_text || '',
+      option_b: optionB?.option_text || '',
+      option_c: optionC?.option_text || '',
+      option_d: optionD?.option_text || '',
+      correct_option: answer?.correct_option || 'A',
+      explanation: answer?.explanation || question.explanation || ''
+    })
+    
+    setEditingQuestionId(question.id)
+  }
+
+  const cancelEditing = () => {
+    setEditingQuestionId(null)
+    setEditData({})
   }
 
   const handleDeleteQuestion = async (questionId) => {
@@ -263,32 +292,6 @@ const ManageExamQuestions = () => {
     } finally {
       setLoading(false)
     }
-  }
-
-  const openEditModal = (question) => {
-    setCurrentQuestion(question)
-    
-    // Find options
-    const options = question.exam_question_options || []
-    const optionA = options.find(o => o.option_key === 'A')
-    const optionB = options.find(o => o.option_key === 'B')
-    const optionC = options.find(o => o.option_key === 'C')
-    const optionD = options.find(o => o.option_key === 'D')
-    
-    // Find answer
-    const answer = question.exam_answer_keys?.[0]
-
-    setFormData({
-      question_text: question.question_text || '',
-      option_a: optionA?.option_text || '',
-      option_b: optionB?.option_text || '',
-      option_c: optionC?.option_text || '',
-      option_d: optionD?.option_text || '',
-      correct_option: answer?.correct_option || 'A',
-      explanation: answer?.explanation || ''
-    })
-    
-    setShowEditModal(true)
   }
 
   const openPreviewModal = (question) => {
@@ -431,6 +434,7 @@ const ManageExamQuestions = () => {
             const options = question.exam_question_options || []
             const answer = question.exam_answer_keys?.[0]
             const correctOption = answer?.correct_option
+            const isEditing = editingQuestionId === question.id
 
             return (
               <div key={question.id} className="bg-white rounded-lg shadow hover:shadow-md transition">
@@ -442,93 +446,207 @@ const ManageExamQuestions = () => {
                         <span className="px-3 py-1 bg-blue-100 text-blue-800 text-sm font-medium rounded-full">
                           Q{question.question_number || index + 1}
                         </span>
-                      </div>
-                      <p className="text-gray-900 text-lg">{question.question_text}</p>
-                    </div>
-                    <div className="flex items-center gap-2 ml-4">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          openPreviewModal(question)
-                        }}
-                        className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition"
-                        title="Preview"
-                      >
-                        <Eye className="w-5 h-5" />
-                      </button>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          openEditModal(question)
-                        }}
-                        className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition"
-                        title="Edit"
-                      >
-                        <Edit className="w-5 h-5" />
-                      </button>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          handleDeleteQuestion(question.id)
-                        }}
-                        className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition"
-                        title="Delete"
-                      >
-                        <Trash2 className="w-5 h-5" />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Options */}
-                  <div className="space-y-2 mb-4">
-                    {options.sort((a, b) => a.option_key.localeCompare(b.option_key)).map((option) => (
-                      <div
-                        key={option.id}
-                        className={`flex items-start gap-3 p-3 rounded-lg border ${
-                          option.option_key === correctOption
-                            ? 'border-green-300 bg-green-50'
-                            : 'border-gray-200 bg-gray-50'
-                        }`}
-                      >
-                        <span className={`flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-sm font-medium ${
-                          option.option_key === correctOption
-                            ? 'bg-green-600 text-white'
-                            : 'bg-gray-300 text-gray-700'
-                        }`}>
-                          {option.option_key}
-                        </span>
-                        <p className="flex-1 text-gray-900">{option.option_text}</p>
-                        {option.option_key === correctOption && (
-                          <CheckCircle className="flex-shrink-0 w-5 h-5 text-green-600" />
+                        {isEditing && (
+                          <span className="px-3 py-1 bg-orange-100 text-orange-800 text-sm font-medium rounded-full">
+                            Editing...
+                          </span>
                         )}
                       </div>
-                    ))}
+                      
+                      {/* Question Text - Inline Editable */}
+                      {isEditing ? (
+                        <textarea
+                          value={editData.question_text}
+                          onChange={(e) => setEditData({ ...editData, question_text: e.target.value })}
+                          rows="3"
+                          className="w-full px-4 py-2 border-2 border-blue-400 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-lg"
+                          placeholder="Enter question text"
+                        />
+                      ) : (
+                        <p className="text-gray-900 text-lg">{question.question_text}</p>
+                      )}
+                    </div>
+                    
+                    {/* Action Buttons */}
+                    <div className="flex items-center gap-2 ml-4">
+                      {isEditing ? (
+                        <>
+                          <button
+                            onClick={() => handleEditQuestion(question.id)}
+                            disabled={loading}
+                            className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition flex items-center gap-2 disabled:opacity-50"
+                          >
+                            <Save className="w-4 h-4" />
+                            Save
+                          </button>
+                          <button
+                            onClick={cancelEditing}
+                            className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition flex items-center gap-2"
+                          >
+                            <X className="w-4 h-4" />
+                            Cancel
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              openPreviewModal(question)
+                            }}
+                            className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition"
+                            title="Preview"
+                          >
+                            <Eye className="w-5 h-5" />
+                          </button>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              startEditingQuestion(question)
+                            }}
+                            className="p-2 text-green-600 hover:bg-green-50 rounded-lg transition"
+                            title="Edit Inline"
+                          >
+                            <Edit className="w-5 h-5" />
+                          </button>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              handleDeleteQuestion(question.id)
+                            }}
+                            className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition"
+                            title="Delete"
+                          >
+                            <Trash2 className="w-5 h-5" />
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </div>
 
-                  {/* Explanation */}
-                  <div className={`p-3 rounded-lg border ${
-                    (question.explanation || answer?.explanation)
-                      ? 'bg-blue-50 border-blue-200' 
-                      : 'bg-yellow-50 border-yellow-300'
-                  }`}>
-                    <p className={`text-sm font-medium mb-1 ${
-                      (question.explanation || answer?.explanation)
-                        ? 'text-blue-900' 
-                        : 'text-yellow-800'
-                    }`}>
-                      Explanation:
-                      {!(question.explanation || answer?.explanation) && (
-                        <span className="ml-2 text-xs text-yellow-600">⚠️ No explanation added yet</span>
-                      )}
-                    </p>
-                    {(question.explanation || answer?.explanation) ? (
-                      <p className="text-sm text-blue-800">{question.explanation || answer?.explanation}</p>
+                  {/* Options - Inline Editable */}
+                  <div className="space-y-2 mb-4">
+                    {isEditing ? (
+                      <>
+                        <div className="grid grid-cols-1 gap-3">
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Option A</label>
+                            <input
+                              type="text"
+                              value={editData.option_a}
+                              onChange={(e) => setEditData({ ...editData, option_a: e.target.value })}
+                              className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              placeholder="Option A"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Option B</label>
+                            <input
+                              type="text"
+                              value={editData.option_b}
+                              onChange={(e) => setEditData({ ...editData, option_b: e.target.value })}
+                              className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              placeholder="Option B"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Option C</label>
+                            <input
+                              type="text"
+                              value={editData.option_c}
+                              onChange={(e) => setEditData({ ...editData, option_c: e.target.value })}
+                              className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              placeholder="Option C (optional)"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Option D</label>
+                            <input
+                              type="text"
+                              value={editData.option_d}
+                              onChange={(e) => setEditData({ ...editData, option_d: e.target.value })}
+                              className="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              placeholder="Option D (optional)"
+                            />
+                          </div>
+                        </div>
+                        <div className="mt-3">
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Correct Answer</label>
+                          <select
+                            value={editData.correct_option}
+                            onChange={(e) => setEditData({ ...editData, correct_option: e.target.value })}
+                            className="px-4 py-2 border-2 border-green-400 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 bg-green-50"
+                          >
+                            <option value="A">A</option>
+                            <option value="B">B</option>
+                            <option value="C">C</option>
+                            <option value="D">D</option>
+                          </select>
+                        </div>
+                      </>
                     ) : (
-                      <p className="text-sm text-yellow-700 italic">
-                        Click "Edit" to add an explanation for this question
-                      </p>
+                      options.sort((a, b) => a.option_key.localeCompare(b.option_key)).map((option) => (
+                        <div
+                          key={option.id}
+                          className={`flex items-start gap-3 p-3 rounded-lg border ${
+                            option.option_key === correctOption
+                              ? 'border-green-300 bg-green-50'
+                              : 'border-gray-200 bg-gray-50'
+                          }`}
+                        >
+                          <span className={`flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-sm font-medium ${
+                            option.option_key === correctOption
+                              ? 'bg-green-600 text-white'
+                              : 'bg-gray-300 text-gray-700'
+                          }`}>
+                            {option.option_key}
+                          </span>
+                          <p className="flex-1 text-gray-900">{option.option_text}</p>
+                          {option.option_key === correctOption && (
+                            <CheckCircle className="flex-shrink-0 w-5 h-5 text-green-600" />
+                          )}
+                        </div>
+                      ))
                     )}
                   </div>
+
+                  {/* Explanation - Inline Editable */}
+                  {isEditing ? (
+                    <div className="bg-blue-50 border-2 border-blue-400 p-4 rounded-lg">
+                      <label className="block text-blue-900 font-bold mb-2">Explanation</label>
+                      <textarea
+                        value={editData.explanation}
+                        onChange={(e) => setEditData({ ...editData, explanation: e.target.value })}
+                        rows="3"
+                        className="w-full px-4 py-2 border-2 border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder="Explain why this is the correct answer"
+                      />
+                    </div>
+                  ) : (
+                    <div className={`p-3 rounded-lg border ${
+                      (question.explanation || answer?.explanation)
+                        ? 'bg-blue-50 border-blue-200' 
+                        : 'bg-yellow-50 border-yellow-300'
+                    }`}>
+                      <p className={`text-sm font-medium mb-1 ${
+                        (question.explanation || answer?.explanation)
+                          ? 'text-blue-900' 
+                          : 'text-yellow-800'
+                      }`}>
+                        Explanation:
+                        {!(question.explanation || answer?.explanation) && (
+                          <span className="ml-2 text-xs text-yellow-600">⚠️ No explanation added yet</span>
+                        )}
+                      </p>
+                      {(question.explanation || answer?.explanation) ? (
+                        <p className="text-sm text-blue-800">{question.explanation || answer?.explanation}</p>
+                      ) : (
+                        <p className="text-sm text-yellow-700 italic">
+                          Click "Edit" to add an explanation for this question
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
             )
@@ -667,152 +785,6 @@ const ManageExamQuestions = () => {
                   type="button"
                   onClick={() => {
                     setShowAddModal(false)
-                    resetForm()
-                  }}
-                  className="px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Edit Question Modal - Similar structure to Add Modal */}
-      {showEditModal && currentQuestion && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999] p-4" style={{ zIndex: 9999 }}>
-          <div className="bg-white rounded-lg max-w-3xl w-full max-h-[90vh] overflow-y-auto" style={{ backgroundColor: 'white', zIndex: 10000 }} onClick={(e) => e.stopPropagation()}>
-            <div className="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between">
-              <h2 className="text-xl font-bold text-gray-900">Edit Question #{currentQuestion.question_number}</h2>
-              <button
-                onClick={() => {
-                  setShowEditModal(false)
-                  setCurrentQuestion(null)
-                  resetForm()
-                }}
-                className="p-2 hover:bg-gray-100 rounded-lg transition"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            
-            <form onSubmit={handleEditQuestion} className="p-6 space-y-4">
-              {/* Same form fields as Add Modal */}
-              <div>
-                <label className="block text-gray-700 font-medium mb-2">
-                  Question Text *
-                </label>
-                <textarea
-                  value={formData.question_text}
-                  onChange={(e) => setFormData({ ...formData, question_text: e.target.value })}
-                  required
-                  rows="4"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="Enter question text"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-gray-700 font-medium mb-2">
-                    Option A *
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.option_a}
-                    onChange={(e) => setFormData({ ...formData, option_a: e.target.value })}
-                    required
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="Option A"
-                  />
-                </div>
-                <div>
-                  <label className="block text-gray-700 font-medium mb-2">
-                    Option B *
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.option_b}
-                    onChange={(e) => setFormData({ ...formData, option_b: e.target.value })}
-                    required
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="Option B"
-                  />
-                </div>
-                <div>
-                  <label className="block text-gray-700 font-medium mb-2">
-                    Option C
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.option_c}
-                    onChange={(e) => setFormData({ ...formData, option_c: e.target.value })}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="Option C"
-                  />
-                </div>
-                <div>
-                  <label className="block text-gray-700 font-medium mb-2">
-                    Option D
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.option_d}
-                    onChange={(e) => setFormData({ ...formData, option_d: e.target.value })}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="Option D"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-gray-700 font-medium mb-2">
-                  Correct Option *
-                </label>
-                <select
-                  value={formData.correct_option}
-                  onChange={(e) => setFormData({ ...formData, correct_option: e.target.value })}
-                  required
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="A">A</option>
-                  <option value="B">B</option>
-                  <option value="C">C</option>
-                  <option value="D">D</option>
-                </select>
-              </div>
-
-              {/* EXPLANATION FIELD - HIGHLIGHTED FOR EDIT MODAL */}
-              <div className="bg-yellow-50 border-2 border-yellow-400 p-4 rounded-lg">
-                <label className="block text-gray-900 font-bold mb-2 text-lg flex items-center gap-2">
-                  <span>📝</span>
-                  <span>Explanation (Optional) - EDIT MODE</span>
-                </label>
-                <textarea
-                  value={formData.explanation}
-                  onChange={(e) => setFormData({ ...formData, explanation: e.target.value })}
-                  rows="4"
-                  className="w-full px-4 py-2 border-2 border-yellow-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
-                  placeholder="✏️ Explain why this is the correct answer - this helps students learn!"
-                />
-                <p className="text-xs text-gray-600 mt-2">💡 This explanation field is now HIGHLIGHTED to be easily visible</p>
-              </div>
-
-              <div className="flex gap-4 pt-4">
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="flex-1 flex items-center justify-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition disabled:opacity-50"
-                >
-                  <Save className="w-5 h-5" />
-                  {loading ? 'Updating...' : 'Update Question'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowEditModal(false)
-                    setCurrentQuestion(null)
                     resetForm()
                   }}
                   className="px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition"
