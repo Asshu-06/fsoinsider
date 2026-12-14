@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { Award, Clock, CheckCircle, XCircle, Circle, Flag, TrendingUp, FileText, BarChart3, Target, Users, Trophy } from 'lucide-react'
+import { Award, Clock, CheckCircle, XCircle, Circle, Flag, TrendingUp, FileText, BarChart3, Target, Users, Trophy, ShoppingCart } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 
@@ -20,10 +20,81 @@ const ExaminationResults = () => {
   const [subjectPerformance, setSubjectPerformance] = useState([])
   const [topicPerformance, setTopicPerformance] = useState([])
   const [revealedQuestions, setRevealedQuestions] = useState({}) // Track which questions have revealed answers
+  
+  // Bundle promotion states
+  const [bundleInfo, setBundleInfo] = useState(null)
+  const [showBundlePromo, setShowBundlePromo] = useState(false)
+  const [user, setUser] = useState(null)
+  const [hasPurchasedBundle, setHasPurchasedBundle] = useState(false)
 
   useEffect(() => {
+    checkUser()
     fetchResults()
   }, [examId, attemptId])
+
+  const checkUser = async () => {
+    const { data: { user } } = await supabase.auth.getUser()
+    setUser(user)
+  }
+
+  const fetchBundleInfo = async () => {
+    try {
+      // Check if this exam belongs to any bundle
+      const { data: bundleExamData, error: bundleExamError } = await supabase
+        .from('bundle_exams')
+        .select(`
+          bundle_id,
+          exam_bundles (
+            id,
+            title,
+            description,
+            price,
+            status
+          )
+        `)
+        .eq('exam_id', examId)
+        .limit(1)
+        .maybeSingle()
+      
+      if (bundleExamError || !bundleExamData) {
+        return // Not part of a bundle
+      }
+
+      const bundle = bundleExamData.exam_bundles
+      
+      // Check if exam is free in this bundle
+      const { data: bundleData } = await supabase
+        .from('exam_bundles')
+        .select('free_exam_ids')
+        .eq('id', bundle.id)
+        .single()
+      
+      const isExamFree = bundleData?.free_exam_ids?.includes(examId) || examination?.is_free
+      
+      if (!isExamFree) {
+        return // Not a free exam, no need to show promo
+      }
+
+      // Check if user already purchased the bundle
+      if (user) {
+        const { data: purchaseData } = await supabase
+          .from('bundle_purchases')
+          .select('id')
+          .eq('user_id', user.id)
+          .eq('bundle_id', bundle.id)
+          .eq('purchase_status', 'completed')
+          .maybeSingle()
+        
+        setHasPurchasedBundle(!!purchaseData)
+      }
+
+      setBundleInfo(bundle)
+      setShowBundlePromo(true) // Show promo for free exam completions
+      
+    } catch (error) {
+      console.error('Error fetching bundle info:', error)
+    }
+  }
 
   const fetchResults = async () => {
     try {
@@ -141,6 +212,8 @@ const ExaminationResults = () => {
       navigate('/examinations')
     } finally {
       setLoading(false)
+      // Fetch bundle info after results are loaded
+      fetchBundleInfo()
     }
   }
 
@@ -216,6 +289,56 @@ const ExaminationResults = () => {
             )}
           </div>
         </div>
+
+        {/* Bundle Promotion Box (for free exams) */}
+        {showBundlePromo && bundleInfo && !hasPurchasedBundle && (
+          <div className="bg-gradient-to-r from-purple-50 to-blue-50 border-2 border-purple-300 rounded-2xl p-6 mb-6 shadow-lg">
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex-1">
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="p-2 bg-purple-500 rounded-lg">
+                    <Trophy className="w-6 h-6 text-white" />
+                  </div>
+                  <h3 className="text-2xl font-bold text-gray-900">
+                    🎉 Want More Practice Tests?
+                  </h3>
+                </div>
+                <p className="text-gray-700 text-lg mb-4">
+                  You just completed a <span className="font-semibold text-green-600">FREE</span> test from <span className="font-bold text-purple-700">"{bundleInfo.title}"</span>
+                </p>
+                <p className="text-gray-600 mb-4">
+                  Unlock the complete bundle to access <span className="font-semibold">all premium mock tests, detailed solutions, and comprehensive study material</span> to ace your exam preparation!
+                </p>
+                <div className="flex items-center gap-2 text-purple-700 font-semibold text-xl mb-4">
+                  <span className="text-3xl">₹{bundleInfo.price}</span>
+                  <span className="text-sm text-gray-600">• One-time payment • Lifetime access</span>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowBundlePromo(false)}
+                className="text-gray-400 hover:text-gray-600 transition"
+                title="Close"
+              >
+                <XCircle className="w-6 h-6" />
+              </button>
+            </div>
+            <div className="flex gap-3 mt-4">
+              <button
+                onClick={() => navigate(`/examination-bundles/${bundleInfo.id}`)}
+                className="flex-1 px-6 py-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white font-bold rounded-lg hover:opacity-90 transition shadow-lg flex items-center justify-center gap-2"
+              >
+                <ShoppingCart className="w-5 h-5" />
+                Buy Now - Unlock All Tests
+              </button>
+              <button
+                onClick={() => setShowBundlePromo(false)}
+                className="px-6 py-3 bg-gray-200 text-gray-700 font-medium rounded-lg hover:bg-gray-300 transition"
+              >
+                Skip for Now
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Key Performance Metrics */}
         <div className="grid md:grid-cols-4 gap-4 mb-6">
