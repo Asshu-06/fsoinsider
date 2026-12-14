@@ -628,13 +628,13 @@ const Checkout = () => {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <section className="bg-gradient-to-r from-purple-100 via-blue-100 to-pink-100 py-16">
+      <section className="bg-gradient-to-r from-purple-100 via-blue-100 to-pink-100 py-8 md:py-16">
         <div className="container mx-auto px-4">
           <div className="text-center">
-            <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
+            <h1 className="text-2xl md:text-4xl lg:text-5xl font-bold text-gray-900 mb-3 md:mb-4">
               Checkout
             </h1>
-            <p className="text-gray-600">
+            <p className="text-sm md:text-base text-gray-600">
               <Link to="/" className="hover:text-purple-600">HOME</Link>
               <span className="mx-2">/</span>
               <Link to="/cart" className="hover:text-purple-600">CART</Link>
@@ -646,36 +646,36 @@ const Checkout = () => {
       </section>
 
       {/* Checkout Content */}
-      <section className="container mx-auto px-4 py-12">
+      <section className="container mx-auto px-4 py-8 md:py-12">
         <div className="max-w-2xl mx-auto">
-          <div className="bg-white rounded-2xl shadow-lg p-8">
-            <h2 className="text-2xl font-bold text-gray-900 mb-6">Order Summary</h2>
+          <div className="bg-white rounded-2xl shadow-lg p-4 md:p-8">
+            <h2 className="text-xl md:text-2xl font-bold text-gray-900 mb-4 md:mb-6">Order Summary</h2>
 
             {/* Cart Items */}
-            <div className="space-y-4 mb-6">
+            <div className="space-y-3 md:space-y-4 mb-4 md:mb-6">
               {cart.map((item) => (
-                <div key={item.id} className="flex gap-4 p-4 border rounded-lg">
+                <div key={item.id} className="flex flex-col sm:flex-row gap-3 md:gap-4 p-3 md:p-4 border rounded-lg">
                   <img
                     src={item.featured_image_url || '/placeholder.jpg'}
                     alt={item.title}
-                    className="w-20 h-28 object-cover rounded"
+                    className="w-full sm:w-16 md:w-20 h-48 sm:h-24 md:h-28 object-cover rounded"
                   />
-                  <div className="flex-1">
-                    <h3 className="font-semibold text-gray-900 mb-2">
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-semibold text-gray-900 mb-2 text-sm md:text-base">
                       {item.title}
                     </h3>
                     <div className="flex items-center gap-2">
                       {item.original_price && item.sale_price && item.original_price > item.sale_price ? (
                         <>
-                          <span className="text-sm text-gray-400 line-through">
+                          <span className="text-xs md:text-sm text-gray-400 line-through">
                             ₹{item.original_price.toLocaleString()}
                           </span>
-                          <span className="text-lg font-bold text-purple-600">
+                          <span className="text-base md:text-lg font-bold text-purple-600">
                             ₹{item.sale_price.toLocaleString()}
                           </span>
                         </>
                       ) : (
-                        <span className="text-lg font-bold text-purple-600">
+                        <span className="text-base md:text-lg font-bold text-purple-600">
                           ₹{(item.price || 0).toLocaleString()}
                         </span>
                       )}
@@ -686,8 +686,8 @@ const Checkout = () => {
             </div>
 
             {/* Total */}
-            <div className="border-t pt-6 mb-6">
-              <div className="flex justify-between items-center mb-2">
+            <div className="border-t pt-4 md:pt-6 mb-4 md:mb-6">
+              <div className="flex justify-between items-center mb-2 text-sm md:text-base">
                 <span className="text-gray-600">Subtotal</span>
                 <span className="text-gray-900">₹{getCartTotal().toLocaleString()}</span>
               </div>
@@ -706,9 +706,9 @@ const Checkout = () => {
               )}
 
               {showCouponField && !appliedCoupon && (
-                <div className="mb-4 p-4 bg-gray-50 rounded-lg">
+                <div className="mb-4 p-3 md:p-4 bg-gray-50 rounded-lg">
                   <div className="flex items-start gap-2 mb-2">
-                    <label className="block text-sm font-medium text-gray-700 flex-1">
+                    <label className="block text-xs md:text-sm font-medium text-gray-700 flex-1">
                       Enter coupon code
                     </label>
                     <button
@@ -718,18 +718,18 @@ const Checkout = () => {
                       <X className="w-4 h-4" />
                     </button>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-col sm:flex-row gap-2">
                     <input
                       type="text"
                       value={couponCode}
                       onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
                       placeholder="Enter code"
-                      className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                      className="flex-1 px-3 md:px-4 py-2 text-sm md:text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                     />
                     <button
                       onClick={validateCoupon}
                       disabled={applyingCoupon || !couponCode.trim()}
-                      className="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                      className="px-4 md:px-6 py-2 text-sm md:text-base bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 whitespace-nowrap"
                     >
                       {applyingCoupon ? (
                         <>
@@ -774,11 +774,11 @@ const Checkout = () => {
                 </div>
               )}
 
-              <div className="flex justify-between items-center mb-2">
+              <div className="flex justify-between items-center mb-2 text-sm md:text-base">
                 <span className="text-gray-600">Tax</span>
                 <span className="text-gray-900">₹0</span>
               </div>
-              <div className="flex justify-between items-center text-xl font-bold">
+              <div className="flex justify-between items-center text-base md:text-xl font-bold">
                 <span>Total</span>
                 <span className="text-purple-600">₹{getFinalTotal().toLocaleString()}</span>
               </div>
@@ -795,7 +795,7 @@ const Checkout = () => {
             <button
               onClick={handlePayment}
               disabled={loading}
-              className="w-full px-6 py-4 bg-gradient-to-r from-purple-600 to-blue-600 text-white font-semibold rounded-lg hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              className="w-full px-4 md:px-6 py-3 md:py-4 bg-gradient-to-r from-purple-600 to-blue-600 text-white text-sm md:text-base font-semibold rounded-lg hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
               {loading ? (
                 <>
