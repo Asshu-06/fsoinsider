@@ -89,6 +89,7 @@ const ExaminationBundleDetail = () => {
             total_marks,
             category_id,
             subcategory_id,
+            is_free,
             exam_questions (count)
           )
         `)
@@ -224,8 +225,11 @@ const ExaminationBundleDetail = () => {
     }, 0)
   }
 
-  const isExamFree = (examId) => {
-    return bundle?.free_exam_ids?.includes(examId) || false
+  const isExamFree = (examId, examData = null) => {
+    // Check both bundle's free_exam_ids array AND the exam's own is_free field
+    const inBundleFreeList = bundle?.free_exam_ids?.includes(examId) || false
+    const examIsFree = examData?.is_free || false
+    return inBundleFreeList || examIsFree
   }
 
   const getFreeExamsCount = () => {
@@ -248,8 +252,8 @@ const ExaminationBundleDetail = () => {
 
     // Sort: free exams first
     return filtered.sort((a, b) => {
-      const aIsFree = isExamFree(a.examinations.id)
-      const bIsFree = isExamFree(b.examinations.id)
+      const aIsFree = isExamFree(a.examinations.id, a.examinations)
+      const bIsFree = isExamFree(b.examinations.id, b.examinations)
       if (aIsFree && !bIsFree) return -1
       if (!aIsFree && bIsFree) return 1
       return 0
@@ -452,7 +456,7 @@ const ExaminationBundleDetail = () => {
                   </div>
                 ) : (
                   getFilteredExams().map((exam, index) => {
-                    const isFree = isExamFree(exam.examinations.id)
+                    const isFree = isExamFree(exam.examinations.id, exam.examinations)
                     const isLocked = !hasPurchased && !isFree
                     
                     return (

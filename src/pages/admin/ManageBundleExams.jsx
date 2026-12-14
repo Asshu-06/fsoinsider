@@ -385,6 +385,27 @@ const ManageBundleExams = () => {
 
         if (linkError) throw linkError
 
+        // If the exam is marked as free, add it to bundle's free_exam_ids array
+        if (globalSettings.is_free) {
+          const currentFreeIds = bundle?.free_exam_ids || []
+          if (!currentFreeIds.includes(examRecord.id)) {
+            const updatedFreeIds = [...currentFreeIds, examRecord.id]
+            
+            const { error: updateBundleError } = await supabase
+              .from('exam_bundles')
+              .update({ free_exam_ids: updatedFreeIds })
+              .eq('id', bundleId)
+            
+            if (updateBundleError) {
+              console.error('Error updating bundle free_exam_ids:', updateBundleError)
+              // Don't throw - this is not critical, exam is still free via is_free flag
+            } else {
+              // Update local bundle state
+              setBundle(prev => ({ ...prev, free_exam_ids: updatedFreeIds }))
+            }
+          }
+        }
+
         // Insert questions
         const questionsData = parsedFile.questions.map((q, idx) => ({
           examination_id: examRecord.id,
