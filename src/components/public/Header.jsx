@@ -110,7 +110,7 @@ const Header = () => {
   ]
 
   return (
-    <header className="w-full">
+    <>
       {/* TOP STRIP: Logo, Search, Social, Auth - Static, Scrolls Naturally */}
       <div className="bg-white text-navy border-b border-gray-200">
         <div className="container mx-auto px-4">
@@ -491,7 +491,7 @@ const Header = () => {
           </div>
         </div>
       )}
-    </header>
+    </>
   )
 }
 
