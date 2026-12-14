@@ -602,7 +602,7 @@ const ExaminationInterface = () => {
                         setCurrentQuestionIndex(index)
                         setShowMobilePalette(false)
                       }}
-                      className={`aspect-square rounded-lg font-medium text-sm transition ${
+                      className={`w-full aspect-square flex items-center justify-center rounded-lg font-medium text-sm transition ${
                         isCurrent
                           ? 'ring-2 ring-purple-600 ring-offset-2'
                           : ''
