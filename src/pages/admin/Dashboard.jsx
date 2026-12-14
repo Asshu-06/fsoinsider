@@ -114,21 +114,32 @@ const Dashboard = () => {
       const currentYear = new Date().getFullYear()
       const startOfYear = new Date(currentYear, 0, 1).toISOString()
       
-      // Fetch course sales (including legacy records)
-      const { data: coursePurchases } = await supabase
+      // Fetch ALL purchases for this year, then filter in JavaScript
+      const { data: allPurchases, error } = await supabase
         .from('purchases')
-        .select('amount, created_at, course_id, purchase_type')
-        .or('purchase_type.eq.course,and(purchase_type.is.null,course_id.not.is.null)')
+        .select('amount, created_at, course_id, ebook_id, purchase_type')
         .eq('payment_status', 'completed')
         .gte('created_at', startOfYear)
 
-      // Fetch ebook sales (including legacy records)
-      const { data: ebookPurchases } = await supabase
-        .from('purchases')
-        .select('amount, created_at, ebook_id, purchase_type')
-        .or('purchase_type.eq.ebook,and(purchase_type.is.null,ebook_id.not.is.null)')
-        .eq('payment_status', 'completed')
-        .gte('created_at', startOfYear)
+      if (error) {
+        console.error('Error fetching purchases:', error)
+        return
+      }
+
+      console.log('All purchases fetched:', allPurchases)
+
+      // Filter course purchases (has course_id OR purchase_type='course')
+      const coursePurchases = (allPurchases || []).filter(p => 
+        p.course_id || p.purchase_type === 'course'
+      )
+
+      // Filter ebook purchases (has ebook_id OR purchase_type='ebook')
+      const ebookPurchases = (allPurchases || []).filter(p => 
+        p.ebook_id || p.purchase_type === 'ebook'
+      )
+
+      console.log('Course purchases:', coursePurchases)
+      console.log('Ebook purchases:', ebookPurchases)
 
       // Process data by month
       const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -145,23 +156,23 @@ const Dashboard = () => {
         sales: 0
       }))
 
-      coursePurchases?.forEach(purchase => {
+      coursePurchases.forEach(purchase => {
         const month = new Date(purchase.created_at).getMonth()
         courseData[month].revenue += purchase.amount || 0
         courseData[month].sales += 1
       })
 
-      ebookPurchases?.forEach(purchase => {
+      ebookPurchases.forEach(purchase => {
         const month = new Date(purchase.created_at).getMonth()
         ebookData[month].revenue += purchase.amount || 0
         ebookData[month].sales += 1
       })
 
-      setCourseSales(courseData)
-      setEbookSales(ebookData)
-      
       console.log('Course Sales Data:', courseData)
       console.log('Ebook Sales Data:', ebookData)
+
+      setCourseSales(courseData)
+      setEbookSales(ebookData)
     } catch (error) {
       console.error('Error fetching sales data:', error)
     }
