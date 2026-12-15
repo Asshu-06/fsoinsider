@@ -12,7 +12,10 @@ const UnifiedDocumentViewer = ({
   title,
   onClose,
   allowDownload = false,
-  fileName = 'document'
+  fileName = 'document',
+  previewMode = 'full', // 'full' or 'limited'
+  previewPages = 0, // Number of pages or percentage
+  previewType = 'pages' // 'pages' or 'percentage'
 }) => {
   // Common state
   const [loading, setLoading] = useState(true)
@@ -47,6 +50,26 @@ const UnifiedDocumentViewer = ({
   const scrollContainerRef = useRef(null)
   const pageRefsRef = useRef([]) // Refs to each page element for scroll mode
   const observerRef = useRef(null) // Intersection observer for lazy loading
+
+  // Calculate effective preview limit
+  const getEffectivePreviewLimit = () => {
+    if (previewMode !== 'limited' || previewPages === 0) {
+      return -1 // No limit
+    }
+    
+    if (previewType === 'percentage' && numPages > 0) {
+      return Math.floor((previewPages / 100) * numPages)
+    }
+    
+    return previewPages // Absolute page count
+  }
+
+  const effectivePreviewLimit = getEffectivePreviewLimit()
+
+  // Check if a page is locked (beyond preview limit)
+  const isPageLocked = (pageNum) => {
+    return previewMode === 'limited' && effectivePreviewLimit > 0 && pageNum >= effectivePreviewLimit
+  }
 
   // Initialize PDF.js worker
   const initializePDFWorker = useCallback(async () => {
@@ -500,6 +523,22 @@ const UnifiedDocumentViewer = ({
         </div>
       </div>
 
+      {/* Preview Limit Warning Banner */}
+      {previewMode === 'limited' && effectivePreviewLimit > 0 && fileType === 'pdf' && (
+        <div className="bg-gradient-to-r from-orange-500 to-red-500 text-white px-4 py-2 flex items-center justify-center gap-2 shadow-lg">
+          <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+          </svg>
+          <span className="font-semibold">
+            ⚠️ Limited Preview: Showing only {effectivePreviewLimit} of {numPages} pages
+            {previewType === 'percentage' && ` (${previewPages}%)`}
+          </span>
+          <span className="hidden md:inline text-sm opacity-90">
+            • Purchase to unlock full access
+          </span>
+        </div>
+      )}
+
       {/* Main Content */}
       <div className="flex-1 flex overflow-hidden">
         {/* Left Minimap Sidebar */}
@@ -582,21 +621,61 @@ const UnifiedDocumentViewer = ({
           {/* PDF Display */}
           {fileType === 'pdf' && viewMode === 'single' && (
             <div className="flex flex-col items-center justify-center min-h-full">
-              <div className="bg-white shadow-2xl rounded-lg max-w-full">
+              <div className="bg-white shadow-2xl rounded-lg max-w-full relative">
                 {pageCache[currentPage] ? (
                   <div className="relative">
                     <img
                       src={pageCache[currentPage]}
                       alt={`Page ${currentPage + 1}`}
-                      className="max-w-full h-auto rounded-lg select-none"
+                      className={`max-w-full h-auto rounded-lg select-none ${isPageLocked(currentPage) ? 'blur-md' : ''}`}
                       draggable={false}
                       style={{
                         maxHeight: 'calc(100vh - 150px)',
-                        width: 'auto'
+                        width: 'auto',
+                        filter: isPageLocked(currentPage) ? 'blur(8px) brightness(0.7)' : 'none'
                       }}
                     />
-                    <div className="absolute bottom-4 right-4 bg-gray-900/80 text-white px-3 py-1 rounded-full text-sm font-medium">
-                      {currentPage + 1} / {numPages}
+                    
+                    {/* Locked Overlay for Single Page Mode */}
+                    {isPageLocked(currentPage) && (
+                      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-black/40 to-black/80 rounded-lg flex items-center justify-center">
+                        <div className="text-center px-6 py-8 bg-white/95 rounded-xl shadow-2xl max-w-md mx-4">
+                          <div className="mb-4">
+                            <div className="w-16 h-16 mx-auto bg-gradient-to-br from-purple-500 to-blue-600 rounded-full flex items-center justify-center">
+                              <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                              </svg>
+                            </div>
+                          </div>
+                          <h3 className="text-xl font-bold text-gray-900 mb-2">
+                            🔒 Content Locked
+                          </h3>
+                          <p className="text-gray-700 mb-1 font-medium">
+                            Preview Limited to {effectivePreviewLimit} {effectivePreviewLimit === 1 ? 'Page' : 'Pages'}
+                          </p>
+                          <p className="text-gray-600 text-sm mb-4">
+                            Purchase this eBook to unlock all {numPages} pages
+                          </p>
+                          <div className="bg-purple-50 border-2 border-purple-200 rounded-lg p-3 mb-4">
+                            <p className="text-purple-800 text-xs font-medium">
+                              You're viewing page {currentPage + 1} of {numPages}
+                            </p>
+                          </div>
+                          <button
+                            onClick={onClose}
+                            className="w-full px-6 py-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white font-semibold rounded-lg hover:opacity-90 transition shadow-lg"
+                          >
+                            Purchase to Unlock
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                    
+                    {/* Page Number Badge */}
+                    <div className={`absolute bottom-4 right-4 px-3 py-1 rounded-full text-sm font-medium ${
+                      isPageLocked(currentPage) ? 'bg-red-600/90 text-white' : 'bg-gray-900/80 text-white'
+                    }`}>
+                      {isPageLocked(currentPage) ? '🔒 ' : ''}{currentPage + 1} / {numPages}
                     </div>
                   </div>
                 ) : (
@@ -619,6 +698,11 @@ const UnifiedDocumentViewer = ({
                 
                 <span className="text-white text-sm font-medium">
                   Page {currentPage + 1} of {numPages}
+                  {previewMode === 'limited' && effectivePreviewLimit > 0 && (
+                    <span className="text-yellow-400 ml-2">
+                      (Preview: {effectivePreviewLimit} pages)
+                    </span>
+                  )}
                 </span>
                 
                 <button
@@ -638,6 +722,7 @@ const UnifiedDocumentViewer = ({
               {Array.from({ length: numPages }, (_, i) => i).map(pageNum => {
                 const dimensions = pageDimensions[pageNum]
                 const hasImage = pageCache[pageNum]
+                const locked = isPageLocked(pageNum)
                 
                 // Calculate placeholder dimensions based on first loaded page or defaults
                 const placeholderWidth = dimensions?.width || 800
@@ -664,16 +749,56 @@ const UnifiedDocumentViewer = ({
                         <img
                           src={pageCache[pageNum]}
                           alt={`Page ${pageNum + 1}`}
-                          className="max-w-full h-auto rounded-lg select-none"
+                          className={`max-w-full h-auto rounded-lg select-none ${locked ? 'blur-md' : ''}`}
                           draggable={false}
                           loading="lazy" // Native lazy loading
                           decoding="async" // Async image decoding
                           style={{
-                            imageRendering: 'crisp-edges' // Better rendering for sharp text
+                            imageRendering: 'crisp-edges', // Better rendering for sharp text
+                            filter: locked ? 'blur(8px) brightness(0.7)' : 'none'
                           }}
                         />
-                        <div className="absolute top-4 right-4 bg-gray-900/80 text-white px-3 py-1 rounded-full text-sm font-medium">
-                          {pageNum + 1} / {numPages}
+                        
+                        {/* Locked Overlay */}
+                        {locked && (
+                          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-black/40 to-black/80 rounded-lg flex items-center justify-center backdrop-blur-sm">
+                            <div className="text-center px-6 py-8 bg-white/95 rounded-xl shadow-2xl max-w-md mx-4">
+                              <div className="mb-4">
+                                <div className="w-16 h-16 mx-auto bg-gradient-to-br from-purple-500 to-blue-600 rounded-full flex items-center justify-center">
+                                  <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                                  </svg>
+                                </div>
+                              </div>
+                              <h3 className="text-xl font-bold text-gray-900 mb-2">
+                                🔒 Content Locked
+                              </h3>
+                              <p className="text-gray-700 mb-1 font-medium">
+                                Preview Limited to {effectivePreviewLimit} {effectivePreviewLimit === 1 ? 'Page' : 'Pages'}
+                              </p>
+                              <p className="text-gray-600 text-sm mb-4">
+                                Purchase this eBook to unlock all {numPages} pages
+                              </p>
+                              <div className="bg-purple-50 border-2 border-purple-200 rounded-lg p-3 mb-4">
+                                <p className="text-purple-800 text-xs font-medium">
+                                  You're viewing page {pageNum + 1} of {numPages}
+                                </p>
+                              </div>
+                              <button
+                                onClick={onClose}
+                                className="w-full px-6 py-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white font-semibold rounded-lg hover:opacity-90 transition shadow-lg"
+                              >
+                                Purchase to Unlock
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                        
+                        {/* Page Number Badge */}
+                        <div className={`absolute top-4 right-4 px-3 py-1 rounded-full text-sm font-medium ${
+                          locked ? 'bg-red-600/90 text-white' : 'bg-gray-900/80 text-white'
+                        }`}>
+                          {locked ? '🔒 ' : ''}{pageNum + 1} / {numPages}
                         </div>
                       </>
                     ) : (

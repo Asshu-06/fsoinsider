@@ -1,7 +1,16 @@
 import { useState, useEffect } from 'react'
 import UnifiedDocumentViewer from './UnifiedDocumentViewer'
 
-const PDFPreview = ({ pdfUrl, isOpen, onClose, previewMode = 'full', previewPages = 0, previewType = 'pages', allowDownload = false, fileName = 'document.pdf' }) => {
+const PDFPreview = ({ 
+  pdfUrl, 
+  isOpen, 
+  onClose, 
+  previewMode = 'full', 
+  previewPages = 0, 
+  previewType = 'pages', 
+  allowDownload = false, 
+  fileName = 'document.pdf' 
+}) => {
   if (!isOpen) return null
 
   return (
@@ -12,6 +21,9 @@ const PDFPreview = ({ pdfUrl, isOpen, onClose, previewMode = 'full', previewPage
       onClose={onClose}
       allowDownload={allowDownload}
       fileName={fileName}
+      previewMode={previewMode}
+      previewPages={previewPages}
+      previewType={previewType}
     />
   )
 }
