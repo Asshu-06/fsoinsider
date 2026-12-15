@@ -250,12 +250,12 @@ const Header = () => {
 
               {/* User Menu / Login */}
               {user ? (
-                <div className="relative">
+                <div className="relative z-[60]">
                   <button onClick={() => setShowProfileMenu(!showProfileMenu)} className="p-2 text-navy hover:text-navy/70 transition">
                     <User className="w-5 h-5" />
                   </button>
                   {showProfileMenu && (
-                    <div className="absolute right-0 mt-2 w-48 bg-white text-navy rounded-lg shadow-xl py-2 z-50 border border-gray-200">
+                    <div className="absolute right-0 mt-2 w-48 bg-white text-navy rounded-lg shadow-xl py-2 z-[60] border border-gray-200">
                       <Link to="/my-books" onClick={() => setShowProfileMenu(false)} className="flex items-center gap-2 px-4 py-2 hover:bg-gray-50 text-sm">
                         <BookOpen className="w-4 h-4" />
                         My E-books
@@ -277,10 +277,10 @@ const Header = () => {
                 </div>
               ) : (
                 <div className="flex items-center gap-2">
-                  <button onClick={() => navigate('/register')} className="hidden sm:block px-4 py-2 text-[#062C45] text-sm font-semibold hover:bg-gray-50 rounded-lg transition">
+                  <button onClick={() => navigate('/register')} className="hidden sm:block px-4 py-2 bg-[#6246EA] text-white text-sm font-semibold hover:bg-[#5235D8] rounded-lg transition">
                     Register
                   </button>
-                  <button onClick={() => navigate('/login')} className="px-4 py-2 bg-[#F5C542] text-[#062C45] text-sm font-semibold rounded-lg hover:bg-[#e5b532] transition">
+                  <button onClick={() => navigate('/login')} className="px-4 py-2 bg-[#F9E66B] text-[#172033] text-sm font-semibold rounded-lg hover:bg-[#FDF4B8] transition">
                     Login
                   </button>
                 </div>
@@ -296,9 +296,9 @@ const Header = () => {
       </div>
 
       {/* BOTTOM NAVIGATION STRIP - Sticky at Top with Zero Gap */}
-      <div className="sticky top-0 z-50 bg-[#062C45] shadow-md w-full">
+      <div className="sticky top-0 z-50 bg-[#1E293B] shadow-md w-full">
         <div className="container mx-auto px-4">
-          <nav className="hidden lg:flex items-center gap-1">
+          <nav className="hidden lg:flex items-center justify-center gap-1">
             {/* Home */}
             <Link
               to="/"
@@ -402,7 +402,7 @@ const Header = () => {
             <Link
               to="/"
               onClick={() => setShowMobileMenu(false)}
-              className={`block px-4 py-3 text-sm font-semibold text-[#062C45] hover:bg-gray-50 transition rounded-lg ${
+              className={`block px-4 py-3 text-sm font-semibold text-[#172033] hover:bg-gray-50 transition rounded-lg ${
                 isActive('/') ? 'bg-gray-50' : ''
               }`}
             >
@@ -413,7 +413,7 @@ const Header = () => {
             <div>
               <button
                 onClick={() => setShowStudyMaterial(!showStudyMaterial)}
-                className="w-full flex items-center justify-between px-4 py-3 text-sm font-semibold text-[#062C45] hover:bg-gray-50 transition rounded-lg"
+                className="w-full flex items-center justify-between px-4 py-3 text-sm font-semibold text-[#172033] hover:bg-gray-50 transition rounded-lg"
               >
                 Study Material
                 <ChevronDown className={`w-4 h-4 transition-transform ${showStudyMaterial ? 'rotate-180' : ''}`} />
@@ -421,7 +421,7 @@ const Header = () => {
               {showStudyMaterial && (
                 <div className="ml-4 mt-1 space-y-1">
                   {studyMaterialLinks.map(link => (
-                    <Link key={link.path} to={link.path} onClick={() => setShowMobileMenu(false)} className="block px-4 py-2 text-sm text-[#062C45]/80 hover:bg-gray-50 rounded-lg">
+                    <Link key={link.path} to={link.path} onClick={() => setShowMobileMenu(false)} className="block px-4 py-2 text-sm text-[#172033]/80 hover:bg-gray-50 rounded-lg">
                       {link.name}
                     </Link>
                   ))}
@@ -433,7 +433,7 @@ const Header = () => {
             <div>
               <button
                 onClick={() => setShowMockTests(!showMockTests)}
-                className="w-full flex items-center justify-between px-4 py-3 text-sm font-semibold text-[#062C45] hover:bg-gray-50 transition rounded-lg"
+                className="w-full flex items-center justify-between px-4 py-3 text-sm font-semibold text-[#172033] hover:bg-gray-50 transition rounded-lg"
               >
                 Mock Tests
                 <ChevronDown className={`w-4 h-4 transition-transform ${showMockTests ? 'rotate-180' : ''}`} />
@@ -441,7 +441,7 @@ const Header = () => {
               {showMockTests && (
                 <div className="ml-4 mt-1 space-y-1">
                   {mockTestsLinks.map(link => (
-                    <Link key={link.path} to={link.path} onClick={() => setShowMobileMenu(false)} className="block px-4 py-2 text-sm text-[#062C45]/80 hover:bg-gray-50 rounded-lg">
+                    <Link key={link.path} to={link.path} onClick={() => setShowMobileMenu(false)} className="block px-4 py-2 text-sm text-[#172033]/80 hover:bg-gray-50 rounded-lg">
                       {link.name}
                     </Link>
                   ))}
@@ -453,7 +453,7 @@ const Header = () => {
             <div>
               <button
                 onClick={() => setShowUpdates(!showUpdates)}
-                className="w-full flex items-center justify-between px-4 py-3 text-sm font-semibold text-[#062C45] hover:bg-gray-50 transition rounded-lg"
+                className="w-full flex items-center justify-between px-4 py-3 text-sm font-semibold text-[#172033] hover:bg-gray-50 transition rounded-lg"
               >
                 Updates
                 <ChevronDown className={`w-4 h-4 transition-transform ${showUpdates ? 'rotate-180' : ''}`} />
@@ -461,7 +461,7 @@ const Header = () => {
               {showUpdates && (
                 <div className="ml-4 mt-1 space-y-1">
                   {updatesLinks.map(link => (
-                    <Link key={link.path} to={link.path} onClick={() => setShowMobileMenu(false)} className="block px-4 py-2 text-sm text-[#062C45]/80 hover:bg-gray-50 rounded-lg">
+                    <Link key={link.path} to={link.path} onClick={() => setShowMobileMenu(false)} className="block px-4 py-2 text-sm text-[#172033]/80 hover:bg-gray-50 rounded-lg">
                       {link.name}
                     </Link>
                   ))}
@@ -472,7 +472,7 @@ const Header = () => {
             <Link
               to="/blogs"
               onClick={() => setShowMobileMenu(false)}
-              className={`block px-4 py-3 text-sm font-semibold text-[#062C45] hover:bg-gray-50 transition rounded-lg ${
+              className={`block px-4 py-3 text-sm font-semibold text-[#172033] hover:bg-gray-50 transition rounded-lg ${
                 isActive('/blogs') ? 'bg-gray-50' : ''
               }`}
             >
@@ -482,7 +482,7 @@ const Header = () => {
             <Link
               to="/about"
               onClick={() => setShowMobileMenu(false)}
-              className={`block px-4 py-3 text-sm font-semibold text-[#062C45] hover:bg-gray-50 transition rounded-lg ${
+              className={`block px-4 py-3 text-sm font-semibold text-[#172033] hover:bg-gray-50 transition rounded-lg ${
                 isActive('/about') ? 'bg-gray-50' : ''
               }`}
             >

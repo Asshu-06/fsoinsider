@@ -315,17 +315,17 @@ const Examinations = () => {
   return (
     <div className="min-h-screen bg-[#F8FAFC]">
       {/* Page Banner */}
-      <section className="bg-navy py-8 md:py-12">
+      <section className="bg-[#0F172A] py-8 md:py-12">
         <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1280px]">
           <div className="text-center">
             <h1 className="text-[24px] md:text-[28px] lg:text-[32px] font-heading font-bold text-white mb-2">
               {freeOnly ? 'Free Mock Tests' : 'Online Examinations'}
             </h1>
             <p className="text-[13px] md:text-[14px] text-gray-300 font-body">
-              <Link to="/" className="hover:text-golden transition">HOME</Link>
+              <Link to="/" className="hover:text-[#FDE047] transition">HOME</Link>
               <span className="mx-2">/</span>
-              <Link to="/examinations" className="hover:text-golden transition">EXAMINATIONS</Link>
-              {freeOnly && <><span className="mx-2">/</span><span className="text-golden font-medium">FREE MOCKS</span></>}
+              <Link to="/examinations" className="hover:text-[#FDE047] transition">EXAMINATIONS</Link>
+              {freeOnly && <><span className="mx-2">/</span><span className="text-[#FDE047] font-medium">FREE MOCKS</span></>}
             </p>
           </div>
         </div>
@@ -341,14 +341,14 @@ const Examinations = () => {
                 placeholder="Search examinations..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full px-4 py-2.5 pr-10 rounded-lg border border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-teal font-body text-[14px]"
+                className="w-full px-4 py-2.5 pr-10 rounded-lg border border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-[#6336E5] font-body text-[14px]"
               />
               <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
             </div>
             <select
               value={selectedCategory}
               onChange={(e) => handleCategoryChange(e.target.value)}
-              className="px-4 py-2.5 rounded-lg border border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-teal font-body text-[14px] bg-white"
+              className="px-4 py-2.5 rounded-lg border border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-[#6336E5] font-body text-[14px] bg-white"
             >
               <option value="">All Categories</option>
               {categories.map((category) => (
@@ -362,8 +362,8 @@ const Examinations = () => {
                 onClick={() => setShowMyAttempts(!showMyAttempts)}
                 className={`px-4 py-2.5 rounded-lg font-semibold transition text-[14px] font-body ${
                   showMyAttempts
-                    ? 'bg-teal text-white hover:bg-teal/90'
-                    : 'border border-[#E2E8F0] text-navy hover:bg-gray-50'
+                    ? 'bg-[#6336E5] text-white hover:bg-[#5025D1]'
+                    : 'border border-[#E2E8F0] text-[#0F172A] hover:bg-gray-50'
                 }`}
               >
                 {showMyAttempts ? 'Show All Tests' : `My Attempts (${myAttempts.length})`}
@@ -376,7 +376,7 @@ const Examinations = () => {
       {/* My Attempted Tests Section */}
       {user && showMyAttempts && (
         <section className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1280px] py-6 md:py-10">
-          <h2 className="text-[20px] md:text-[22px] lg:text-[24px] font-heading font-bold text-navy mb-4 md:mb-5">My Attempted Tests</h2>
+          <h2 className="text-[20px] md:text-[22px] lg:text-[24px] font-heading font-bold text-[#0F172A] mb-4 md:mb-5">My Attempted Tests</h2>
           
           {loadingAttempts ? (
             <div className="text-center py-12">
@@ -403,11 +403,11 @@ const Examinations = () => {
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-2">
-                          <h3 className="text-[16px] md:text-[17px] font-heading font-bold text-navy">{exam?.title}</h3>
+                          <h3 className="text-[16px] md:text-[17px] font-heading font-bold text-[#0F172A]">{exam?.title}</h3>
                           {result && (
                             <span className={`px-2 py-0.5 rounded text-[11px] md:text-[12px] font-semibold font-body ${
                               isPassed
-                                ? 'bg-green-100 text-green-700'
+                                ? 'bg-[#DCFCE7] text-[#15803D]'
                                 : 'bg-red-100 text-red-700'
                             }`}>
                               {isPassed ? 'Passed' : 'Failed'}
@@ -424,7 +424,7 @@ const Examinations = () => {
                         <div className="grid grid-cols-2 md:grid-cols-5 gap-2 md:gap-3 text-[12px] md:text-[13px] mt-3 font-body">
                           <div>
                             <span className="text-gray-600">Score:</span>
-                            <span className="ml-1 font-bold text-teal">
+                            <span className="ml-1 font-bold text-[#6336E5]">
                               {result?.total_marks_obtained || 0} / {exam?.total_marks}
                             </span>
                           </div>
@@ -468,14 +468,14 @@ const Examinations = () => {
                       <div className="flex flex-col gap-2">
                         <button
                           onClick={() => navigate(`/examinations/${exam.id}/results/${attempt.id}`)}
-                          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition flex items-center justify-center gap-2 whitespace-nowrap text-[13px] md:text-[14px] font-semibold font-body"
+                          className="px-4 py-2 bg-[#6336E5] text-white rounded-lg hover:bg-[#5025D1] transition flex items-center justify-center gap-2 whitespace-nowrap text-[13px] md:text-[14px] font-semibold font-body"
                         >
                           <Eye className="w-4 h-4" />
                           View Report
                         </button>
                         <button
                           onClick={() => navigate(`/examinations/${exam.id}/attempt/${attempt.id}/solutions`)}
-                          className="px-4 py-2 bg-teal text-white rounded-lg hover:bg-teal/90 transition flex items-center justify-center gap-2 whitespace-nowrap text-[13px] md:text-[14px] font-semibold font-body"
+                          className="px-4 py-2 bg-[#0F172A] text-white rounded-lg hover:bg-[#1e293b] transition flex items-center justify-center gap-2 whitespace-nowrap text-[13px] md:text-[14px] font-semibold font-body"
                         >
                           <FileText className="w-4 h-4" />
                           View Solutions
@@ -561,7 +561,7 @@ const Examinations = () => {
                           {/* Right Side: CTA Button */}
                           <button
                             onClick={() => handleStartExam(exam)}
-                            className="px-5 py-2 border-2 border-teal text-teal bg-white hover:bg-sky-50 rounded-md font-semibold text-[13px] whitespace-nowrap transition flex-shrink-0"
+                            className="px-5 py-2 border-2 border-[#6336E5] text-[#6336E5] bg-white hover:bg-[#EFEAFE] rounded-md font-semibold text-[13px] whitespace-nowrap transition flex-shrink-0"
                           >
                             Take Test
                           </button>
@@ -619,7 +619,7 @@ const Examinations = () => {
                           {/* Right Side: CTA Button */}
                           <button
                             onClick={() => handleStartExam(exam)}
-                            className="px-5 py-2 border-2 border-teal text-teal bg-white hover:bg-sky-50 rounded-md font-semibold text-[13px] whitespace-nowrap transition flex-shrink-0"
+                            className="px-5 py-2 border-2 border-[#6336E5] text-[#6336E5] bg-white hover:bg-[#EFEAFE] rounded-md font-semibold text-[13px] whitespace-nowrap transition flex-shrink-0"
                           >
                             Take Test
                           </button>

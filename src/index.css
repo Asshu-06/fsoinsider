@@ -7,20 +7,57 @@
 @import "@fontsource/dm-sans/700.css";
 
 @theme {
-  /* FSO Insider Design System Colors */
-  --color-navy-primary: #062C45;
-  --color-navy-deep: #032235;
-  --color-golden: #F5C542;
-  --color-teal: #168C91;
-  --color-background: #F8FAFC;
+  /* FSO Insider Theme (Reference Images 1 & 2) */
+  --color-primary: #6246EA;
+  --color-primary-hover: #5235D8;
+  --color-primary-light: #EFEAFE;
+  
+  --color-navy-primary: #1E293B;
+  --color-navy-deep: #101A35;
+  --color-navy-dark: #172033;
+  --color-navy-hover: #2A3650;
+  
+  --color-golden: #F9E66B;
+  --color-golden-light: #FDF4B8;
+  --color-teal: #6246EA;
+  
+  /* Backgrounds */
+  --color-background: #FFFFFF;
   --color-card-bg: #FFFFFF;
-  --color-text-main: #102A3A;
-  --color-text-secondary: #64748B;
+  --color-cream: #FFF8EB;
+  --color-blue-light: #F0F7FF;
+  --color-mint: #EEFBF6;
   --color-border: #E2E8F0;
   
-  /* Legacy navy colors for backward compatibility */
-  --color-navy: #062C45;
-  --color-navy-dark: #032235;
+  /* Text Colors */
+  --color-text-main: #172033;
+  --color-text-secondary: #667085;
+  --color-text-muted: #8896AB;
+  
+  /* Accent Colors */
+  --color-accent-violet: #6246EA;
+  --color-accent-blue: #DCEBFF;
+  --color-accent-yellow: #F9E66B;
+  
+  /* Status Colors */
+  --color-success: #16A34A;
+  --color-success-light: #DCFCE7;
+  --color-success-dark: #15803D;
+  
+  --color-warning: #F97316;
+  --color-warning-light: #FFEDD5;
+  --color-warning-dark: #C2410C;
+  
+  --color-danger: #DC2626;
+  --color-danger-light: #FEE2E2;
+  --color-danger-dark: #B91C1C;
+  
+  --color-highlight: #F9E66B;
+  --color-highlight-light: #FDF4B8;
+  
+  /* Legacy compatibility */
+  --color-navy: #1E293B;
+  --color-navy-dark: #172033;
   
   /* Font Families */
   --font-heading: 'Merriweather', serif;
@@ -55,15 +92,15 @@
 
 @layer components {
   .btn-primary {
-    @apply px-6 py-3 bg-[#062C45] text-white font-medium rounded-lg hover:bg-[#032235] transition-all duration-200 font-[DM_Sans];
+    @apply px-6 py-3 bg-[#6246EA] text-white font-medium rounded-lg hover:bg-[#5235D8] transition-all duration-200 font-[DM_Sans];
   }
 
   .btn-secondary {
-    @apply px-6 py-3 bg-[#F5C542] text-[#062C45] font-semibold rounded-lg hover:bg-[#e5b532] transition-all duration-200 font-[DM_Sans];
+    @apply px-6 py-3 bg-[#1E293B] text-white font-semibold rounded-lg hover:bg-[#2A3650] transition-all duration-200 font-[DM_Sans];
   }
   
   .btn-outline {
-    @apply px-6 py-3 border-2 border-[#062C45] text-[#062C45] font-medium rounded-lg hover:bg-[#062C45] hover:text-white transition-all duration-200 font-[DM_Sans];
+    @apply px-6 py-3 border-2 border-[#6246EA] text-[#6246EA] font-medium rounded-lg hover:bg-[#EFEAFE] transition-all duration-200 font-[DM_Sans];
   }
 
   .card {
@@ -75,15 +112,15 @@
   }
 
   .input-field {
-    @apply w-full px-4 py-3 rounded-lg border border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-[#168C91] focus:border-transparent font-[DM_Sans];
+    @apply w-full px-4 py-3 rounded-lg border border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-[#6246EA] focus:border-transparent font-[DM_Sans];
   }
   
   .section-heading {
-    @apply text-[20px] md:text-[22px] lg:text-[24px] font-bold text-[#062C45] mb-4 font-[Merriweather];
+    @apply text-[20px] md:text-[22px] lg:text-[24px] font-bold text-[#172033] mb-4 font-[Merriweather];
   }
   
   .page-header {
-    @apply text-[24px] md:text-[28px] lg:text-[32px] font-bold text-[#062C45] mb-6 font-[Merriweather];
+    @apply text-[24px] md:text-[28px] lg:text-[32px] font-bold text-[#172033] mb-6 font-[Merriweather];
   }
 
   /* Line clamp utilities */

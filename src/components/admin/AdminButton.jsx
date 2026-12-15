@@ -19,11 +19,11 @@ const AdminButton = ({
   const baseClasses = "inline-flex items-center justify-center gap-2 rounded-lg font-medium font-['DM_Sans'] transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
   
   const variantClasses = {
-    primary: 'bg-[#062C45] text-white hover:bg-[#032235] shadow-sm hover:shadow',
-    secondary: 'bg-[#F5C542] text-[#062C45] hover:bg-[#e5b532] shadow-sm hover:shadow',
+    primary: 'bg-[#6246EA] text-white hover:bg-[#5235D8] shadow-sm hover:shadow',
+    secondary: 'bg-[#FDE047] text-[#1E293B] hover:bg-[#FACC15] shadow-sm hover:shadow',
     danger: 'bg-red-500 text-white hover:bg-red-600 shadow-sm hover:shadow',
-    outline: 'bg-transparent text-[#062C45] border-2 border-[#062C45] hover:bg-[#062C45] hover:text-white',
-    ghost: 'bg-transparent text-[#062C45] hover:bg-[#F8FAFC]'
+    outline: 'bg-transparent text-[#6246EA] border-2 border-[#6246EA] hover:bg-[#6246EA] hover:text-white',
+    ghost: 'bg-transparent text-[#1E293B] hover:bg-[#F8FAFC]'
   }
 
   const sizeClasses = {

@@ -61,59 +61,103 @@ const Home = () => {
   return (
     <div className="min-h-screen">
       {/* Hero Section */}
-      <section className="bg-gradient-to-br from-[#062C45] to-[#10445C] relative overflow-hidden">
+      <section className="bg-white relative overflow-hidden py-4 md:py-6 lg:py-8">
         <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1280px]">
-          <div className="grid md:grid-cols-[55%_45%] gap-6 md:gap-8 lg:gap-10 items-center py-10 md:py-14 lg:py-16 min-h-[420px] md:min-h-[450px] lg:min-h-[480px]">
+          {/* Floating Rounded Rectangle Container */}
+          <div className="bg-white rounded-[24px] md:rounded-[30px] shadow-xl border border-[#E2E8F0] p-6 md:p-8 lg:p-10">
+            <div className="grid md:grid-cols-[55%_45%] gap-6 md:gap-8 lg:gap-10 items-center">
             {/* Left Content */}
-            <div className="text-white">
+            <div className="text-[#172033]">
+              {/* FSO INSIDER Badge in Light Pastel Box */}
               {settings.hero_badge && (
-                <span className="inline-block text-[12px] font-semibold tracking-widest uppercase text-golden bg-golden/10 border border-golden/30 px-3 py-1 rounded-full mb-4">
-                  {settings.hero_badge}
-                </span>
+                <div className="inline-block bg-[#F0F7FF] px-4 py-2 rounded-lg mb-6">
+                  <span className="text-[11px] font-bold tracking-widest uppercase text-[#172033]">
+                    {settings.hero_badge}
+                  </span>
+                </div>
               )}
-              <h1 className="text-[28px] sm:text-[32px] md:text-[36px] lg:text-[42px] font-heading font-bold mb-3 md:mb-4 leading-tight">
-                <span className="text-white">{settings.hero_heading} </span>
-                <span className="text-golden">{settings.hero_highlight}</span>
+              
+              <h1 className="text-[28px] sm:text-[32px] md:text-[36px] lg:text-[42px] font-heading font-bold mb-5 leading-tight">
+                <span className="text-[#172033]">{settings.hero_heading} </span>
+                <span className="text-[#6246EA]">{settings.hero_highlight}</span>
               </h1>
-              <p className="text-[14px] sm:text-[15px] md:text-[16px] text-gray-200 font-body mb-5 md:mb-6 leading-relaxed max-w-xl">
-                {settings.hero_subtitle}
-              </p>
-              {/* Hero Features */}
+              
+              {/* Hero Features with Checkmarks */}
               {settings.hero_features && settings.hero_features.length > 0 && (
-                <div className="flex flex-wrap gap-2 mb-6">
+                <div className="flex flex-wrap gap-3 mb-6">
                   {settings.hero_features.map((feature, i) => (
-                    <span key={i} className="text-[12px] font-medium text-white bg-white/10 border border-white/20 px-3 py-1 rounded-full">
-                      ✓ {feature}
-                    </span>
+                    <div key={i} className="flex items-center gap-2 text-[13px] font-medium text-[#172033]">
+                      <div className="w-5 h-5 rounded-full bg-[#EFEAFE] flex items-center justify-center flex-shrink-0">
+                        <svg className="w-3 h-3 text-[#6246EA]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                        </svg>
+                      </div>
+                      <span>{feature}</span>
+                    </div>
                   ))}
                 </div>
               )}
-              <Link
-                to="/ebooks"
-                className="inline-block px-6 py-3 md:px-7 md:py-3.5 bg-golden text-navy text-[14px] md:text-[15px] font-semibold rounded-lg hover:bg-[#e5b532] transition font-body shadow-lg"
-              >
-                Explore Resources
-              </Link>
+
+              {/* Author Credentials */}
+              {settings.founder_name && (
+                <div className="mb-6 text-[14px] text-[#667085] space-y-1">
+                  <p className="font-semibold text-[#172033]">By {settings.founder_name}</p>
+                  {settings.founder_designation && <p>{settings.founder_designation}</p>}
+                  {settings.founder_experience && <p>{settings.founder_experience}</p>}
+                  {settings.founder_qualification && <p>{settings.founder_qualification}</p>}
+                  {settings.founder_qualification_2 && <p>{settings.founder_qualification_2}</p>}
+                </div>
+              )}
+
+              {/* Action Buttons */}
+              <div className="flex flex-wrap gap-3">
+                <Link
+                  to="/ebooks"
+                  className="inline-flex items-center gap-3 pl-6 pr-2 py-2 bg-[#6246EA] text-white text-[14px] font-semibold rounded-full hover:bg-[#5235D8] transition shadow-lg"
+                >
+                  Explore Ebooks
+                  <div className="w-9 h-9 rounded-full bg-white flex items-center justify-center">
+                    <svg className="w-4 h-4 text-[#6246EA]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                    </svg>
+                  </div>
+                </Link>
+                
+                <a
+                  href={settings.youtube_channel_url || "https://www.youtube.com/@kalpana_FSO"}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-6 py-3 bg-white text-[#172033] text-[14px] font-semibold rounded-full border border-[#E2E8F0] hover:shadow-md transition shadow-sm"
+                >
+                  Visit YouTube Channel
+                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+                  </svg>
+                </a>
+              </div>
             </div>
 
             {/* Right Image */}
             <div className="relative">
               {(settings.founder_image_url || settings.hero_image_url) && (
-                <div className="relative aspect-[3/4] rounded-2xl overflow-hidden shadow-2xl bg-gray-800 max-w-sm mx-auto border-4 border-white/10">
-                  <img
-                    src={settings.founder_image_url || settings.hero_image_url}
-                    alt="FSO Exam Preparation"
-                    className="w-full h-full object-cover"
-                  />
+                <div className="relative aspect-[3/4] rounded-2xl overflow-hidden shadow-2xl bg-gray-100 max-w-sm mx-auto p-4">
+                  <div className="relative w-full h-full rounded-xl overflow-hidden shadow-lg">
+                    <img
+                      src={settings.founder_image_url || settings.hero_image_url}
+                      alt="FSO Exam Preparation"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
                 </div>
               )}
             </div>
           </div>
+          </div> {/* End of Floating Rounded Rectangle Container */}
         </div>
       </section>
 
       {/* Explore Learning Resources Section - Compact Horizontal Cards */}
-      <section className="py-6 md:py-10 bg-[#F8FAFC]">
+      <section className="py-6 md:py-10 bg-[#E0E7FF]">
         <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1280px]">
           <div className="flex items-center gap-2 mb-5 md:mb-6">
             <BookOpen className="w-5 h-5 md:w-6 md:h-6 text-teal flex-shrink-0" />
@@ -216,7 +260,7 @@ const Home = () => {
 
       {/* ── Complete Study Guides & E-books ── */}
       {ebooks.length > 0 && (
-        <section className="py-8 md:py-12 bg-white">
+        <section className="py-8 md:py-12 bg-[#FFF0F5]">
           <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1280px]">
             <div className="flex items-center justify-between mb-5">
               <div className="flex items-center gap-2">
@@ -253,7 +297,7 @@ const Home = () => {
 
       {/* ── Mock Tests Section ── */}
       {(exams.free.length > 0 || exams.bundles.length > 0) && (
-        <section className="py-8 md:py-12 bg-[#F8FAFC]">
+        <section className="py-8 md:py-12 bg-[#F0FDF4]">
           <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1280px]">
             <div className="flex items-center justify-between mb-5">
               <div className="flex items-center gap-2">
@@ -290,7 +334,7 @@ const Home = () => {
                         {exam.total_marks && <span>📊 {exam.total_marks} marks</span>}
                       </div>
                       <div className="mt-3">
-                        <span className="inline-block px-3 py-1.5 bg-green-600 text-white text-xs font-semibold rounded-lg hover:bg-green-700 transition">
+                        <span className="inline-block px-3 py-1.5 bg-[#6246EA] text-white text-xs font-semibold rounded-lg hover:bg-[#5235D8] transition">
                           Attempt Now
                         </span>
                       </div>
@@ -339,7 +383,7 @@ const Home = () => {
 
       {/* ── GLIMPSE: Courses ── */}
       {courses.length > 0 && (
-        <section className="py-8 md:py-12 bg-[#F8FAFC]">
+        <section className="py-8 md:py-12 bg-[#FEF9C3]">
           <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1280px]">
             <div className="flex items-center justify-between mb-5">
               <div className="flex items-center gap-2">
@@ -377,7 +421,7 @@ const Home = () => {
 
       {/* ── GLIMPSE: Free Resources ── */}
       {freeResources.length > 0 && (
-        <section className="py-8 md:py-12 bg-white">
+        <section className="py-8 md:py-12 bg-[#FFFBEB]">
           <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1280px]">
             <div className="flex items-center justify-between mb-5">
               <div className="flex items-center gap-2">
@@ -417,7 +461,7 @@ const Home = () => {
       )}
       {/* ── GLIMPSE: Video Previews ── */}
       {videos.length > 0 && (
-        <section className="py-8 md:py-12 bg-[#F8FAFC]">
+        <section className="py-8 md:py-12 bg-[#FDF4FF]">
           <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1280px]">
             <div className="flex items-center justify-between mb-5">
               <div className="flex items-center gap-2">

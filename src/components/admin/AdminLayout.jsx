@@ -159,14 +159,14 @@ const AdminLayout = () => {
   return (
     <div className="min-h-screen bg-[#F8FAFC]">
       {/* Mobile/Desktop Header */}
-      <header className="fixed top-0 left-0 right-0 z-40 bg-[#062C45] border-b border-[#032235] shadow-lg">
+      <header className="fixed top-0 left-0 right-0 z-40 bg-[#1E293B] border-b border-[#2A3650] shadow-lg">
         <div className="flex items-center justify-between px-4 h-16">
           {/* Left: Hamburger (mobile) + Logo */}
           <div className="flex items-center gap-3">
             {/* Mobile Hamburger */}
             <button
               onClick={() => setSidebarOpen(!sidebarOpen)}
-              className="lg:hidden p-2 hover:bg-[#032235] rounded-lg transition-colors"
+              className="lg:hidden p-2 hover:bg-[#2A3650] rounded-lg transition-colors"
             >
               <Menu className="w-5 h-5 text-white" />
             </button>
@@ -174,7 +174,7 @@ const AdminLayout = () => {
             {/* Desktop Sidebar Toggle */}
             <button
               onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-              className="hidden lg:block p-2 hover:bg-[#032235] rounded-lg transition-colors"
+              className="hidden lg:block p-2 hover:bg-[#2A3650] rounded-lg transition-colors"
             >
               <Menu className="w-5 h-5 text-white" />
             </button>
@@ -237,18 +237,18 @@ const AdminLayout = () => {
       {/* Sidebar */}
       <aside
         className={`
-          fixed top-16 bottom-0 bg-[#062C45] z-30 overflow-y-auto transition-all duration-300
+          fixed top-16 bottom-0 bg-[#1E293B] z-30 overflow-y-auto transition-all duration-300
           ${sidebarOpen ? 'left-0' : '-left-full'}
           lg:left-0
           ${sidebarCollapsed ? 'lg:w-20' : 'w-80 lg:w-64'}
         `}
         style={{
           scrollbarWidth: 'thin',
-          scrollbarColor: '#F5C542 #032235'
+          scrollbarColor: '#6246EA #1E293B'
         }}
       >
         {/* Close Button (Mobile Only) */}
-        <div className="lg:hidden flex items-center justify-between p-4 border-b border-[#032235]">
+        <div className="lg:hidden flex items-center justify-between p-4 border-b border-[#2A3650]">
           <span className="text-white font-semibold font-['DM_Sans']">Menu</span>
           <button
             onClick={() => setSidebarOpen(false)}
@@ -265,7 +265,7 @@ const AdminLayout = () => {
                 <div>
                   <button
                     onClick={() => toggleMenu(item.name.toLowerCase())}
-                    className={`w-full flex items-center ${sidebarCollapsed ? 'justify-center' : 'justify-between'} gap-3 px-3 py-3 rounded-lg hover:bg-[#032235] transition-colors mb-1`}
+                    className={`w-full flex items-center ${sidebarCollapsed ? 'justify-center' : 'justify-between'} gap-3 px-3 py-3 rounded-lg hover:bg-[#2A3650] transition-colors mb-1`}
                   >
                     <div className="flex items-center gap-3">
                       <item.icon className="w-5 h-5 text-white flex-shrink-0" />
@@ -287,8 +287,8 @@ const AdminLayout = () => {
                           to={subItem.path}
                           className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${
                             isActive(subItem.path)
-                              ? 'bg-[#F5C542] text-[#062C45]'
-                              : 'hover:bg-[#032235] text-white/90'
+                              ? 'bg-[#6246EA] text-white'
+                              : 'hover:bg-[#2A3650] text-white/90'
                           }`}
                         >
                           <subItem.icon className="w-4 h-4 flex-shrink-0" />
@@ -303,8 +303,8 @@ const AdminLayout = () => {
                   to={item.path}
                   className={`flex items-center gap-3 px-3 py-3 rounded-lg transition-colors mb-1 ${
                     isActive(item.path)
-                      ? 'bg-[#F5C542] text-[#062C45]'
-                      : 'hover:bg-[#032235] text-white'
+                      ? 'bg-[#6246EA] text-white'
+                      : 'hover:bg-[#2A3650] text-white'
                   } ${sidebarCollapsed ? 'justify-center' : ''}`}
                   title={sidebarCollapsed ? item.name : ''}
                 >
