@@ -100,7 +100,7 @@ const Header = () => {
   ]
 
   const mockTestsLinks = [
-    { name: 'Free Mocks', path: '/examinations?free=true' },
+    { name: 'Free Mocks', path: '/examinations' },
     { name: 'Test Series', path: '/examination-bundles' },
   ]
 

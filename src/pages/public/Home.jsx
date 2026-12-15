@@ -314,7 +314,7 @@ const Home = () => {
                     <span className="px-3 py-1 bg-green-100 text-green-700 text-sm font-semibold rounded-full">Free</span>
                     Free Mock Tests
                   </h3>
-                  <Link to="/examinations?free=true" className="text-sm font-semibold text-blue-600 hover:text-blue-700 flex items-center gap-1">
+                  <Link to="/examinations" className="text-sm font-semibold text-blue-600 hover:text-blue-700 flex items-center gap-1">
                     Take Test <ArrowRight className="w-4 h-4" />
                   </Link>
                 </div>

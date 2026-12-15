@@ -8,7 +8,8 @@ import { toast } from 'react-hot-toast'
 const Examinations = () => {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
-  const freeOnly = searchParams.get('free') === 'true'
+  // Always show free tests only - this is now the default examinations page
+  const freeOnly = true
   const { addToCart } = useCart()
   const [examinations, setExaminations] = useState([])
   const [categories, setCategories] = useState([])
@@ -105,10 +106,6 @@ const Examinations = () => {
 
   const handleCategoryChange = (categoryId) => {
     setSelectedCategory(categoryId)
-    // If selecting a category while on free filter, remove the free filter
-    if (categoryId && freeOnly) {
-      setSearchParams({})
-    }
   }
 
   const fetchExaminations = async () => {
@@ -256,7 +253,7 @@ const Examinations = () => {
 
   useEffect(() => {
     fetchExaminations()
-  }, [selectedCategory, searchQuery, freeOnly])
+  }, [selectedCategory, searchQuery])
 
   const getQuestionCount = (exam) => {
     return exam.exam_questions?.[0]?.count || 0
@@ -319,13 +316,12 @@ const Examinations = () => {
         <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1280px]">
           <div className="text-center">
             <h1 className="text-[24px] md:text-[28px] lg:text-[32px] font-heading font-bold text-white mb-2">
-              {freeOnly ? 'Free Mock Tests' : 'Online Examinations'}
+              Free Mock Tests
             </h1>
             <p className="text-[13px] md:text-[14px] text-gray-300 font-body">
               <Link to="/" className="hover:text-[#FDE047] transition">HOME</Link>
               <span className="mx-2">/</span>
-              <Link to="/examinations" className="hover:text-[#FDE047] transition">EXAMINATIONS</Link>
-              {freeOnly && <><span className="mx-2">/</span><span className="text-[#FDE047] font-medium">FREE MOCKS</span></>}
+              <span className="text-[#FDE047] font-medium">FREE MOCK TESTS</span>
             </p>
           </div>
         </div>

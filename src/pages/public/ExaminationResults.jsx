@@ -287,6 +287,19 @@ const ExaminationResults = () => {
   return (
     <div className="min-h-screen bg-gray-50 py-8">
       <div className="container mx-auto px-4 max-w-7xl">
+        {/* Back Button */}
+        <div className="mb-6">
+          <Link
+            to="/examinations"
+            className="inline-flex items-center gap-2 px-6 py-3 bg-white border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition shadow-sm"
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+            </svg>
+            Back to Examinations
+          </Link>
+        </div>
+
         {/* Result Header */}
         <div className={`rounded-2xl p-8 text-white mb-6 ${
           isPassed ? 'bg-gradient-to-r from-green-600 to-emerald-600' :
@@ -814,20 +827,12 @@ const ExaminationResults = () => {
 
         {/* Actions */}
         <div className="bg-white rounded-2xl shadow-lg p-6">
-          <div className="flex flex-wrap gap-4">
-            <Link
-              to="/examinations"
-              className="flex-1 px-6 py-3 border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition text-center"
-            >
-              Back to Examinations
-            </Link>
-            <Link
-              to={`/examinations/${examId}`}
-              className="flex-1 px-6 py-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white font-medium rounded-lg hover:opacity-90 transition text-center"
-            >
-              Attempt Again
-            </Link>
-          </div>
+          <Link
+            to={`/examinations/${examId}`}
+            className="block w-full px-6 py-3 bg-[#6246EA] text-white font-medium rounded-lg hover:bg-[#5235D8] transition text-center"
+          >
+            Attempt Again
+          </Link>
         </div>
       </div>
     </div>
