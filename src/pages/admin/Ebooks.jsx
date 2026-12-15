@@ -35,7 +35,8 @@ const Ebooks = () => {
     faq: [],
     published: false,
     preview_pages: '',
-    preview_type: 'pages'
+    preview_type: 'pages',
+    access_permission: 'read_download'
   })
   const [faqInput, setFaqInput] = useState({ title: '', description: '' })
 
@@ -413,7 +414,8 @@ const Ebooks = () => {
       faq: [],
       published: false,
       preview_pages: '',
-      preview_type: 'pages'
+      preview_type: 'pages',
+      access_permission: 'read_download'
     })
     setFaqInput({ title: '', description: '' })
   }
@@ -440,7 +442,8 @@ const Ebooks = () => {
       faq: ebook.faq || [],
       published: ebook.published,
       preview_pages: ebook.preview_pages?.toString() || '',
-      preview_type: ebook.preview_type || 'pages'
+      preview_type: ebook.preview_type || 'pages',
+      access_permission: ebook.access_permission || 'read_download'
     })
     setShowModal(true)
   }
@@ -860,6 +863,45 @@ const Ebooks = () => {
                           className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
                         <p className="text-xs text-gray-400 mt-1">Set 0 to disable preview</p>
                       </div>
+                    </div>
+                  </div>
+
+                  {/* Access Permissions */}
+                  <div className="border-t pt-3">
+                    <h3 className="font-semibold text-gray-800 mb-2 text-sm">🔐 Access Permissions</h3>
+                    <p className="text-xs text-gray-500 mb-3">Control what users can do with this eBook after purchase</p>
+                    <div className="space-y-2">
+                      <label className="flex items-start gap-3 p-3 border-2 rounded-lg cursor-pointer hover:bg-gray-50 transition"
+                        style={{ borderColor: formData.access_permission === 'read_download' ? '#3b82f6' : '#e5e7eb' }}>
+                        <input
+                          type="radio"
+                          name="access_permission"
+                          value="read_download"
+                          checked={formData.access_permission === 'read_download'}
+                          onChange={(e) => setFormData({ ...formData, access_permission: e.target.value })}
+                          className="mt-0.5 w-4 h-4 text-blue-600"
+                        />
+                        <div className="flex-1">
+                          <div className="font-medium text-gray-900 text-sm">Read & Download</div>
+                          <div className="text-xs text-gray-500">Users can read online and download the eBook PDF</div>
+                        </div>
+                      </label>
+                      
+                      <label className="flex items-start gap-3 p-3 border-2 rounded-lg cursor-pointer hover:bg-gray-50 transition"
+                        style={{ borderColor: formData.access_permission === 'read_only' ? '#3b82f6' : '#e5e7eb' }}>
+                        <input
+                          type="radio"
+                          name="access_permission"
+                          value="read_only"
+                          checked={formData.access_permission === 'read_only'}
+                          onChange={(e) => setFormData({ ...formData, access_permission: e.target.value })}
+                          className="mt-0.5 w-4 h-4 text-blue-600"
+                        />
+                        <div className="flex-1">
+                          <div className="font-medium text-gray-900 text-sm">Read Only</div>
+                          <div className="text-xs text-gray-500">Users can only read online, download is disabled</div>
+                        </div>
+                      </label>
                     </div>
                   </div>
 

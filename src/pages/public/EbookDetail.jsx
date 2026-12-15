@@ -262,6 +262,31 @@ const EbookDetail = () => {
                 )}
               </div>
 
+              {/* Access Permission Badge */}
+              {ebook.access_permission && (
+                <div className="mb-6 p-3 rounded-lg bg-gradient-to-r from-blue-50 to-purple-50 border border-blue-200">
+                  <div className="flex items-center gap-2">
+                    {ebook.access_permission === 'read_download' ? (
+                      <>
+                        <Download className="w-5 h-5 text-blue-600" />
+                        <div>
+                          <div className="font-semibold text-blue-900 text-sm">Full Access</div>
+                          <div className="text-xs text-blue-700">Read online & download PDF</div>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <Eye className="w-5 h-5 text-purple-600" />
+                        <div>
+                          <div className="font-semibold text-purple-900 text-sm">Read-Only Access</div>
+                          <div className="text-xs text-purple-700">Online reading only, download not available</div>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {/* CTA Buttons */}
               <div className="space-y-3">
                 {ebook.pdf_url && (
