@@ -219,7 +219,12 @@ const EbookDetail = () => {
 
               {/* Pricing */}
               <div className="mb-6 pb-6 border-b">
-                {ebook.original_price && ebook.sale_price && ebook.original_price > ebook.sale_price ? (
+                {ebook.is_free ? (
+                  <div className="inline-flex items-center gap-2 px-4 py-2 bg-green-100 border-2 border-green-500 rounded-lg">
+                    <span className="text-2xl font-bold text-green-700">FREE</span>
+                    <span className="text-sm text-green-600">No purchase required</span>
+                  </div>
+                ) : ebook.original_price && ebook.sale_price && ebook.original_price > ebook.sale_price ? (
                   <div>
                     <div className="flex items-center gap-3 mb-2">
                       <span className="text-2xl text-gray-400 line-through">
@@ -295,29 +300,39 @@ const EbookDetail = () => {
                     className="w-full px-6 py-3 bg-gradient-to-r from-green-600 to-teal-600 text-white font-semibold rounded-lg hover:opacity-90 transition flex items-center justify-center gap-2"
                   >
                     <Eye className="w-5 h-5" />
-                    Preview PDF
+                    {ebook.is_free ? 'Read Full Book' : 'Preview PDF'}
                   </button>
                 )}
                 
-                <button
-                  onClick={handleAddToCart}
-                  disabled={addingToCart || inCart}
-                  className={`w-full px-6 py-3 ${
-                    inCart
-                      ? 'bg-gray-400 cursor-not-allowed'
-                      : 'bg-gradient-to-r from-purple-600 to-blue-600 hover:opacity-90'
-                  } text-white font-semibold rounded-lg transition flex items-center justify-center gap-2`}
-                >
-                  <ShoppingCart className="w-5 h-5" />
-                  {addingToCart ? 'Adding...' : inCart ? 'In Cart' : 'Add to Cart'}
-                </button>
+                {!ebook.is_free && (
+                  <>
+                    <button
+                      onClick={handleAddToCart}
+                      disabled={addingToCart || inCart}
+                      className={`w-full px-6 py-3 ${
+                        inCart
+                          ? 'bg-gray-400 cursor-not-allowed'
+                          : 'bg-gradient-to-r from-purple-600 to-blue-600 hover:opacity-90'
+                      } text-white font-semibold rounded-lg transition flex items-center justify-center gap-2`}
+                    >
+                      <ShoppingCart className="w-5 h-5" />
+                      {addingToCart ? 'Adding...' : inCart ? 'In Cart' : 'Add to Cart'}
+                    </button>
+                    
+                    <button
+                      onClick={handleBuyNow}
+                      className="w-full px-6 py-3 bg-white border-2 border-purple-600 text-purple-600 font-semibold rounded-lg hover:bg-purple-50 transition"
+                    >
+                      Buy Now
+                    </button>
+                  </>
+                )}
                 
-                <button
-                  onClick={handleBuyNow}
-                  className="w-full px-6 py-3 bg-white border-2 border-purple-600 text-purple-600 font-semibold rounded-lg hover:bg-purple-50 transition"
-                >
-                  Buy Now
-                </button>
+                {ebook.is_free && (
+                  <div className="text-center py-2 text-green-600 font-medium">
+                    🎉 This eBook is completely free to read!
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -355,7 +370,7 @@ const EbookDetail = () => {
           pdfUrl={ebook.pdf_url}
           isOpen={showPDFPreview}
           onClose={() => setShowPDFPreview(false)}
-          previewMode="limited"
+          previewMode={ebook.is_free ? "full" : "limited"}
           previewPages={ebook.preview_pages || 0}
           previewType={ebook.preview_type || 'pages'}
         />

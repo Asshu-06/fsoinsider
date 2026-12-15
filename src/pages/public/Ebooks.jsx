@@ -134,7 +134,13 @@ const Ebooks = () => {
                   )}
 
                   <div className="flex items-center justify-between mb-3">
-                    {ebook.original_price && ebook.sale_price && ebook.original_price > ebook.sale_price ? (
+                    {ebook.is_free ? (
+                      <div className="flex-1">
+                        <span className="inline-flex items-center gap-1 px-3 py-1.5 bg-green-100 text-green-700 rounded-lg font-bold text-[16px] border-2 border-green-500">
+                          🎁 FREE
+                        </span>
+                      </div>
+                    ) : ebook.original_price && ebook.sale_price && ebook.original_price > ebook.sale_price ? (
                       <div className="flex items-center gap-2">
                         <span className="text-[13px] text-gray-400 line-through font-body">
                           ₹{ebook.original_price.toLocaleString()}
@@ -154,7 +160,7 @@ const Ebooks = () => {
                     to={`/ebooks/${ebook.id}`}
                     className="block text-center w-full px-4 py-2.5 bg-navy text-white font-semibold rounded-lg hover:bg-navy-deep transition text-[13px] md:text-[14px] font-body"
                   >
-                    View Details
+                    {ebook.is_free ? 'Read Free' : 'View Details'}
                   </Link>
                 </div>
               </div>

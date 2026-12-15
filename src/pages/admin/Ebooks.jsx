@@ -36,7 +36,8 @@ const Ebooks = () => {
     published: false,
     preview_pages: '',
     preview_type: 'pages',
-    access_permission: 'read_download'
+    access_permission: 'read_download',
+    is_free: false
   })
   const [faqInput, setFaqInput] = useState({ title: '', description: '' })
 
@@ -415,7 +416,8 @@ const Ebooks = () => {
       published: false,
       preview_pages: '',
       preview_type: 'pages',
-      access_permission: 'read_download'
+      access_permission: 'read_download',
+      is_free: false
     })
     setFaqInput({ title: '', description: '' })
   }
@@ -443,7 +445,8 @@ const Ebooks = () => {
       published: ebook.published,
       preview_pages: ebook.preview_pages?.toString() || '',
       preview_type: ebook.preview_type || 'pages',
-      access_permission: ebook.access_permission || 'read_download'
+      access_permission: ebook.access_permission || 'read_download',
+      is_free: ebook.is_free || false
     })
     setShowModal(true)
   }
@@ -827,15 +830,45 @@ const Ebooks = () => {
                       <label className="block text-gray-700 font-medium mb-1 text-sm">Original Price (â‚¹) *</label>
                       <input type="number" value={formData.original_price}
                         onChange={(e) => setFormData({ ...formData, original_price: e.target.value })}
-                        required min="0" step="0.01" placeholder="999"
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                        required={!formData.is_free} min="0" step="0.01" placeholder="999"
+                        disabled={formData.is_free}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed" />
                     </div>
                     <div>
                       <label className="block text-gray-700 font-medium mb-1 text-sm">Sale Price (â‚¹) *</label>
                       <input type="number" value={formData.sale_price}
                         onChange={(e) => setFormData({ ...formData, sale_price: e.target.value })}
-                        required min="0" step="0.01" placeholder="499"
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                        required={!formData.is_free} min="0" step="0.01" placeholder="499"
+                        disabled={formData.is_free}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed" />
+                    </div>
+                  </div>
+
+                  {/* Free Ebook Checkbox */}
+                  <div className="bg-green-50 border-2 border-green-200 rounded-lg p-3">
+                    <div className="flex items-center gap-3">
+                      <input 
+                        type="checkbox" 
+                        id="is_free" 
+                        checked={formData.is_free}
+                        onChange={(e) => {
+                          const isFree = e.target.checked
+                          setFormData({ 
+                            ...formData, 
+                            is_free: isFree,
+                            // Clear prices when marking as free
+                            original_price: isFree ? '0' : formData.original_price,
+                            sale_price: isFree ? '0' : formData.sale_price
+                          })
+                        }}
+                        className="w-5 h-5 text-green-600 rounded" 
+                      />
+                      <label htmlFor="is_free" className="flex-1 cursor-pointer">
+                        <div className="font-semibold text-green-900 text-sm">🎁 Make this eBook FREE</div>
+                        <div className="text-xs text-green-700">
+                          When enabled, users can access this eBook without purchasing. Pricing fields will be ignored.
+                        </div>
+                      </label>
                     </div>
                   </div>
 

@@ -58,49 +58,88 @@ const MyBooks = () => {
     try {
       console.log('Fetching purchases for user:', userId)
       
-      const { data, error } = await supabase
-        .from('purchases')
-        .select(`
-          *,
-          ebook:ebooks(
-            id,
-            title,
-            description,
-            short_description,
-            featured_image_url,
-            cover_image_url,
-            pdf_url,
-            pages,
-            language,
-            preview_pages,
-            preview_type,
-            access_permission
-          ),
-          course:courses(
-            id,
-            title,
-            description,
-            image_url,
-            price,
-            published
-          )
-        `)
-        .eq('user_id', userId)
-        .eq('payment_status', 'completed')
-        .order('purchased_at', { ascending: false })
+      // Fetch both purchased ebooks AND free ebooks
+      const [purchasedData, freeEbooksData] = await Promise.all([
+        // Purchased ebooks
+        supabase
+          .from('purchases')
+          .select(`
+            *,
+            ebook:ebooks(
+              id,
+              title,
+              description,
+              short_description,
+              featured_image_url,
+              cover_image_url,
+              pdf_url,
+              pages,
+              language,
+              preview_pages,
+              preview_type,
+              access_permission,
+              is_free
+            ),
+            course:courses(
+              id,
+              title,
+              description,
+              image_url,
+              price,
+              published
+            )
+          `)
+          .eq('user_id', userId)
+          .eq('payment_status', 'completed')
+          .order('purchased_at', { ascending: false }),
+        
+        // Free ebooks
+        supabase
+          .from('ebooks')
+          .select('*')
+          .eq('is_free', true)
+          .eq('published', true)
+      ])
 
-      console.log('Purchases query result:', { data, error })
+      console.log('Purchases query result:', { data: purchasedData.data, error: purchasedData.error })
+      console.log('Free ebooks query result:', { data: freeEbooksData.data, error: freeEbooksData.error })
 
-      if (error) {
-        console.error('Error fetching purchases:', error)
-        throw error
+      if (purchasedData.error) {
+        console.error('Error fetching purchases:', purchasedData.error)
+        throw purchasedData.error
+      }
+
+      if (freeEbooksData.error) {
+        console.error('Error fetching free ebooks:', freeEbooksData.error)
+        throw freeEbooksData.error
       }
       
-      console.log('Fetched purchases:', data?.length || 0)
+      // Filter to show only ebooks from purchases
+      const ebookPurchases = purchasedData.data?.filter(p => p.ebook_id !== null) || []
       
-      // Filter to show only ebooks for now (courses can be added to UI later)
-      const ebookPurchases = data?.filter(p => p.ebook_id !== null) || []
-      setPurchases(ebookPurchases)
+      // Convert free ebooks to purchase-like format
+      const freeEbooksPurchaseFormat = (freeEbooksData.data || []).map(ebook => ({
+        id: `free-${ebook.id}`,
+        ebook_id: ebook.id,
+        user_id: userId,
+        payment_status: 'free',
+        purchased_at: ebook.created_at,
+        ebook: ebook
+      }))
+      
+      // Merge purchased and free ebooks, removing duplicates (if user purchased a free ebook)
+      const purchasedEbookIds = new Set(ebookPurchases.map(p => p.ebook_id))
+      const uniqueFreeEbooks = freeEbooksPurchaseFormat.filter(
+        freeBook => !purchasedEbookIds.has(freeBook.ebook_id)
+      )
+      
+      const allEbooks = [...ebookPurchases, ...uniqueFreeEbooks].sort((a, b) => 
+        new Date(b.purchased_at) - new Date(a.purchased_at)
+      )
+      
+      console.log('Total ebooks (purchased + free):', allEbooks.length)
+      
+      setPurchases(allEbooks)
     } catch (error) {
       console.error('Error fetching purchases:', error)
       showToast.error(`Error loading your books: ${error.message}`)
@@ -354,13 +393,21 @@ const MyBooks = () => {
                     )}
                   </div>
 
-                  {/* Purchase Date */}
-                  <div className="text-xs text-gray-500 mb-4">
-                    Purchased {new Date(purchase.purchased_at).toLocaleDateString('en-US', { 
-                      year: 'numeric', 
-                      month: 'short', 
-                      day: 'numeric' 
-                    })}
+                  {/* Purchase Date or Free Badge */}
+                  <div className="text-xs mb-4">
+                    {purchase.payment_status === 'free' ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-1 bg-green-100 text-green-700 rounded-full font-medium">
+                        🎁 Free eBook
+                      </span>
+                    ) : (
+                      <span className="text-gray-500">
+                        Purchased {new Date(purchase.purchased_at).toLocaleDateString('en-US', { 
+                          year: 'numeric', 
+                          month: 'short', 
+                          day: 'numeric' 
+                        })}
+                      </span>
+                    )}
                   </div>
 
                   {/* Action Buttons */}
