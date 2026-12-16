@@ -166,18 +166,6 @@ const ExaminationBundles = () => {
                         <Package className="w-24 h-24 text-white/50" />
                       </div>
                     )}
-                    
-                    {discount > 0 && (
-                      <div className="absolute top-4 right-4 bg-red-500 text-white px-3 py-1 rounded-full text-sm font-bold">
-                        {discount}% OFF
-                      </div>
-                    )}
-
-                    {bundle.freeExamsCount > 0 && (
-                      <div className="absolute top-4 left-4 bg-green-500 text-white px-3 py-1 rounded-full text-xs font-bold shadow-lg">
-                        {bundle.freeExamsCount} FREE {bundle.freeExamsCount === 1 ? 'EXAM' : 'EXAMS'}
-                      </div>
-                    )}
 
                     {purchased && (
                       <div className="absolute bottom-4 left-4 bg-green-500 text-white px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1">
@@ -187,8 +175,25 @@ const ExaminationBundles = () => {
                     )}
                   </div>
 
+                  {/* Promotional Badges Below Banner */}
+                  <div className="px-6 pt-4 pb-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {discount > 0 && (
+                        <div className="bg-red-500 text-white px-3 py-1 rounded-full text-sm font-bold shadow-md">
+                          {discount}% OFF
+                        </div>
+                      )}
+
+                      {bundle.freeExamsCount > 0 && (
+                        <div className="bg-green-500 text-white px-3 py-1 rounded-full text-xs font-bold shadow-md">
+                          {bundle.freeExamsCount} FREE {bundle.freeExamsCount === 1 ? 'EXAM' : 'EXAMS'}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
                   {/* Content */}
-                  <div className="p-6">
+                  <div className="px-6 pb-6">
                     <h3 className="text-2xl font-bold text-gray-900 mb-2 line-clamp-2">
                       {bundle.title}
                     </h3>

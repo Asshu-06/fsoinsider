@@ -42,7 +42,7 @@ const Home = () => {
         supabase.from('ebooks').select('id, title, sale_price, original_price, price, featured_image_url, cover_image_url').eq('published', true).order('created_at', { ascending: false }).limit(4),
         supabase.from('courses').select('id, title, price, image_url').eq('published', true).order('created_at', { ascending: false }).limit(4),
         supabase.from('examinations').select('id, title, duration_minutes, total_marks, is_free').eq('published', true).eq('is_free', true).order('created_at', { ascending: false }).limit(4),
-        supabase.from('exam_bundles').select('id, title, price, thumbnail_url').eq('status', 'published').order('created_at', { ascending: false }).limit(4),
+        supabase.from('exam_bundles').select('id, title, price, original_price, thumbnail_url').eq('status', 'published').order('created_at', { ascending: false }).limit(4),
         supabase.from('free_resources').select('id, title, resource_type, thumbnail_url').eq('visible', true).order('created_at', { ascending: false }).limit(4),
         supabase.from('youtube_previews').select('id, title, description, video_url').eq('published', true).order('created_at', { ascending: false }).limit(4),
       ])
@@ -357,23 +357,42 @@ const Home = () => {
                   </Link>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                  {exams.bundles.map((bundle) => (
-                    <Link to={`/examination-bundles/${bundle.id}`} key={bundle.id}
-                      className="group bg-white rounded-xl shadow-sm hover:shadow-md transition border border-[#E2E8F0] overflow-hidden">
-                      <div className="aspect-video bg-gradient-to-br from-purple-100 to-blue-100 overflow-hidden flex items-center justify-center">
-                        {bundle.thumbnail_url ? (
-                          <img src={bundle.thumbnail_url} alt={bundle.title}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-                        ) : (
-                          <Package className="w-12 h-12 text-purple-400" />
-                        )}
-                      </div>
-                      <div className="p-3">
-                        <h3 className="text-[13px] font-semibold text-navy line-clamp-2 mb-1 leading-snug">{bundle.title}</h3>
-                        <p className="text-[14px] font-bold text-purple-600">₹{(bundle.price || 0).toLocaleString()}</p>
-                      </div>
-                    </Link>
-                  ))}
+                  {exams.bundles.map((bundle) => {
+                    const discount = bundle.original_price && bundle.original_price > bundle.price
+                      ? Math.round(((bundle.original_price - bundle.price) / bundle.original_price) * 100)
+                      : 0;
+                    
+                    return (
+                      <Link to={`/examination-bundles/${bundle.id}`} key={bundle.id}
+                        className="group bg-white rounded-xl shadow-sm hover:shadow-md transition border border-[#E2E8F0] overflow-hidden">
+                        <div className="aspect-video bg-gradient-to-br from-purple-100 to-blue-100 overflow-hidden flex items-center justify-center relative">
+                          {bundle.thumbnail_url ? (
+                            <img src={bundle.thumbnail_url} alt={bundle.title}
+                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                          ) : (
+                            <Package className="w-12 h-12 text-purple-400" />
+                          )}
+                        </div>
+                        <div className="p-3">
+                          {/* Promotional Badges Below Banner */}
+                          {discount > 0 && (
+                            <div className="mb-2">
+                              <span className="inline-block bg-red-500 text-white px-2 py-0.5 rounded-full text-xs font-bold shadow-sm">
+                                {discount}% OFF
+                              </span>
+                            </div>
+                          )}
+                          <h3 className="text-[13px] font-semibold text-navy line-clamp-2 mb-1 leading-snug">{bundle.title}</h3>
+                          <div className="flex items-baseline gap-2">
+                            <p className="text-[14px] font-bold text-purple-600">₹{(bundle.price || 0).toLocaleString()}</p>
+                            {bundle.original_price && bundle.original_price > bundle.price && (
+                              <p className="text-[11px] text-gray-400 line-through">₹{bundle.original_price.toLocaleString()}</p>
+                            )}
+                          </div>
+                        </div>
+                      </Link>
+                    );
+                  })}
                 </div>
               </div>
             )}
