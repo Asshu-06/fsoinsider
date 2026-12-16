@@ -61,10 +61,10 @@ const Home = () => {
   return (
     <div className="min-h-screen">
       {/* Hero Section */}
-      <section className="bg-white relative overflow-hidden py-4 md:py-6 lg:py-8">
+      <section className="bg-gradient-to-br from-purple-50 via-blue-50 to-indigo-50 relative overflow-hidden py-4 md:py-6 lg:py-8">
         <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1280px]">
           {/* Floating Rounded Rectangle Container */}
-          <div className="bg-white rounded-[24px] md:rounded-[30px] shadow-xl border border-[#E2E8F0] p-6 md:p-8 lg:p-10">
+          <div className="bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 rounded-[24px] md:rounded-[30px] shadow-xl border border-[#E2E8F0] p-6 md:p-8 lg:p-10">
             <div className="grid md:grid-cols-[55%_45%] gap-6 md:gap-8 lg:gap-10 items-center">
             {/* Left Content */}
             <div className="text-[#172033]">
@@ -127,7 +127,7 @@ const Home = () => {
                   href={settings.youtube_channel_url || "https://www.youtube.com/@kalpana_FSO"}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-6 py-3 bg-white text-[#172033] text-[14px] font-semibold rounded-full border border-[#E2E8F0] hover:shadow-md transition shadow-sm"
+                  className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-red-500 to-orange-500 text-white text-[14px] font-semibold rounded-full hover:from-red-600 hover:to-orange-600 transition shadow-lg hover:shadow-xl"
                 >
                   Visit YouTube Channel
                   <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
@@ -140,7 +140,7 @@ const Home = () => {
             {/* Right Image */}
             <div className="relative">
               {(settings.founder_image_url || settings.hero_image_url) && (
-                <div className="relative aspect-[3/4] rounded-2xl overflow-hidden shadow-2xl bg-gray-100 max-w-sm mx-auto p-4">
+                <div className="relative aspect-[3/4] rounded-2xl overflow-hidden shadow-2xl bg-gradient-to-br from-purple-100 via-pink-50 to-blue-100 max-w-sm mx-auto p-4">
                   <div className="relative w-full h-full rounded-xl overflow-hidden shadow-lg">
                     <img
                       src={settings.founder_image_url || settings.hero_image_url}
@@ -274,7 +274,7 @@ const Home = () => {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               {ebooks.map((ebook) => (
                 <Link to={`/ebooks/${ebook.id}`} key={ebook.id} className="group bg-white rounded-xl shadow-sm hover:shadow-md transition border border-[#E2E8F0] overflow-hidden">
-                  <div className="aspect-[3/4] bg-gray-100 overflow-hidden">
+                  <div className="aspect-video bg-gray-100 overflow-hidden">
                     {ebook.featured_image_url || ebook.cover_image_url ? (
                       <img src={ebook.featured_image_url || ebook.cover_image_url} alt={ebook.title}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
@@ -438,46 +438,6 @@ const Home = () => {
         </section>
       )}
 
-      {/* ── GLIMPSE: Free Resources ── */}
-      {freeResources.length > 0 && (
-        <section className="py-8 md:py-12 bg-[#FFFBEB]">
-          <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1280px]">
-            <div className="flex items-center justify-between mb-5">
-              <div className="flex items-center gap-2">
-                <Folder className="w-5 h-5 text-orange-500" />
-                <h2 className="text-[20px] md:text-[22px] font-heading font-bold text-navy">Free Resources</h2>
-              </div>
-              <Link to="/free-resources" className="text-sm font-semibold text-orange-500 hover:text-orange-600 flex items-center gap-1">
-                View All <ArrowRight className="w-4 h-4" />
-              </Link>
-            </div>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {freeResources.map((resource) => (
-                <Link to="/free-resources" key={resource.id}
-                  className="group bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] hover:border-orange-300 hover:shadow-md transition overflow-hidden">
-                  <div className="aspect-video bg-orange-50 overflow-hidden">
-                    {resource.thumbnail_url ? (
-                      <img src={resource.thumbnail_url} alt={resource.title}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center">
-                        <Folder className="w-10 h-10 text-orange-300" />
-                      </div>
-                    )}
-                  </div>
-                  <div className="p-3">
-                    <span className="text-[11px] font-semibold uppercase text-orange-500 bg-orange-50 px-2 py-0.5 rounded">
-                      {resource.resource_type}
-                    </span>
-                    <h3 className="text-[13px] font-semibold text-navy line-clamp-2 mt-1 leading-snug">{resource.title}</h3>
-                    <p className="text-[12px] text-green-600 font-semibold mt-1">Free</p>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
       {/* ── GLIMPSE: Video Previews ── */}
       {videos.length > 0 && (
         <section className="py-8 md:py-12 bg-[#FDF4FF]">

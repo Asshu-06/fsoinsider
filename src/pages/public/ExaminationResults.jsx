@@ -688,16 +688,10 @@ const ExaminationResults = () => {
             </div>
             <div className="flex gap-3">
               <button
-                onClick={() => navigate(`/examinations/${examId}/attempt/${attemptId}/solutions`)}
-                className="px-6 py-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white font-medium rounded-lg hover:opacity-90 transition"
-              >
-                📖 View Solutions (Testbook Style)
-              </button>
-              <button
                 onClick={() => setShowSolutions(!showSolutions)}
                 className="px-6 py-3 bg-purple-600 text-white font-medium rounded-lg hover:bg-purple-700 transition"
               >
-                {showSolutions ? 'Hide Solutions' : 'Show Solutions (Quick View)'}
+                {showSolutions ? 'Hide Solutions' : 'Show Solutions'}
               </button>
             </div>
           </div>

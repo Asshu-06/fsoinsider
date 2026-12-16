@@ -26,7 +26,7 @@ const Ebooks = () => {
     sale_price: '',
     cover_image_url: '',
     featured_image_url: '',
-    pdf_url: '',
+    pdf_urls: [],
     gallery: [],
     file_size: '',
     pages: '',
@@ -308,57 +308,77 @@ const Ebooks = () => {
   }
 
   const handlePdfUpload = async (e) => {
-    const file = e.target.files[0]
-    if (!file) return
-
-    // Validate file type
-    if (file.type !== 'application/pdf') {
-      showToast.error('Please select a PDF file')
-      return
-    }
-
-    // Validate file size (max 50MB)
-    if (file.size > 50 * 1024 * 1024) {
-      showToast.error('PDF size should be less than 50MB')
-      return
-    }
+    const files = e.target.files
+    if (!files || files.length === 0) return
 
     setUploadingPdf(true)
+    const uploadedPdfs = []
+
     try {
-      const fileExt = file.name.split('.').pop()
-      const fileName = `pdf_${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`
-      const filePath = `${fileName}`
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i]
 
-      console.log('Uploading PDF:', fileName)
+        // Validate file type
+        if (file.type !== 'application/pdf') {
+          showToast.error(`${file.name} is not a PDF file`)
+          continue
+        }
 
-      const { data: uploadData, error: uploadError } = await supabase.storage
-        .from('ebooks')
-        .upload(filePath, file, {
-          cacheControl: '3600',
-          upsert: true
+        // Validate file size (max 50MB)
+        if (file.size > 50 * 1024 * 1024) {
+          showToast.error(`${file.name} is too large (max 50MB)`)
+          continue
+        }
+
+        const fileExt = file.name.split('.').pop()
+        const fileName = `pdf_${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`
+        const filePath = `${fileName}`
+
+        console.log('Uploading PDF:', fileName)
+
+        const { data: uploadData, error: uploadError } = await supabase.storage
+          .from('ebooks')
+          .upload(filePath, file, {
+            cacheControl: '3600',
+            upsert: true
+          })
+
+        if (uploadError) {
+          console.error('Upload error:', uploadError)
+          showToast.error(`Failed to upload ${file.name}`)
+          continue
+        }
+
+        console.log('Upload successful:', uploadData)
+
+        const { data: { publicUrl } } = supabase.storage
+          .from('ebooks')
+          .getPublicUrl(filePath)
+
+        console.log('Public URL:', publicUrl)
+
+        uploadedPdfs.push({
+          url: publicUrl,
+          name: file.name,
+          size: (file.size / (1024 * 1024)).toFixed(2) + ' MB'
         })
-
-      if (uploadError) {
-        console.error('Upload error:', uploadError)
-        throw uploadError
       }
 
-      console.log('Upload successful:', uploadData)
-
-      const { data: { publicUrl } } = supabase.storage
-        .from('ebooks')
-        .getPublicUrl(filePath)
-
-      console.log('Public URL:', publicUrl)
-
-      setFormData({ ...formData, pdf_url: publicUrl })
-      showToast.success('PDF uploaded successfully!')
+      if (uploadedPdfs.length > 0) {
+        setFormData({ ...formData, pdf_urls: [...formData.pdf_urls, ...uploadedPdfs] })
+        showToast.success(`${uploadedPdfs.length} PDF(s) uploaded successfully!`)
+      }
     } catch (error) {
-      console.error('Error uploading PDF:', error)
-      showToast.error('Error uploading PDF: ' + (error.message || 'Unknown error'))
+      console.error('Error uploading PDFs:', error)
+      showToast.error('Error uploading PDFs: ' + (error.message || 'Unknown error'))
     } finally {
       setUploadingPdf(false)
     }
+  }
+
+  const removePdf = (index) => {
+    const newPdfs = formData.pdf_urls.filter((_, i) => i !== index)
+    setFormData({ ...formData, pdf_urls: newPdfs })
   }
 
   const handleSubmit = async (e) => {
@@ -412,7 +432,7 @@ const Ebooks = () => {
       sale_price: '',
       cover_image_url: '',
       featured_image_url: '',
-      pdf_url: '',
+      pdf_urls: [],
       gallery: [],
       file_size: '',
       pages: '',
@@ -441,7 +461,7 @@ const Ebooks = () => {
       sale_price: ebook.sale_price?.toString() || ebook.price?.toString() || '',
       cover_image_url: ebook.cover_image_url || '',
       featured_image_url: ebook.featured_image_url || '',
-      pdf_url: ebook.pdf_url || '',
+      pdf_urls: ebook.pdf_urls || (ebook.pdf_url ? [{ url: ebook.pdf_url, name: 'PDF File', size: '' }] : []),
       gallery: ebook.gallery || [],
       file_size: ebook.file_size || '',
       pages: ebook.pages?.toString() || '',
@@ -621,7 +641,7 @@ const Ebooks = () => {
                   Bundle
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Featured Image
+                  Cover Image
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Ebook Status
@@ -678,9 +698,9 @@ const Ebooks = () => {
                       )}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      {ebook.featured_image_url || ebook.cover_image_url ? (
+                      {ebook.cover_image_url ? (
                         <img
-                          src={ebook.featured_image_url || ebook.cover_image_url}
+                          src={ebook.cover_image_url}
                           alt={ebook.title}
                           className="w-16 h-20 object-cover rounded"
                         />
@@ -777,22 +797,13 @@ const Ebooks = () => {
                     </div>
                   </div>
 
-                  {/* Featured + Cover Image */}
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-gray-700 font-medium mb-1 text-sm">Featured Image *</label>
-                      <input type="file" accept="image/*" onChange={handleFeaturedUpload} disabled={uploadingFeatured}
-                        className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:bg-blue-50 file:text-blue-700" />
-                      {uploadingFeatured && <p className="text-xs text-gray-500 mt-1">Uploading...</p>}
-                      {formData.featured_image_url && <img src={formData.featured_image_url} alt="Featured" className="mt-1 w-20 h-24 object-cover rounded" />}
-                    </div>
-                    <div>
-                      <label className="block text-gray-700 font-medium mb-1 text-sm">Cover Image</label>
-                      <input type="file" accept="image/*" onChange={handleCoverUpload} disabled={uploadingCover}
-                        className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:bg-blue-50 file:text-blue-700" />
-                      {uploadingCover && <p className="text-xs text-gray-500 mt-1">Uploading...</p>}
-                      {formData.cover_image_url && <img src={formData.cover_image_url} alt="Cover" className="mt-1 w-20 h-24 object-cover rounded" />}
-                    </div>
+                  {/* Cover Image */}
+                  <div>
+                    <label className="block text-gray-700 font-medium mb-1 text-sm">Cover Image *</label>
+                    <input type="file" accept="image/*" onChange={handleCoverUpload} disabled={uploadingCover}
+                      className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:bg-blue-50 file:text-blue-700" />
+                    {uploadingCover && <p className="text-xs text-gray-500 mt-1">Uploading...</p>}
+                    {formData.cover_image_url && <img src={formData.cover_image_url} alt="Cover" className="mt-1 w-20 h-24 object-cover rounded" />}
                   </div>
 
                   {/* Gallery */}
@@ -817,20 +828,44 @@ const Ebooks = () => {
                     )}
                   </div>
 
-                  {/* PDF + File Size + Pages */}
+                  {/* PDF Upload */}
                   <div className="grid grid-cols-3 gap-3">
-                    <div className="col-span-1">
-                      <label className="block text-gray-700 font-medium mb-1 text-sm">Ebook PDF File *</label>
-                      <input type="file" accept=".pdf" onChange={handlePdfUpload} disabled={uploadingPdf}
+                    <div className="col-span-3">
+                      <label className="block text-gray-700 font-medium mb-1 text-sm">Ebook PDF Files *</label>
+                      <input type="file" accept=".pdf" multiple onChange={handlePdfUpload} disabled={uploadingPdf}
                         className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:bg-blue-50 file:text-blue-700" />
+                      <p className="text-xs text-gray-400 mt-1">You can select multiple PDF files (Max 50MB each)</p>
                       {uploadingPdf && <p className="text-xs text-gray-500 mt-1">Uploading...</p>}
-                      {formData.pdf_url && (
-                        <a href={formData.pdf_url} target="_blank" rel="noopener noreferrer"
-                          className="mt-1 inline-flex items-center gap-1 text-blue-600 text-xs hover:underline">
-                          <ExternalLink className="w-3 h-3" /> View PDF
-                        </a>
+                      
+                      {/* Display uploaded PDFs */}
+                      {formData.pdf_urls.length > 0 && (
+                        <div className="mt-2 space-y-2">
+                          {formData.pdf_urls.map((pdf, index) => (
+                            <div key={index} className="flex items-center gap-2 p-2 bg-gray-50 rounded border">
+                              <ExternalLink className="w-4 h-4 text-blue-600" />
+                              <div className="flex-1">
+                                <a href={pdf.url} target="_blank" rel="noopener noreferrer"
+                                  className="text-xs text-blue-600 hover:underline font-medium">
+                                  {pdf.name}
+                                </a>
+                                {pdf.size && <span className="text-xs text-gray-500 ml-2">({pdf.size})</span>}
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => removePdf(index)}
+                                className="text-red-600 hover:text-red-800"
+                              >
+                                <X className="w-4 h-4" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
                       )}
                     </div>
+                  </div>
+
+                  {/* File Size + Pages */}
+                  <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block text-gray-700 font-medium mb-1 text-sm">File Size *</label>
                       <input type="text" value={formData.file_size}

@@ -73,6 +73,7 @@ const MyBooks = () => {
               featured_image_url,
               cover_image_url,
               pdf_url,
+              pdf_urls,
               pages,
               language,
               preview_pages,
@@ -152,11 +153,18 @@ const MyBooks = () => {
 
   // Removed handleDownload - downloads are disabled for protection
 
-  const handleDownloadPDF = async (purchase) => {
-    if (!purchase.ebook.pdf_url) {
+  const handleDownloadPDF = async (purchase, pdfIndex = 0) => {
+    // Get PDF URLs - support both new (pdf_urls) and old (pdf_url) format
+    const pdfUrls = purchase.ebook.pdf_urls && purchase.ebook.pdf_urls.length > 0 
+      ? purchase.ebook.pdf_urls 
+      : (purchase.ebook.pdf_url ? [{ url: purchase.ebook.pdf_url, name: 'PDF File' }] : [])
+
+    if (pdfUrls.length === 0) {
       showToast.error('PDF file not available for this ebook')
       return
     }
+
+    const pdfToDownload = pdfUrls[pdfIndex]
 
     // Check if download is allowed
     if (purchase.ebook.access_permission === 'read_only') {
@@ -165,10 +173,10 @@ const MyBooks = () => {
     }
 
     try {
-      setDownloading({ ...downloading, [purchase.id]: true })
+      setDownloading({ ...downloading, [`${purchase.id}-${pdfIndex}`]: true })
       
       // Extract the file path from the URL
-      let pdfPath = purchase.ebook.pdf_url
+      let pdfPath = pdfToDownload.url
       
       // If it's a Supabase storage URL, extract the path
       if (pdfPath.includes('/storage/v1/object/public/ebooks/')) {
@@ -194,7 +202,7 @@ const MyBooks = () => {
       // Create a temporary link and trigger download
       const link = document.createElement('a')
       link.href = data.signedUrl
-      link.download = `${purchase.ebook.title}.pdf`
+      link.download = `${purchase.ebook.title}${pdfUrls.length > 1 ? ` - ${pdfToDownload.name}` : ''}.pdf`
       link.target = '_blank'
       document.body.appendChild(link)
       link.click()
@@ -205,19 +213,26 @@ const MyBooks = () => {
       console.error('Error downloading PDF:', error)
       showToast.error('Error downloading PDF. Please try again.')
     } finally {
-      setDownloading({ ...downloading, [purchase.id]: false })
+      setDownloading({ ...downloading, [`${purchase.id}-${pdfIndex}`]: false })
     }
   }
 
-  const handleViewPDF = async (purchase) => {
-    if (!purchase.ebook.pdf_url) {
+  const handleViewPDF = async (purchase, pdfIndex = 0) => {
+    // Get PDF URLs - support both new (pdf_urls) and old (pdf_url) format
+    const pdfUrls = purchase.ebook.pdf_urls && purchase.ebook.pdf_urls.length > 0 
+      ? purchase.ebook.pdf_urls 
+      : (purchase.ebook.pdf_url ? [{ url: purchase.ebook.pdf_url, name: 'PDF File' }] : [])
+
+    if (pdfUrls.length === 0) {
       showToast.error('PDF file not available for this ebook')
       return
     }
 
+    const pdfToView = pdfUrls[pdfIndex]
+
     try {
       // Extract the file path from the URL
-      let pdfPath = purchase.ebook.pdf_url
+      let pdfPath = pdfToView.url
       
       // If it's a Supabase storage URL, extract the path
       if (pdfPath.includes('/storage/v1/object/public/ebooks/')) {
@@ -237,8 +252,8 @@ const MyBooks = () => {
         console.error('Error generating signed URL:', error)
         // Fall back to direct URL if signed URL fails
         setViewingPDF({
-          pdfUrl: purchase.ebook.pdf_url,
-          title: purchase.ebook.title,
+          pdfUrl: pdfToView.url,
+          title: `${purchase.ebook.title}${pdfUrls.length > 1 ? ` - ${pdfToView.name}` : ''}`,
           ebookId: purchase.ebook.id,
           purchaseId: purchase.id
         })
@@ -247,7 +262,7 @@ const MyBooks = () => {
         // Open in flipbook reader with signed URL
         setViewingPDF({
           pdfUrl: data.signedUrl,
-          title: purchase.ebook.title,
+          title: `${purchase.ebook.title}${pdfUrls.length > 1 ? ` - ${pdfToView.name}` : ''}`,
           ebookId: purchase.ebook.id,
           purchaseId: purchase.id
         })
@@ -412,35 +427,65 @@ const MyBooks = () => {
 
                   {/* Action Buttons */}
                   <div className="space-y-2">
-                    {/* Read Now Button */}
-                    <button
-                      onClick={() => handleViewPDF(purchase)}
-                      className="w-full px-4 py-2.5 bg-[#062C45] text-white font-medium rounded-lg hover:bg-[#032235] transition flex items-center justify-center gap-2"
-                    >
-                      <Eye className="w-4 h-4" />
-                      Read Now
-                    </button>
-
-                    {/* Download Button - Only show if access_permission is 'read_download' */}
-                    {purchase.ebook.access_permission === 'read_download' && (
-                      <button
-                        onClick={() => handleDownloadPDF(purchase)}
-                        disabled={downloading[purchase.id]}
-                        className="w-full px-4 py-2.5 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        {downloading[purchase.id] ? (
+                    {/* Check if multiple PDFs exist */}
+                    {(() => {
+                      const pdfUrls = purchase.ebook.pdf_urls && purchase.ebook.pdf_urls.length > 0 
+                        ? purchase.ebook.pdf_urls 
+                        : (purchase.ebook.pdf_url ? [{ url: purchase.ebook.pdf_url, name: 'PDF File' }] : [])
+                      
+                      if (pdfUrls.length > 1) {
+                        // Multiple PDFs - show dropdown
+                        return (
                           <>
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                            Downloading...
+                            <div className="text-xs text-gray-600 font-medium mb-1">Select Chapter:</div>
+                            {pdfUrls.map((pdf, index) => (
+                              <div key={index} className="flex gap-2">
+                                <button
+                                  onClick={() => handleViewPDF(purchase, index)}
+                                  className="flex-1 px-3 py-2 bg-[#062C45] text-white text-sm font-medium rounded-lg hover:bg-[#032235] transition flex items-center justify-center gap-2"
+                                >
+                                  <Eye className="w-4 h-4" />
+                                  {pdf.name}
+                                </button>
+                                {purchase.ebook.access_permission === 'read_download' && (
+                                  <button
+                                    onClick={() => handleDownloadPDF(purchase, index)}
+                                    disabled={downloading[`${purchase.id}-${index}`]}
+                                    className="px-3 py-2 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                                    title="Download"
+                                  >
+                                    <Download className="w-4 h-4" />
+                                  </button>
+                                )}
+                              </div>
+                            ))}
                           </>
-                        ) : (
+                        )
+                      } else {
+                        // Single PDF - show normal buttons
+                        return (
                           <>
-                            <Download className="w-4 h-4" />
-                            Download PDF
+                            <button
+                              onClick={() => handleViewPDF(purchase)}
+                              className="w-full px-4 py-2.5 bg-[#062C45] text-white font-medium rounded-lg hover:bg-[#032235] transition flex items-center justify-center gap-2"
+                            >
+                              <Eye className="w-4 h-4" />
+                              Read Now
+                            </button>
+                            {purchase.ebook.access_permission === 'read_download' && (
+                              <button
+                                onClick={() => handleDownloadPDF(purchase)}
+                                disabled={downloading[`${purchase.id}-0`]}
+                                className="w-full px-4 py-2.5 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                              >
+                                <Download className="w-4 h-4" />
+                                {downloading[`${purchase.id}-0`] ? 'Downloading...' : 'Download PDF'}
+                              </button>
+                            )}
                           </>
-                        )}
-                      </button>
-                    )}
+                        )
+                      }
+                    })()}
 
                     {/* Read Only Notice */}
                     {purchase.ebook.access_permission === 'read_only' && (
