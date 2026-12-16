@@ -19,6 +19,7 @@ const Header = () => {
   const [searchQuery, setSearchQuery] = useState('')
   const [showSearchResults, setShowSearchResults] = useState(false)
   const [searchResults, setSearchResults] = useState({ ebooks: [], courses: [], blogs: [] })
+  const [showMobileSearch, setShowMobileSearch] = useState(false)
 
   const isActive = (path) => location.pathname === path
 
@@ -81,6 +82,39 @@ const Header = () => {
     }
   }
 
+  // Auto-search with debouncing
+  useEffect(() => {
+    if (!searchQuery.trim()) {
+      setShowSearchResults(false)
+      return
+    }
+
+    const timer = setTimeout(async () => {
+      try {
+        const query = searchQuery.trim()
+
+        const [ebooksRes, coursesRes, blogsRes] = await Promise.all([
+          supabase.from('ebooks').select('id, title, description').eq('published', true).ilike('title', `%${query}%`).limit(3),
+          supabase.from('courses').select('id, title, description').eq('published', true).ilike('title', `%${query}%`).limit(3),
+          supabase.from('blogs').select('id, title, content').eq('published', true).ilike('title', `%${query}%`).limit(3)
+        ])
+
+        setSearchResults({
+          ebooks: ebooksRes.data || [],
+          courses: coursesRes.data || [],
+          blogs: blogsRes.data || []
+        })
+        setShowSearchResults(true)
+      } catch (error) {
+        console.error('Search error:', error)
+        setSearchResults({ ebooks: [], courses: [], blogs: [] })
+        setShowSearchResults(true)
+      }
+    }, 500)
+
+    return () => clearTimeout(timer)
+  }, [searchQuery])
+
   const handleSearchResultClick = (type, id) => {
     setShowSearchResults(false)
     setSearchQuery('')
@@ -115,24 +149,24 @@ const Header = () => {
       <div className="bg-white text-navy border-b border-gray-200">
         <div className="container mx-auto px-4">
           <div className="flex items-center justify-between py-3">
-            {/* Logo - Left */}
-            <Link to="/" className="flex items-center gap-2">
-              {settings.logo_url ? (
-                <img
-                  src={settings.logo_url}
-                  alt="Fsoindia"
-                  className="h-10 w-auto object-contain"
-                />
-              ) : (
-                <>
-                  <span className="text-2xl">🧪</span>
-                  <span className="text-xl font-heading font-bold text-navy hidden sm:inline">Fsoindia</span>
-                </>
-              )}
-            </Link>
+            {/* Left: Logo + Search */}
+            <div className="flex items-center gap-4">
+              {/* Logo */}
+              <Link to="/" className="flex items-center gap-2 flex-shrink-0">
+                {settings.logo_url ? (
+                  <img
+                    src={settings.logo_url}
+                    alt="Fsoindia"
+                    className="h-10 w-auto object-contain"
+                  />
+                ) : (
+                  <>
+                    <span className="text-2xl">🧪</span>
+                    <span className="text-xl font-heading font-bold text-navy hidden sm:inline">Fsoindia</span>
+                  </>
+                )}
+              </Link>
 
-            {/* Center/Right: Search, Social, Auth */}
-            <div className="flex items-center gap-3">
               {/* Global Search Bar - Desktop */}
               <div className="hidden md:block relative search-container">
                 <input
@@ -149,7 +183,7 @@ const Header = () => {
 
                 {/* Search Results Dropdown */}
                 {showSearchResults && (
-                  <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-lg shadow-xl border border-gray-200 max-h-96 overflow-y-auto">
+                  <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-lg shadow-xl border border-gray-200 max-h-96 overflow-y-auto z-[100]">
                     <div className="p-3">
                       {searchResults.ebooks.length > 0 && (
                         <div className="mb-3">
@@ -204,9 +238,16 @@ const Header = () => {
                   </div>
                 )}
               </div>
+            </div>
+
+            {/* Right: Social + Auth */}
+            <div className="flex items-center gap-3">
 
               {/* Mobile Search Icon */}
-              <button className="md:hidden p-2 text-navy hover:text-navy/70 transition">
+              <button 
+                onClick={() => setShowMobileSearch(true)}
+                className="md:hidden p-2 text-navy hover:text-navy/70 transition"
+              >
                 <Search className="w-5 h-5" />
               </button>
 
@@ -488,6 +529,126 @@ const Header = () => {
             >
               About
             </Link>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Search Modal */}
+      {showMobileSearch && (
+        <div className="fixed inset-0 bg-black/50 z-[70] md:hidden">
+          <div className="bg-white h-full overflow-y-auto">
+            {/* Header */}
+            <div className="flex items-center justify-between p-4 border-b border-gray-200">
+              <h2 className="text-lg font-semibold text-navy">Search</h2>
+              <button
+                onClick={() => {
+                  setShowMobileSearch(false)
+                  setSearchQuery('')
+                  setShowSearchResults(false)
+                }}
+                className="p-2 text-gray-500 hover:text-navy transition"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Search Input */}
+            <div className="p-4">
+              <div className="relative">
+                <input
+                  type="text"
+                  placeholder="Search courses, e-books, updates..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyPress={handleKeyPress}
+                  className="w-full px-4 py-3 pr-10 rounded-lg bg-[#F1F5F9] border border-gray-300 focus:border-[#F5C542] focus:outline-none text-navy placeholder-gray-500"
+                  autoFocus
+                />
+                <button
+                  onClick={handleSearch}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-navy transition"
+                >
+                  <Search className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Search Results */}
+              {showSearchResults && (
+                <div className="mt-4">
+                  {searchResults.ebooks.length > 0 && (
+                    <div className="mb-6">
+                      <h3 className="text-xs font-semibold text-gray-500 uppercase mb-3 px-2">E-books</h3>
+                      <div className="space-y-2">
+                        {searchResults.ebooks.map((ebook) => (
+                          <button
+                            key={ebook.id}
+                            onClick={() => {
+                              handleSearchResultClick('ebooks', ebook.id)
+                              setShowMobileSearch(false)
+                            }}
+                            className="w-full text-left p-3 hover:bg-gray-50 rounded-lg transition border border-gray-100"
+                          >
+                            <div className="text-sm font-medium text-navy mb-1">{ebook.title}</div>
+                            <div className="text-xs text-gray-500 line-clamp-2">{ebook.description}</div>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {searchResults.courses.length > 0 && (
+                    <div className="mb-6">
+                      <h3 className="text-xs font-semibold text-gray-500 uppercase mb-3 px-2">Courses</h3>
+                      <div className="space-y-2">
+                        {searchResults.courses.map((course) => (
+                          <button
+                            key={course.id}
+                            onClick={() => {
+                              handleSearchResultClick('courses', course.id)
+                              setShowMobileSearch(false)
+                            }}
+                            className="w-full text-left p-3 hover:bg-gray-50 rounded-lg transition border border-gray-100"
+                          >
+                            <div className="text-sm font-medium text-navy mb-1">{course.title}</div>
+                            <div className="text-xs text-gray-500 line-clamp-2">{course.description}</div>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {searchResults.blogs.length > 0 && (
+                    <div className="mb-6">
+                      <h3 className="text-xs font-semibold text-gray-500 uppercase mb-3 px-2">Blogs</h3>
+                      <div className="space-y-2">
+                        {searchResults.blogs.map((blog) => (
+                          <button
+                            key={blog.id}
+                            onClick={() => {
+                              handleSearchResultClick('blogs', blog.id)
+                              setShowMobileSearch(false)
+                            }}
+                            className="w-full text-left p-3 hover:bg-gray-50 rounded-lg transition border border-gray-100"
+                          >
+                            <div className="text-sm font-medium text-navy">{blog.title}</div>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {searchResults.ebooks.length === 0 && searchResults.courses.length === 0 && searchResults.blogs.length === 0 && (
+                    <div className="p-8 text-center text-gray-500">
+                      No results found for "{searchQuery}"
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Instructions */}
+              {!showSearchResults && (
+                <div className="mt-8 text-center text-gray-400 text-sm">
+                  <p>Search for courses, e-books, and updates</p>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}

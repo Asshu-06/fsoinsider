@@ -45,10 +45,19 @@ const Examinations = () => {
         .eq('user_id', userId)
         .eq('is_active', true)
 
-      if (error) throw error
+      if (error) {
+        // Check if it's a permission error
+        if (error.code === '42501') {
+          console.warn('Permission denied for user_exam_access table. Run fix-user-exam-access-permissions.sql')
+          setUserExamAccess([]) // Set empty array to continue
+          return
+        }
+        throw error
+      }
       setUserExamAccess(data || [])
     } catch (error) {
       console.error('Error fetching exam access:', error)
+      setUserExamAccess([]) // Set empty array on error to continue
     }
   }
 
@@ -108,10 +117,10 @@ const Examinations = () => {
     setSelectedCategory(categoryId)
   }
 
-  const fetchExaminations = async () => {
+  const fetchExaminations = async (query = '', category = '') => {
+    setLoading(true)
     try {
-      setLoading(true)
-      let query = supabase
+      let dbQuery = supabase
         .from('examinations')
         .select(`
           *,
@@ -126,20 +135,20 @@ const Examinations = () => {
       // Apply free filter
       if (freeOnly) {
         console.log('Filtering for free exams only')
-        query = query.eq('is_free', true)
+        dbQuery = dbQuery.eq('is_free', true)
       }
 
       // Apply category filter
-      if (selectedCategory) {
-        query = query.eq('category_id', selectedCategory)
+      if (category) {
+        dbQuery = dbQuery.eq('category_id', category)
       }
 
       // Apply search filter
-      if (searchQuery.trim()) {
-        query = query.ilike('title', `%${searchQuery}%`)
+      if (query.trim()) {
+        dbQuery = dbQuery.ilike('title', `%${query}%`)
       }
 
-      const { data, error } = await query
+      const { data, error } = await dbQuery
 
       if (error) throw error
       
@@ -253,6 +262,14 @@ const Examinations = () => {
 
   useEffect(() => {
     fetchExaminations()
+  }, [])
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchExaminations(searchQuery, selectedCategory)
+    }, 500)
+
+    return () => clearTimeout(timer)
   }, [selectedCategory, searchQuery])
 
   const getQuestionCount = (exam) => {

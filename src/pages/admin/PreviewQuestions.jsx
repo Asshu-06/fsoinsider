@@ -155,28 +155,72 @@ const PreviewQuestions = () => {
     try {
       setLoading(true)
 
-      // Delete existing questions
-      await supabase
+      // Fix duplicate question numbers before saving
+      const questionNumberSet = new Set()
+      const fixedQuestions = questions.map((q, index) => {
+        let questionNumber = q.questionNumber
+        
+        // If duplicate or already used, find the next available number
+        if (questionNumberSet.has(questionNumber)) {
+          console.warn(`Duplicate question number ${questionNumber} found, auto-fixing...`)
+          
+          // Find next available number starting from index + 1
+          let candidateNumber = index + 1
+          while (questionNumberSet.has(candidateNumber)) {
+            candidateNumber++
+          }
+          
+          questionNumber = candidateNumber
+          console.warn(`Auto-fixed to ${questionNumber}`)
+        }
+        
+        questionNumberSet.add(questionNumber)
+        
+        return {
+          ...q,
+          questionNumber: questionNumber,
+          displayOrder: index + 1
+        }
+      })
+
+      // Delete existing questions first (this will cascade delete options and answers)
+      console.log('Deleting existing questions for exam:', id)
+      const { error: deleteError } = await supabase
         .from('exam_questions')
         .delete()
         .eq('examination_id', id)
 
-      // Insert questions
-      for (const q of questions) {
+      if (deleteError) {
+        console.error('Error deleting existing questions:', deleteError)
+        throw deleteError
+      }
+
+      console.log('Deleted successfully, now inserting', fixedQuestions.length, 'questions')
+
+      // Insert questions one by one
+      for (const q of fixedQuestions) {
+        // Validate question before inserting
+        if (!q.correctAnswer || !['A', 'B', 'C', 'D'].includes(q.correctAnswer)) {
+          throw new Error(`Question ${q.questionNumber}: Missing or invalid correct answer. Cannot save.`)
+        }
+
         const { data: question, error: qError } = await supabase
           .from('exam_questions')
           .insert([{
             examination_id: id,
             question_number: q.questionNumber,
             question_text: q.questionText,
-            explanation: q.explanation,
+            explanation: q.explanation || null,
             marks: examination.marks_per_question,
             display_order: q.displayOrder
           }])
           .select()
           .single()
 
-        if (qError) throw qError
+        if (qError) {
+          console.error(`Error inserting question ${q.questionNumber}:`, qError)
+          throw qError
+        }
 
         // Insert options
         const options = [
@@ -190,13 +234,12 @@ const PreviewQuestions = () => {
           .from('exam_question_options')
           .insert(options)
 
-        if (optError) throw optError
-
-        // Insert answer key - REQUIRED, fail if missing
-        if (!q.correctAnswer || !['A', 'B', 'C', 'D'].includes(q.correctAnswer)) {
-          throw new Error(`Question ${q.questionNumber}: Missing or invalid correct answer. Cannot save.`)
+        if (optError) {
+          console.error(`Error inserting options for question ${q.questionNumber}:`, optError)
+          throw optError
         }
-        
+
+        // Insert answer key
         const { error: ansError } = await supabase
           .from('exam_answer_keys')
           .insert([{
@@ -204,7 +247,12 @@ const PreviewQuestions = () => {
             correct_option: q.correctAnswer
           }])
 
-        if (ansError) throw ansError
+        if (ansError) {
+          console.error(`Error inserting answer for question ${q.questionNumber}:`, ansError)
+          throw ansError
+        }
+
+        console.log(`✓ Question ${q.questionNumber} saved successfully`)
       }
 
       // Update examination status if publishing
@@ -221,7 +269,7 @@ const PreviewQuestions = () => {
       navigate('/admin/examinations')
     } catch (error) {
       console.error('Error saving questions:', error)
-      alert('Error saving questions')
+      alert(`Error saving questions: ${error.message || 'Unknown error'}`)
     } finally {
       setLoading(false)
     }

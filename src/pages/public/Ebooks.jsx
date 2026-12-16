@@ -8,13 +8,10 @@ const Ebooks = () => {
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
 
-  useEffect(() => {
-    fetchEbooks()
-  }, [])
-
-  const fetchEbooks = async () => {
+  const fetchEbooks = async (query = '') => {
+    setLoading(true)
     try {
-      let query = supabase
+      let dbQuery = supabase
         .from('ebooks')
         .select(`
           *,
@@ -23,11 +20,11 @@ const Ebooks = () => {
         .eq('published', true)
         .order('created_at', { ascending: false })
 
-      if (searchQuery.trim()) {
-        query = query.ilike('title', `%${searchQuery}%`)
+      if (query.trim()) {
+        dbQuery = dbQuery.ilike('title', `%${query}%`)
       }
 
-      const { data, error } = await query
+      const { data, error } = await dbQuery
 
       if (error) throw error
       setEbooks(data || [])
@@ -40,6 +37,14 @@ const Ebooks = () => {
 
   useEffect(() => {
     fetchEbooks()
+  }, [])
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchEbooks(searchQuery)
+    }, 500) // Debounce search by 500ms
+
+    return () => clearTimeout(timer)
   }, [searchQuery])
 
   return (

@@ -33,6 +33,8 @@ const ExaminationInstructions = () => {
       setUser(user)
 
       // Fetch examination details
+      console.log('Fetching exam with ID:', examId)
+      
       const { data: examData, error: examError } = await supabase
         .from('examinations')
         .select(`
@@ -41,13 +43,25 @@ const ExaminationInstructions = () => {
           exam_questions(id)
         `)
         .eq('id', examId)
-        .eq('published', true)
-        .single()
+        // Temporarily removed: .eq('published', true)
+        .maybeSingle()
 
-      if (examError) throw examError
+      console.log('Exam fetch result:', { examData, examError })
+
+      if (examError) {
+        console.error('Error fetching examination:', examError)
+        throw examError
+      }
       
       if (!examData) {
-        alert('Examination not found or not published')
+        alert('Examination not found. The exam may have been deleted or the ID is incorrect.')
+        navigate('/examinations')
+        return
+      }
+
+      // Check if published
+      if (!examData.published) {
+        alert('This examination is not yet published and cannot be taken.')
         navigate('/examinations')
         return
       }
@@ -84,8 +98,14 @@ const ExaminationInstructions = () => {
       setCanAttempt(true)
 
     } catch (error) {
-      console.error('Error:', error)
-      alert('Error loading examination')
+      console.error('Error loading examination:', error)
+      console.error('Error details:', {
+        message: error.message,
+        code: error.code,
+        details: error.details,
+        hint: error.hint
+      })
+      alert(`Error loading examination: ${error.message || 'Unknown error'}`)
       navigate('/examinations')
     } finally {
       setLoading(false)

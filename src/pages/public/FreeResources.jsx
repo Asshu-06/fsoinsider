@@ -10,18 +10,20 @@ const FreeResources = () => {
   const [selectedResource, setSelectedResource] = useState(null)
   const [showPDFPreview, setShowPDFPreview] = useState(false)
 
-  useEffect(() => {
-    fetchResources()
-  }, [])
-
-  const fetchResources = async () => {
+  const fetchResources = async (query = '') => {
+    setLoading(true)
     try {
-      const { data, error } = await supabase
+      let dbQuery = supabase
         .from('free_resources')
         .select('*')
         .eq('visible', true)
         .order('created_at', { ascending: false })
 
+      if (query.trim()) {
+        dbQuery = dbQuery.ilike('title', `%${query}%`)
+      }
+
+      const { data, error } = await dbQuery
       if (error) throw error
       setResources(data || [])
     } catch (error) {
@@ -31,25 +33,20 @@ const FreeResources = () => {
     }
   }
 
-  const handleSearch = async () => {
-    if (!searchQuery.trim()) {
-      fetchResources()
-      return
-    }
+  useEffect(() => {
+    fetchResources()
+  }, [])
 
-    try {
-      const { data, error } = await supabase
-        .from('free_resources')
-        .select('*')
-        .eq('visible', true)
-        .ilike('title', `%${searchQuery}%`)
-        .order('created_at', { ascending: false })
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchResources(searchQuery)
+    }, 500)
 
-      if (error) throw error
-      setResources(data || [])
-    } catch (error) {
-      console.error('Error searching resources:', error)
-    }
+    return () => clearTimeout(timer)
+  }, [searchQuery])
+
+  const handleSearch = () => {
+    fetchResources(searchQuery)
   }
 
   const handleViewResource = (resource) => {

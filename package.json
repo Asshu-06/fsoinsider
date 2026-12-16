@@ -10,7 +10,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@google/generative-ai": "^0.24.1",
     "@supabase/supabase-js": "^2.120.0",
+    "crypto-js": "^4.2.0",
     "lucide-react": "^1.87.0",
     "mammoth": "^1.13.0",
     "papaparse": "^5.7.1",
@@ -20,9 +22,11 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hot-toast": "^2.6.1",
+    "react-markdown": "^10.1.0",
     "react-pageflip": "^2.0.3",
     "react-pdf": "^11.1.0",
     "react-router-dom": "^7.18.7",
+    "react-syntax-highlighter": "^16.1.2",
     "react-toastify": "^11.2.0",
     "recharts": "^3.11.3",
     "turn.js": "^1.0.5",

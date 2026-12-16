@@ -8,18 +8,20 @@ const VacancyAlerts = () => {
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
 
-  useEffect(() => {
-    fetchVacancies()
-  }, [])
-
-  const fetchVacancies = async () => {
+  const fetchVacancies = async (query = '') => {
+    setLoading(true)
     try {
-      const { data, error } = await supabase
+      let dbQuery = supabase
         .from('vacancy_alerts')
         .select('*')
         .eq('published', true)
-        .order('created_at', { ascending: false })
+        .order('created_at', { ascending: false})
 
+      if (query.trim()) {
+        dbQuery = dbQuery.or(`title.ilike.%${query}%,organization.ilike.%${query}%,location.ilike.%${query}%,qualification.ilike.%${query}%`)
+      }
+
+      const { data, error } = await dbQuery
       if (error) throw error
       setVacancies(data || [])
     } catch (error) {
@@ -29,25 +31,20 @@ const VacancyAlerts = () => {
     }
   }
 
-  const handleSearch = async () => {
-    if (!searchQuery.trim()) {
-      fetchVacancies()
-      return
-    }
+  useEffect(() => {
+    fetchVacancies()
+  }, [])
 
-    try {
-      const { data, error } = await supabase
-        .from('vacancy_alerts')
-        .select('*')
-        .eq('published', true)
-        .or(`title.ilike.%${searchQuery}%,organization.ilike.%${searchQuery}%,location.ilike.%${searchQuery}%,qualification.ilike.%${searchQuery}%`)
-        .order('created_at', { ascending: false })
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchVacancies(searchQuery)
+    }, 500)
 
-      if (error) throw error
-      setVacancies(data || [])
-    } catch (error) {
-      console.error('Error searching vacancies:', error)
-    }
+    return () => clearTimeout(timer)
+  }, [searchQuery])
+
+  const handleSearch = () => {
+    fetchVacancies(searchQuery)
   }
 
   const formatDate = (dateString) => {

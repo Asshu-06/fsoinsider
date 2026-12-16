@@ -6,6 +6,9 @@ import { Toaster } from 'react-hot-toast'
 import 'react-toastify/dist/ReactToastify.css'
 import './App.css'
 
+// Global Modal Components
+import ConfirmModal from './components/ConfirmModal'
+
 // Scroll to top component
 function ScrollToTop() {
   const { pathname } = useLocation()
@@ -82,6 +85,8 @@ import CreateExaminationBundle from './pages/admin/CreateExaminationBundle'
 import ManageBundleExams from './pages/admin/ManageBundleExams'
 import BundleCategories from './pages/admin/BundleCategories'
 import Coupons from './pages/admin/Coupons'
+import AISettings from './pages/admin/AISettings'
+import AIAssistant from './pages/admin/AIAssistant'
 
 // Protected Route Component
 const ProtectedRoute = ({ children, requiredRole }) => {
@@ -150,6 +155,7 @@ function App() {
       <ToastContainer />
       <Toaster position="top-right" />
       <LoginModal />
+      <ConfirmModal />
       <Routes>
         {/* Public Routes */}
         <Route path="/" element={<PublicLayout />}>
@@ -227,6 +233,8 @@ function App() {
           <Route path="support-tickets" element={<SupportTickets />} />
           <Route path="sessions" element={<Sessions />} />
           <Route path="settings" element={<WebsiteSettings />} />
+          <Route path="ai-settings" element={<AISettings />} />
+          <Route path="ai-assistant" element={<AIAssistant />} />
         </Route>
 
         {/* Catch all */}

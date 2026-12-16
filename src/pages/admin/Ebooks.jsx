@@ -1,6 +1,8 @@
 ﻿import { useState, useEffect } from 'react'
 import { Plus, Search, Edit, Trash2, Upload, Eye, EyeOff, ExternalLink, X, Image as ImageIcon } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
+import { confirmDelete, alertDialog, alertSuccess } from '../../utils/modal'
+import { showToast } from '../../utils/toast'
 
 const Ebooks = () => {
   const [ebooks, setEbooks] = useState([])
@@ -132,13 +134,13 @@ const Ebooks = () => {
 
     // Validate file type
     if (!file.type.startsWith('image/')) {
-      alert('Please select an image file')
+      showToast.error('Please select an image file')
       return
     }
 
     // Validate file size (max 5MB)
     if (file.size > 5 * 1024 * 1024) {
-      alert('Image size should be less than 5MB')
+      showToast.error('Image size should be less than 5MB')
       return
     }
 
@@ -171,10 +173,10 @@ const Ebooks = () => {
       console.log('Public URL:', publicUrl)
 
       setFormData({ ...formData, cover_image_url: publicUrl })
-      alert('Cover image uploaded successfully!')
+      showToast.success('Cover image uploaded successfully!')
     } catch (error) {
       console.error('Error uploading cover:', error)
-      alert('Error uploading cover image: ' + (error.message || 'Unknown error'))
+      showToast.error('Error uploading cover image: ' + (error.message || 'Unknown error'))
     } finally {
       setUploadingCover(false)
     }
@@ -186,13 +188,13 @@ const Ebooks = () => {
 
     // Validate file type
     if (!file.type.startsWith('image/')) {
-      alert('Please select an image file')
+      showToast.error('Please select an image file')
       return
     }
 
     // Validate file size (max 5MB)
     if (file.size > 5 * 1024 * 1024) {
-      alert('Image size should be less than 5MB')
+      showToast.error('Image size should be less than 5MB')
       return
     }
 
@@ -225,10 +227,10 @@ const Ebooks = () => {
       console.log('Public URL:', publicUrl)
 
       setFormData({ ...formData, featured_image_url: publicUrl })
-      alert('Featured image uploaded successfully!')
+      showToast.success('Featured image uploaded successfully!')
     } catch (error) {
       console.error('Error uploading featured image:', error)
-      alert('Error uploading featured image: ' + (error.message || 'Unknown error'))
+      showToast.error('Error uploading featured image: ' + (error.message || 'Unknown error'))
     } finally {
       setUploadingFeatured(false)
     }
@@ -241,14 +243,14 @@ const Ebooks = () => {
     // Validate file types
     const invalidFiles = files.filter(f => !f.type.startsWith('image/'))
     if (invalidFiles.length > 0) {
-      alert('Please select only image files')
+      showToast.error('Please select only image files')
       return
     }
 
     // Validate file sizes
     const largeFiles = files.filter(f => f.size > 5 * 1024 * 1024)
     if (largeFiles.length > 0) {
-      alert('Each image should be less than 5MB')
+      showToast.error('Each image should be less than 5MB')
       return
     }
 
@@ -285,10 +287,10 @@ const Ebooks = () => {
         ...formData, 
         gallery: [...formData.gallery, ...uploadedUrls]
       })
-      alert(`${uploadedUrls.length} gallery image(s) uploaded successfully!`)
+      showToast.success(`${uploadedUrls.length} gallery image(s) uploaded successfully!`)
     } catch (error) {
       console.error('Error uploading gallery:', error)
-      alert('Error uploading gallery images: ' + (error.message || 'Unknown error'))
+      showToast.error('Error uploading gallery images: ' + (error.message || 'Unknown error'))
     } finally {
       setUploadingGallery(false)
     }
@@ -305,13 +307,13 @@ const Ebooks = () => {
 
     // Validate file type
     if (file.type !== 'application/pdf') {
-      alert('Please select a PDF file')
+      showToast.error('Please select a PDF file')
       return
     }
 
     // Validate file size (max 50MB)
     if (file.size > 50 * 1024 * 1024) {
-      alert('PDF size should be less than 50MB')
+      showToast.error('PDF size should be less than 50MB')
       return
     }
 
@@ -344,10 +346,10 @@ const Ebooks = () => {
       console.log('Public URL:', publicUrl)
 
       setFormData({ ...formData, pdf_url: publicUrl })
-      alert('PDF uploaded successfully!')
+      showToast.success('PDF uploaded successfully!')
     } catch (error) {
       console.error('Error uploading PDF:', error)
-      alert('Error uploading PDF: ' + (error.message || 'Unknown error'))
+      showToast.error('Error uploading PDF: ' + (error.message || 'Unknown error'))
     } finally {
       setUploadingPdf(false)
     }
@@ -374,14 +376,14 @@ const Ebooks = () => {
           .eq('id', editingEbook.id)
 
         if (error) throw error
-        alert('Ebook updated successfully!')
+        await alertSuccess('Ebook updated successfully!')
       } else {
         const { error } = await supabase
           .from('ebooks')
           .insert([ebookData])
 
         if (error) throw error
-        alert('Ebook created successfully!')
+        await alertSuccess('Ebook created successfully!')
       }
 
       setShowModal(false)
@@ -390,7 +392,7 @@ const Ebooks = () => {
       fetchEbooks()
     } catch (error) {
       console.error('Error saving ebook:', error)
-      alert('Error saving ebook: ' + error.message)
+      showToast.error('Error saving ebook: ' + error.message)
     }
   }
 
@@ -453,7 +455,7 @@ const Ebooks = () => {
 
   const addFaq = () => {
     if (!faqInput.title.trim() || !faqInput.description.trim()) {
-      alert('Please enter both FAQ title and description')
+      showToast.warning('Please enter both FAQ title and description')
       return
     }
     setFormData({
@@ -469,7 +471,12 @@ const Ebooks = () => {
   }
 
   const handleDelete = async (id) => {
-    if (!confirm('Are you sure you want to delete this ebook?')) return
+    const confirmed = await confirmDelete(
+      'Are you sure you want to delete this ebook? This action cannot be undone.',
+      'Delete Ebook'
+    )
+    
+    if (!confirmed) return
 
     try {
       const { error } = await supabase
@@ -478,10 +485,11 @@ const Ebooks = () => {
         .eq('id', id)
 
       if (error) throw error
+      showToast.success('Ebook deleted successfully')
       fetchEbooks()
     } catch (error) {
       console.error('Error deleting ebook:', error)
-      alert('Error deleting ebook')
+      showToast.error('Error deleting ebook')
     }
   }
 

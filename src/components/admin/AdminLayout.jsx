@@ -4,7 +4,7 @@ import {
   LayoutDashboard, BookOpen, FolderOpen, Briefcase, FileText, 
   Book, Files, Video, MessageSquare, Users, ShoppingCart, 
   Headphones, Calendar, HelpCircle, Rss, Settings, 
-  ChevronDown, ChevronRight, Menu, X, LogOut, Home, Plus, BarChart, Tag, User
+  ChevronDown, ChevronRight, Menu, X, LogOut, Home, Plus, BarChart, Tag, User, Sparkles
 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 
@@ -54,6 +54,12 @@ const AdminLayout = () => {
       name: 'Dashboard', 
       path: '/admin', 
       icon: LayoutDashboard 
+    },
+    { 
+      name: 'AI Assistant', 
+      path: '/admin/ai-assistant', 
+      icon: Sparkles,
+      badge: 'NEW'
     },
     {
       name: 'Course',

@@ -30,9 +30,10 @@ const Courses = () => {
     }
   }
 
-  const fetchCourses = async () => {
+  const fetchCourses = async (query = '', categoryId = '') => {
+    setLoading(true)
     try {
-      let query = supabase
+      let dbQuery = supabase
         .from('courses')
         .select(`
           *,
@@ -41,15 +42,15 @@ const Courses = () => {
         .eq('published', true)
         .order('created_at', { ascending: false })
 
-      if (selectedCategory) {
-        query = query.eq('category_id', selectedCategory)
+      if (categoryId) {
+        dbQuery = dbQuery.eq('category_id', categoryId)
       }
 
-      if (searchQuery.trim()) {
-        query = query.ilike('title', `%${searchQuery}%`)
+      if (query.trim()) {
+        dbQuery = dbQuery.ilike('title', `%${query}%`)
       }
 
-      const { data, error } = await query
+      const { data, error } = await dbQuery
 
       if (error) throw error
       setCourses(data || [])
@@ -61,7 +62,11 @@ const Courses = () => {
   }
 
   useEffect(() => {
-    fetchCourses()
+    const timer = setTimeout(() => {
+      fetchCourses(searchQuery, selectedCategory)
+    }, 500) // Debounce search by 500ms
+
+    return () => clearTimeout(timer)
   }, [selectedCategory, searchQuery])
 
   return (
