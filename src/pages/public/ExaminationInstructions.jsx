@@ -59,16 +59,7 @@ const ExaminationInstructions = () => {
         return
       }
 
-      // Check if published
-      if (!examData.published) {
-        alert('This examination is not yet published and cannot be taken.')
-        navigate('/examinations')
-        return
-      }
-
-      setExamination(examData)
-
-      // Check if this exam is a free trial in a bundle
+      // Check if published OR if it's a free exam in a bundle
       const { data: bundleData, error: bundleError } = await supabase
         .from('exam_bundles')
         .select('id, title, price, free_exam_ids')
@@ -76,10 +67,21 @@ const ExaminationInstructions = () => {
         .eq('status', 'published')
         .maybeSingle()
 
-      if (!bundleError && bundleData) {
+      const isFreeBundleExam = !bundleError && bundleData
+      
+      if (isFreeBundleExam) {
         setBundleInfo(bundleData)
         setShowBundlePrompt(true)
       }
+
+      // Allow if: exam is published OR it's a free exam in a published bundle
+      if (!examData.published && !isFreeBundleExam) {
+        alert('This examination is not yet published and cannot be taken.')
+        navigate('/examinations')
+        return
+      }
+
+      setExamination(examData)
 
       // Check previous attempts (for display only, no longer blocking)
       const { data: attempts, error: attemptsError } = await supabase
