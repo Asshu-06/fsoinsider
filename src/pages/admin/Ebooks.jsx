@@ -68,7 +68,10 @@ const Ebooks = () => {
         .from('ebooks')
         .select(`
           *,
-          category:ebook_categories(id, name)
+          category:ebook_categories(id, name),
+          bundle_ebooks(
+            bundle:exam_bundles(id, title)
+          )
         `)
         .order('created_at', { ascending: false })
 
@@ -102,7 +105,10 @@ const Ebooks = () => {
         .from('ebooks')
         .select(`
           *,
-          category:ebook_categories(id, name)
+          category:ebook_categories(id, name),
+          bundle_ebooks(
+            bundle:exam_bundles(id, title)
+          )
         `)
         .ilike('title', `%${searchQuery}%`)
         .order('created_at', { ascending: false })
@@ -612,6 +618,9 @@ const Ebooks = () => {
                   Ebook Title
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Bundle
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Featured Image
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -625,13 +634,13 @@ const Ebooks = () => {
             <tbody className="bg-white divide-y divide-gray-200">
               {loading ? (
                 <tr>
-                  <td colSpan="6" className="px-6 py-4 text-center text-gray-500">
+                  <td colSpan="7" className="px-6 py-4 text-center text-gray-500">
                     Loading...
                   </td>
                 </tr>
               ) : ebooks.length === 0 ? (
                 <tr>
-                  <td colSpan="6" className="px-6 py-4 text-center text-gray-500">
+                  <td colSpan="7" className="px-6 py-4 text-center text-gray-500">
                     No ebooks found
                   </td>
                 </tr>
@@ -651,6 +660,22 @@ const Ebooks = () => {
                       <div className="text-sm text-gray-500 line-clamp-1">
                         {ebook.short_description || ebook.description}
                       </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      {ebook.bundle_ebooks && ebook.bundle_ebooks.length > 0 ? (
+                        <div className="flex flex-wrap gap-1">
+                          {ebook.bundle_ebooks.map((bundleEbook, idx) => (
+                            <span
+                              key={idx}
+                              className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-800"
+                            >
+                              {bundleEbook.bundle?.title || 'Bundle'}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="text-sm text-gray-400">-</span>
+                      )}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       {ebook.featured_image_url || ebook.cover_image_url ? (
