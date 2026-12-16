@@ -88,14 +88,14 @@ const PurchasedExams = () => {
         <div className="container mx-auto px-4">
           <div className="text-center">
             <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
-              My Purchased Exams
+              My Test Series
             </h1>
             <p className="text-gray-600">
               <Link to="/" className="hover:text-purple-600">HOME</Link>
               <span className="mx-2">/</span>
               <Link to="/examinations" className="hover:text-purple-600">EXAMINATIONS</Link>
               <span className="mx-2">/</span>
-              <span className="text-purple-600 font-medium">PURCHASED</span>
+              <span className="text-purple-600 font-medium">MY TEST SERIES</span>
             </p>
           </div>
         </div>
@@ -105,12 +105,12 @@ const PurchasedExams = () => {
       <section className="container mx-auto px-4 py-12">
         {loading ? (
           <div className="text-center py-12">
-            <div className="text-xl text-gray-600">Loading your purchased exams...</div>
+            <div className="text-xl text-gray-600">Loading your test series...</div>
           </div>
         ) : purchasedExams.length === 0 ? (
           <div className="text-center py-12 bg-white rounded-2xl shadow-lg">
             <Award className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-            <div className="text-xl text-gray-600 mb-2">No purchased exams yet</div>
+            <div className="text-xl text-gray-600 mb-2">No test series yet</div>
             <p className="text-gray-500 mb-6">
               Purchase mock tests to access them here
             </p>
@@ -131,7 +131,7 @@ const PurchasedExams = () => {
                     <CheckCircle className="w-8 h-8 text-green-600" />
                   </div>
                   <div>
-                    <p className="text-gray-600 text-sm">Active Exams</p>
+                    <p className="text-gray-600 text-sm">Active Tests</p>
                     <p className="text-2xl font-bold text-gray-900">
                       {purchasedExams.filter(e => !isExpired(e.access_expires_at)).length}
                     </p>
@@ -145,7 +145,7 @@ const PurchasedExams = () => {
                     <XCircle className="w-8 h-8 text-red-600" />
                   </div>
                   <div>
-                    <p className="text-gray-600 text-sm">Expired Exams</p>
+                    <p className="text-gray-600 text-sm">Expired Tests</p>
                     <p className="text-2xl font-bold text-gray-900">
                       {purchasedExams.filter(e => isExpired(e.access_expires_at)).length}
                     </p>
@@ -159,7 +159,7 @@ const PurchasedExams = () => {
                     <Award className="w-8 h-8 text-purple-600" />
                   </div>
                   <div>
-                    <p className="text-gray-600 text-sm">Total Purchased</p>
+                    <p className="text-gray-600 text-sm">Total Tests</p>
                     <p className="text-2xl font-bold text-gray-900">
                       {purchasedExams.length}
                     </p>

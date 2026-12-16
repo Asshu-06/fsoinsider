@@ -97,11 +97,11 @@ const ExaminationResults = () => {
       
       if (user) {
         const { data: purchaseData } = await supabase
-          .from('bundle_purchases')
+          .from('purchases')
           .select('id')
           .eq('user_id', user.id)
           .eq('bundle_id', bundle.id)
-          .eq('purchase_status', 'completed')
+          .eq('payment_status', 'completed')
           .maybeSingle()
         
         console.log('Has purchased?', !!purchaseData)

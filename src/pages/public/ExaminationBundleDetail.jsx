@@ -194,7 +194,7 @@ const ExaminationBundleDetail = () => {
         price: bundle.price,
         sale_price: bundle.price,
         original_price: bundle.original_price,
-        featured_image_url: bundle.image_url || null,
+        image_url: bundle.thumbnail_url || bundle.image_url || null,
         type: 'bundle',
         access_duration_days: bundle.access_duration_days
       }

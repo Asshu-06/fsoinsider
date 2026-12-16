@@ -7,19 +7,23 @@ ALTER TABLE purchases
 -- Step 2: Add course_id and bundle_id columns
 ALTER TABLE purchases 
   ADD COLUMN IF NOT EXISTS course_id UUID REFERENCES courses(id) ON DELETE CASCADE,
-  ADD COLUMN IF NOT EXISTS bundle_id UUID REFERENCES examination_bundles(id) ON DELETE CASCADE,
+  ADD COLUMN IF NOT EXISTS bundle_id UUID REFERENCES exam_bundles(id) ON DELETE CASCADE,
   ADD COLUMN IF NOT EXISTS purchase_type VARCHAR(20) DEFAULT 'ebook'; -- ebook, course, bundle
 
 -- Step 3: Drop the old unique constraint
 ALTER TABLE purchases 
   DROP CONSTRAINT IF EXISTS purchases_user_id_ebook_id_key;
 
--- Step 4: Add new check constraint to ensure exactly one item type is set
+-- Step 4: Drop existing check constraint and add new one to ensure exactly one item type is set
+ALTER TABLE purchases
+  DROP CONSTRAINT IF EXISTS check_one_item_type;
+  
 ALTER TABLE purchases
   ADD CONSTRAINT check_one_item_type CHECK (
-    (ebook_id IS NOT NULL AND course_id IS NULL AND bundle_id IS NULL) OR
-    (ebook_id IS NULL AND course_id IS NOT NULL AND bundle_id IS NULL) OR
-    (ebook_id IS NULL AND course_id IS NULL AND bundle_id IS NOT NULL)
+    (ebook_id IS NOT NULL AND course_id IS NULL AND bundle_id IS NULL AND examination_id IS NULL) OR
+    (ebook_id IS NULL AND course_id IS NOT NULL AND bundle_id IS NULL AND examination_id IS NULL) OR
+    (ebook_id IS NULL AND course_id IS NULL AND bundle_id IS NOT NULL AND examination_id IS NULL) OR
+    (ebook_id IS NULL AND course_id IS NULL AND bundle_id IS NULL AND examination_id IS NOT NULL)
   );
 
 -- Step 5: Create unique constraints for each purchase type
@@ -42,6 +46,6 @@ CREATE INDEX IF NOT EXISTS idx_purchases_type ON purchases(purchase_type);
 
 -- Step 7: Grant permissions for courses and bundles tables (if not already granted)
 GRANT SELECT ON courses TO authenticated, anon;
-GRANT SELECT ON examination_bundles TO authenticated, anon;
+GRANT SELECT ON exam_bundles TO authenticated, anon;
 
 -- Done! The purchases table now supports ebooks, courses, and bundles

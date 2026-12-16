@@ -305,9 +305,9 @@ const Header = () => {
                         <GraduationCap className="w-4 h-4" />
                         My Courses
                       </Link>
-                      <Link to="/purchased-exams" onClick={() => setShowProfileMenu(false)} className="flex items-center gap-2 px-4 py-2 hover:bg-gray-50 text-sm">
+                      <Link to="/my-examination-papers" onClick={() => setShowProfileMenu(false)} className="flex items-center gap-2 px-4 py-2 hover:bg-gray-50 text-sm">
                         <FileText className="w-4 h-4" />
-                        My Papers
+                        My Test Series
                       </Link>
                       <button onClick={handleLogout} className="flex items-center gap-2 w-full px-4 py-2 text-red-600 hover:bg-red-50 text-sm">
                         <LogOut className="w-4 h-4" />

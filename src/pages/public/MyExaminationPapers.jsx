@@ -30,41 +30,67 @@ const MyExaminationPapers = () => {
     try {
       setLoading(true)
       
-      const { data, error } = await supabase
-        .from('bundle_purchases')
+      // First, get bundle purchases
+      const { data: purchaseData, error: purchaseError } = await supabase
+        .from('purchases')
+        .select('*')
+        .eq('user_id', userId)
+        .eq('payment_status', 'completed')
+        .not('bundle_id', 'is', null)
+
+      if (purchaseError) throw purchaseError
+      
+      if (!purchaseData || purchaseData.length === 0) {
+        setPurchases([])
+        setLoading(false)
+        return
+      }
+
+      // Fetch bundle details separately
+      const bundleIds = purchaseData.map(p => p.bundle_id)
+      const { data: bundleData, error: bundleError } = await supabase
+        .from('exam_bundles')
         .select(`
-          *,
-          exam_bundles (
+          id,
+          title,
+          description,
+          thumbnail_url,
+          validity_days,
+          bundle_exams (
             id,
-            title,
-            description,
-            thumbnail_url,
-            validity_days,
-            bundle_exams (
+            display_order,
+            examinations (
               id,
-              display_order,
-              examinations (
-                id,
-                title,
-                description,
-                duration_minutes,
-                total_marks,
-                max_attempts,
-                exam_questions (count)
-              )
+              title,
+              description,
+              duration_minutes,
+              total_marks,
+              max_attempts,
+              exam_questions (count)
             )
           )
         `)
-        .eq('user_id', userId)
-        .eq('purchase_status', 'completed')
-        .order('purchased_at', { ascending: false })
+        .in('id', bundleIds)
 
-      if (error) throw error
+      if (bundleError) throw bundleError
 
-      // Fetch attempt status for each exam
+      // Merge purchases with bundle data
+      const mergedData = purchaseData.map(purchase => ({
+        ...purchase,
+        exam_bundles: bundleData.find(b => b.id === purchase.bundle_id)
+      }))
+
+      // Fetch attempt status for each exam and calculate expiry
       const purchasesWithAttempts = await Promise.all(
-        (data || []).map(async (purchase) => {
+        mergedData.map(async (purchase) => {
           const exams = purchase.exam_bundles?.bundle_exams || []
+          
+          // Calculate expires_at based on purchased_at + validity_days
+          let expiresAt = null
+          if (purchase.exam_bundles?.validity_days) {
+            const purchaseDate = new Date(purchase.purchased_at)
+            expiresAt = new Date(purchaseDate.setDate(purchaseDate.getDate() + purchase.exam_bundles.validity_days))
+          }
           
           const examsWithStatus = await Promise.all(
             exams.map(async (bundleExam) => {
@@ -100,6 +126,7 @@ const MyExaminationPapers = () => {
 
           return {
             ...purchase,
+            expires_at: expiresAt,
             exam_bundles: {
               ...purchase.exam_bundles,
               bundle_exams: examsWithStatus,
@@ -158,12 +185,12 @@ const MyExaminationPapers = () => {
         <div className="container mx-auto px-4">
           <div className="text-center">
             <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">
-              My Examination Papers
+              My Test Series
             </h1>
             <p className="text-gray-600">
               <Link to="/" className="hover:text-purple-600">HOME</Link>
               <span className="mx-2">/</span>
-              <span className="text-purple-600 font-medium">MY PAPERS</span>
+              <span className="text-purple-600 font-medium">MY TEST SERIES</span>
             </p>
           </div>
         </div>

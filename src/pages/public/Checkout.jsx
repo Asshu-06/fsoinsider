@@ -224,6 +224,8 @@ const Checkout = () => {
         const itemType = item.type || 'ebook'
         const isEbook = itemType === 'ebook' || !item.type
         const isCourse = itemType === 'course'
+        const isBundle = itemType === 'bundle'
+        const isExamination = itemType === 'examination'
         
         // Check for existing purchase based on type
         const checkQuery = supabase
@@ -235,6 +237,10 @@ const Checkout = () => {
           checkQuery.eq('ebook_id', item.id)
         } else if (isCourse) {
           checkQuery.eq('course_id', item.id)
+        } else if (isBundle) {
+          checkQuery.eq('bundle_id', item.id)
+        } else if (isExamination) {
+          checkQuery.eq('examination_id', item.id)
         }
 
         const { data: existingRecord } = await checkQuery.maybeSingle()
@@ -272,12 +278,18 @@ const Checkout = () => {
             razorpay_order_id: 'dev_order_' + Date.now()
           }
 
-          // Add the appropriate ID field
+          // Add the appropriate ID field - ONLY ONE should be set
           if (isEbook) {
             purchaseData.ebook_id = item.id
           } else if (isCourse) {
             purchaseData.course_id = item.id
+          } else if (isBundle) {
+            purchaseData.bundle_id = item.id
+          } else if (isExamination) {
+            purchaseData.examination_id = item.id
           }
+
+          console.log('Creating purchase with data:', purchaseData)
 
           const { data, error } = await supabase
             .from('purchases')
@@ -286,6 +298,7 @@ const Checkout = () => {
             .single()
 
           if (error) {
+            console.error('Purchase insert error:', error)
             if (error.code === '23505') {
               // Build query based on type
               const checkQuery = supabase
