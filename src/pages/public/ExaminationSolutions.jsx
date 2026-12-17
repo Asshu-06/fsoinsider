@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { X, ChevronLeft, ChevronRight, CheckCircle, XCircle, Circle, TrendingUp, Clock, Award, Lightbulb } from 'lucide-react'
+import { X, ChevronLeft, ChevronRight, CheckCircle, XCircle, Circle, TrendingUp, Clock, Award, Lightbulb, AlertTriangle } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
+import AIExplanation from '../../components/AIExplanation'
 
 const ExaminationSolutions = () => {
   const { examId, attemptId } = useParams()
@@ -429,24 +430,25 @@ const ExaminationSolutions = () => {
               {isRevealed && currentQuestion.explanation && (
                 <div className="mt-6 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-200">
                   <div className="flex items-start gap-3">
-                    <TrendingUp className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
+                    <Lightbulb className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
                     <div className="flex-1">
                       <div className="font-semibold text-blue-900 mb-2 flex items-center gap-2">
                         <span>Explanation</span>
                       </div>
-                      <div className="text-blue-800 text-sm leading-relaxed">{currentQuestion.explanation}</div>
+                      <div className="text-blue-800 text-sm leading-relaxed whitespace-pre-line">{currentQuestion.explanation}</div>
                     </div>
                   </div>
                 </div>
               )}
 
-              {/* No Explanation Available */}
-              {isRevealed && !currentQuestion.explanation && (
-                <div className="mt-6 p-4 bg-yellow-50 rounded-lg border border-yellow-200">
-                  <p className="text-yellow-800 text-sm">
-                    ⚠️ No explanation available for this question
-                  </p>
-                </div>
+              {/* AI-powered Explanation - Shows after reveal (even if no manual explanation exists) */}
+              {isRevealed && (
+                <AIExplanation
+                  questionText={currentQuestion.question_text}
+                  correctAnswer={correctAnswer}
+                  options={currentQuestion.exam_question_options?.map(opt => opt.option_text) || []}
+                  existingExplanation={currentQuestion.explanation}
+                />
               )}
 
               {/* Info Message - Shows before reveal */}

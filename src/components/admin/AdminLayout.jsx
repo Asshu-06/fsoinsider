@@ -56,10 +56,9 @@ const AdminLayout = () => {
       icon: LayoutDashboard 
     },
     { 
-      name: 'AI Assistant', 
-      path: '/admin/ai-assistant', 
-      icon: Sparkles,
-      badge: 'NEW'
+      name: 'API Settings', 
+      path: '/admin/ai-settings', 
+      icon: Settings
     },
     {
       name: 'Course',

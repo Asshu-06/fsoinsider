@@ -8,11 +8,12 @@ import { showToast } from '../../utils/toast'
 const CourseDetail = () => {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { addToCart } = useCart()
+  const { addToCart, isInCart } = useCart()
   const [course, setCourse] = useState(null)
   const [loading, setLoading] = useState(true)
   const [purchasing, setPurchasing] = useState(false)
   const [hasPurchased, setHasPurchased] = useState(false)
+  const [addingToCart, setAddingToCart] = useState(false)
 
   useEffect(() => {
     fetchCourse()
@@ -70,7 +71,7 @@ const CourseDetail = () => {
       }
 
       if (hasPurchased) {
-        navigate('/my-books')
+        navigate('/my-courses')
         return
       }
 
@@ -143,7 +144,7 @@ const CourseDetail = () => {
     }
 
     alert('Development Mode: Course purchase simulated successfully!')
-    navigate('/my-books?payment=success')
+    navigate('/my-courses?payment=success')
   }
 
   const handleRazorpayPurchase = async () => {
@@ -191,7 +192,7 @@ const CourseDetail = () => {
             if (verifyError) throw verifyError
 
             alert('Payment successful! Course enrolled.')
-            navigate('/my-books?payment=success')
+            navigate('/my-courses?payment=success')
           } catch (error) {
             console.error('Payment verification failed:', error)
             alert('Payment verification failed. Please contact support.')
@@ -210,21 +211,57 @@ const CourseDetail = () => {
     }
   }
 
-  const handleAddToCart = () => {
+  const handleAddToCart = async () => {
     if (!course) return
 
-    const added = addToCart({
-      id: course.id,
-      title: course.title,
-      price: course.price,
-      type: 'course',
-      image_url: course.image_url
-    })
+    try {
+      setAddingToCart(true)
 
-    if (added) {
-      showToast.success('✅ Course added to cart!')
+      const added = addToCart({
+        id: course.id,
+        title: course.title,
+        price: course.price,
+        type: 'course',
+        image_url: course.image_url
+      })
+
+      if (added) {
+        showToast.success('✅ Course added to cart!')
+      }
+      // If added === false, login modal is already open
+    } catch (error) {
+      console.error('Error adding to cart:', error)
+      showToast.error('Failed to add course to cart')
+    } finally {
+      setAddingToCart(false)
     }
-    // If added === false, login modal is already open
+  }
+
+  const handleBuyNow = async () => {
+    if (!course) return
+
+    try {
+      setAddingToCart(true)
+
+      const added = addToCart({
+        id: course.id,
+        title: course.title,
+        price: course.price,
+        type: 'course',
+        image_url: course.image_url
+      })
+
+      if (added) {
+        showToast.success('✅ Course added to cart!')
+        navigate('/checkout')
+      }
+      // If added === false, login modal is already open
+    } catch (error) {
+      console.error('Error adding to cart:', error)
+      showToast.error('Failed to add course to cart')
+    } finally {
+      setAddingToCart(false)
+    }
   }
 
   if (loading) {
@@ -366,22 +403,46 @@ const CourseDetail = () => {
                 <div className="text-gray-500">One-time payment</div>
               </div>
 
-              <button 
-                className="w-full px-6 py-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white font-semibold rounded-lg hover:opacity-90 transition mb-3 disabled:opacity-50 disabled:cursor-not-allowed"
-                onClick={handleEnrollNow}
-                disabled={purchasing}
-              >
-                {purchasing ? 'Processing...' : hasPurchased ? 'Go to My Books' : 'Enroll Now'}
-              </button>
-
-              {!hasPurchased && (
+              {hasPurchased ? (
                 <button 
-                  className="w-full px-6 py-3 border-2 border-purple-600 text-purple-600 font-semibold rounded-lg hover:bg-purple-50 transition"
-                  onClick={handleAddToCart}
-                  disabled={purchasing}
+                  className="w-full px-6 py-3 bg-gradient-to-r from-green-600 to-emerald-600 text-white font-semibold rounded-lg hover:opacity-90 transition mb-3"
+                  onClick={() => navigate('/my-courses')}
                 >
-                  Add to Cart
+                  Go to My Courses
                 </button>
+              ) : isInCart(course.id) ? (
+                <>
+                  <button 
+                    className="w-full px-6 py-3 bg-gradient-to-r from-green-600 to-emerald-600 text-white font-semibold rounded-lg hover:opacity-90 transition mb-3"
+                    onClick={() => navigate('/cart')}
+                  >
+                    Go to Cart
+                  </button>
+                  <button 
+                    className="w-full px-6 py-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white font-semibold rounded-lg hover:opacity-90 transition"
+                    onClick={() => navigate('/checkout')}
+                  >
+                    Checkout Now
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button 
+                    className="w-full px-6 py-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white font-semibold rounded-lg hover:opacity-90 transition mb-3 disabled:opacity-50 disabled:cursor-not-allowed"
+                    onClick={handleBuyNow}
+                    disabled={addingToCart}
+                  >
+                    {addingToCart ? 'Adding...' : 'Buy Now'}
+                  </button>
+
+                  <button 
+                    className="w-full px-6 py-3 border-2 border-purple-600 text-purple-600 font-semibold rounded-lg hover:bg-purple-50 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                    onClick={handleAddToCart}
+                    disabled={addingToCart}
+                  >
+                    {addingToCart ? 'Adding...' : 'Add to Cart'}
+                  </button>
+                </>
               )}
 
               <div className="mt-6 pt-6 border-t">

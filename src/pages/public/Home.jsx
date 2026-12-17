@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BookOpen, FileText, ClipboardCheck, Folder, Beaker, Briefcase, ArrowRight, Video, GraduationCap, Package, PlayCircle } from 'lucide-react'
+import { BookOpen, FileText, ClipboardCheck, Folder, Beaker, Briefcase, ArrowRight, Video, GraduationCap, Package, PlayCircle, ShoppingCart } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useSettings } from '../../context/SettingsContext'
@@ -13,6 +13,12 @@ const Home = () => {
   const [courses, setCourses] = useState([])
   const [exams, setExams] = useState({ free: [], bundles: [] })
   const [freeResources, setFreeResources] = useState([])
+  
+  // Calculate discount percentage
+  const getDiscountPercentage = (original, selling) => {
+    if (!original || original <= selling) return 0
+    return Math.round(((original - selling) / original) * 100)
+  }
   const [videos, setVideos] = useState([])
 
   useEffect(() => {
@@ -39,13 +45,18 @@ const Home = () => {
   const fetchGlimpseData = async () => {
     try {
       const [ebooksRes, coursesRes, freeExamsRes, bundlesRes, resourcesRes, videosRes] = await Promise.all([
-        supabase.from('ebooks').select('id, title, sale_price, original_price, price, featured_image_url, cover_image_url').eq('published', true).order('created_at', { ascending: false }).limit(4),
-        supabase.from('courses').select('id, title, price, image_url').eq('published', true).order('created_at', { ascending: false }).limit(4),
+        supabase.from('ebooks').select('id, title, sale_price, original_price, price, is_free, featured_image_url, cover_image_url').eq('published', true).order('created_at', { ascending: false }).limit(4),
+        supabase.from('courses').select('*').eq('published', true).order('created_at', { ascending: false }).limit(4),
         supabase.from('examinations').select('id, title, duration_minutes, total_marks, is_free').eq('published', true).eq('is_free', true).order('created_at', { ascending: false }).limit(4),
         supabase.from('exam_bundles').select('id, title, price, original_price, thumbnail_url').eq('status', 'published').order('created_at', { ascending: false }).limit(4),
         supabase.from('free_resources').select('id, title, resource_type, thumbnail_url').eq('visible', true).order('created_at', { ascending: false }).limit(4),
         supabase.from('youtube_previews').select('id, title, description, video_url').eq('published', true).order('created_at', { ascending: false }).limit(4),
       ])
+      
+      console.log('Courses query result:', coursesRes)
+      console.log('Courses data:', coursesRes.data)
+      console.log('Courses error:', coursesRes.error)
+      
       setEbooks(ebooksRes.data || [])
       setCourses(coursesRes.data || [])
       setExams({ free: freeExamsRes.data || [], bundles: bundlesRes.data || [] })
@@ -60,104 +71,193 @@ const Home = () => {
 
   return (
     <div className="min-h-screen">
-      {/* Hero Section */}
-      <section className="bg-gradient-to-br from-purple-50 via-blue-50 to-indigo-50 relative overflow-hidden py-4 md:py-6 lg:py-8">
-        <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1280px]">
-          {/* Floating Rounded Rectangle Container */}
-          <div className="bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 rounded-[24px] md:rounded-[30px] shadow-xl border border-[#E2E8F0] p-6 md:p-8 lg:p-10">
-            <div className="grid md:grid-cols-[55%_45%] gap-6 md:gap-8 lg:gap-10 items-center">
+      {/* Hero Section - Enhanced with Curved Pattern Background */}
+      <section className="bg-white relative overflow-hidden py-0">
+        {/* Curved Background Pattern - Blue and Orange Waves */}
+        <div className="absolute inset-0 overflow-hidden">
+          {/* Base warm white */}
+          <div className="absolute inset-0 bg-gradient-to-br from-orange-50 via-white to-blue-50"></div>
+
+          {/* Top Left Blue Curve */}
+          <svg className="absolute top-0 left-0 w-full h-full" viewBox="0 0 1440 500" preserveAspectRatio="none">
+            <path d="M0,0 L0,350 Q360,250 720,320 T1440,280 L1440,0 Z" fill="#DBEAFE" opacity="0.5"/>
+          </svg>
+
+          {/* Bottom Right Orange Curve */}
+          <svg className="absolute bottom-0 right-0 w-full h-full" viewBox="0 0 1440 500" preserveAspectRatio="none">
+            <path d="M1440,500 L1440,150 Q1080,250 720,180 T0,220 L0,500 Z" fill="#FFEDD5" opacity="0.7"/>
+          </svg>
+
+          {/* Middle flowing orange wave */}
+          <svg className="absolute inset-0 w-full h-full" viewBox="0 0 1440 500" preserveAspectRatio="none">
+            <path d="M0,400 Q200,320 400,360 T800,330 T1200,350 T1440,300 L1440,500 L0,500 Z" fill="#FED7AA" opacity="0.35"/>
+          </svg>
+
+          {/* Top right blue swoosh */}
+          <svg className="absolute inset-0 w-full h-full" viewBox="0 0 1440 500" preserveAspectRatio="none">
+            <path d="M900,0 Q1050,80 1200,40 T1440,60 L1440,0 Z" fill="#BFDBFE" opacity="0.5"/>
+          </svg>
+
+          {/* Left side blue arc */}
+          <svg className="absolute inset-0 w-full h-full" viewBox="0 0 1440 500" preserveAspectRatio="none">
+            <path d="M0,0 Q120,100 80,220 T100,400 L0,400 Z" fill="#BAE6FD" opacity="0.3"/>
+          </svg>
+
+          {/* Center-right soft orange blob */}
+          <svg className="absolute inset-0 w-full h-full" viewBox="0 0 1440 500" preserveAspectRatio="none">
+            <ellipse cx="1100" cy="250" rx="280" ry="220" fill="#FDE68A" opacity="0.2"/>
+          </svg>
+
+          {/* Small decorative blue circle top-left */}
+          <div className="absolute top-6 left-[40%] w-16 h-16 rounded-full bg-blue-100 opacity-40"></div>
+          <div className="absolute top-12 left-[42%] w-8 h-8 rounded-full bg-blue-200 opacity-30"></div>
+
+          {/* Small decorative orange dots */}
+          <div className="absolute bottom-10 left-[30%] w-12 h-12 rounded-full bg-orange-100 opacity-50"></div>
+          <div className="absolute bottom-6 left-[32%] w-6 h-6 rounded-full bg-orange-200 opacity-40"></div>
+
+          {/* Diagonal thin accent line - orange */}
+          <svg className="absolute inset-0 w-full h-full" viewBox="0 0 1440 500" preserveAspectRatio="none">
+            <path d="M600,0 Q800,150 700,300 T800,500" stroke="#FB923C" strokeWidth="2" fill="none" opacity="0.15"/>
+            <path d="M500,0 Q700,150 600,300 T700,500" stroke="#FB923C" strokeWidth="1.5" fill="none" opacity="0.1"/>
+          </svg>
+
+          {/* Diagonal thin accent line - blue */}
+          <svg className="absolute inset-0 w-full h-full" viewBox="0 0 1440 500" preserveAspectRatio="none">
+            <path d="M1100,0 Q1000,150 1100,300 T1000,500" stroke="#60A5FA" strokeWidth="2" fill="none" opacity="0.15"/>
+            <path d="M1200,0 Q1100,150 1200,300 T1100,500" stroke="#60A5FA" strokeWidth="1.5" fill="none" opacity="0.1"/>
+          </svg>
+        </div>
+
+        <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1400px] relative z-10">
+          <div className="grid md:grid-cols-[48%_52%] gap-0 items-center min-h-[420px] md:min-h-[500px]">
             {/* Left Content */}
-            <div className="text-[#172033]">
-              {/* FSO INSIDER Badge in Light Pastel Box */}
-              {settings.hero_badge && (
-                <div className="inline-block bg-[#F0F7FF] px-4 py-2 rounded-lg mb-6">
-                  <span className="text-[11px] font-bold tracking-widest uppercase text-[#172033]">
-                    {settings.hero_badge}
-                  </span>
-                </div>
-              )}
+            <div className="py-8 md:py-12 pr-0 md:pr-6 z-10">
+              {/* Yellow Badge */}
+              <div className="inline-block bg-gradient-to-r from-yellow-400 to-orange-400 px-5 py-2.5 rounded-full mb-5 shadow-lg">
+                <span className="text-[11px] md:text-[12px] font-bold text-white tracking-wide">
+                  FSO INSIDER
+                </span>
+              </div>
               
-              <h1 className="text-[28px] sm:text-[32px] md:text-[36px] lg:text-[42px] font-heading font-bold mb-5 leading-tight">
-                <span className="text-[#172033]">{settings.hero_heading} </span>
-                <span className="text-[#6246EA]">{settings.hero_highlight}</span>
+              {/* Main Heading */}
+              <h1 className="mb-4 leading-tight">
+                <div className="text-[38px] sm:text-[44px] md:text-[50px] lg:text-[56px] font-black text-[#003366] leading-[1.15]">
+                  Your Trusted Resource for <span className="text-[#FF6B35]">FSO</span> Examination Preparation
+                </div>
               </h1>
               
-              {/* Hero Features with Checkmarks */}
-              {settings.hero_features && settings.hero_features.length > 0 && (
-                <div className="flex flex-wrap gap-3 mb-6">
-                  {settings.hero_features.map((feature, i) => (
-                    <div key={i} className="flex items-center gap-2 text-[13px] font-medium text-[#172033]">
-                      <div className="w-5 h-5 rounded-full bg-[#EFEAFE] flex items-center justify-center flex-shrink-0">
-                        <svg className="w-3 h-3 text-[#6246EA]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                        </svg>
-                      </div>
-                      <span>{feature}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {/* Author Credentials */}
-              {settings.founder_name && (
-                <div className="mb-6 text-[14px] text-[#667085] space-y-1">
-                  <p className="font-semibold text-[#172033]">By {settings.founder_name}</p>
-                  {settings.founder_designation && <p>{settings.founder_designation}</p>}
-                  {settings.founder_experience && <p>{settings.founder_experience}</p>}
-                  {settings.founder_qualification && <p>{settings.founder_qualification}</p>}
-                  {settings.founder_qualification_2 && <p>{settings.founder_qualification_2}</p>}
-                </div>
-              )}
-
-              {/* Action Buttons */}
-              <div className="flex flex-wrap gap-3">
-                <Link
-                  to="/ebooks"
-                  className="inline-flex items-center gap-3 pl-6 pr-2 py-2 bg-[#6246EA] text-white text-[14px] font-semibold rounded-full hover:bg-[#5235D8] transition shadow-lg"
-                >
-                  Explore Ebooks
-                  <div className="w-9 h-9 rounded-full bg-white flex items-center justify-center">
-                    <svg className="w-4 h-4 text-[#6246EA]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+              {/* Subheading */}
+              <p className="text-[16px] md:text-[18px] lg:text-[19px] font-bold text-[#003366] mb-6">
+                Study Smarter. Prepare Better. Achieve Your Goal.
+              </p>
+              
+              {/* Features Grid - Horizontal Layout like Reference */}
+              <div className="flex flex-wrap gap-x-8 gap-y-3 mb-7">
+                <div className="flex items-center gap-2">
+                  <div className="w-6 h-6 rounded-full bg-[#FF6B35] flex items-center justify-center flex-shrink-0">
+                    <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
                     </svg>
                   </div>
+                  <span className="text-[14px] md:text-[15px] font-bold text-[#003366]">Study Material</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="w-6 h-6 rounded-full bg-[#FF6B35] flex items-center justify-center flex-shrink-0">
+                    <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                    </svg>
+                  </div>
+                  <span className="text-[14px] md:text-[15px] font-bold text-[#003366]">Exam Updates</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="w-6 h-6 rounded-full bg-[#FF6B35] flex items-center justify-center flex-shrink-0">
+                    <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                    </svg>
+                  </div>
+                  <span className="text-[14px] md:text-[15px] font-bold text-[#003366]">Syllabus & Exam Pattern</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="w-6 h-6 rounded-full bg-[#FF6B35] flex items-center justify-center flex-shrink-0">
+                    <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                    </svg>
+                  </div>
+                  <span className="text-[14px] md:text-[15px] font-bold text-[#003366]">FSSAI Updates</span>
+                </div>
+              </div>
+
+              {/* CTA Buttons */}
+              <div className="flex flex-wrap gap-4">
+                <Link
+                  to="/courses"
+                  className="inline-flex items-center gap-2 px-7 md:px-8 py-3.5 md:py-4 bg-[#FF6B35] text-white text-[14px] md:text-[15px] font-bold rounded-full hover:bg-[#FF5722] transition shadow-lg hover:shadow-xl"
+                >
+                  Explore Courses
+                  <ArrowRight className="w-5 h-5" />
                 </Link>
                 
                 <a
                   href={settings.youtube_channel_url || "https://www.youtube.com/@kalpana_FSO"}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-red-500 to-orange-500 text-white text-[14px] font-semibold rounded-full hover:from-red-600 hover:to-orange-600 transition shadow-lg hover:shadow-xl"
+                  className="inline-flex items-center gap-2 px-6 md:px-7 py-3.5 md:py-4 bg-white border-2 border-gray-300 text-gray-700 text-[14px] md:text-[15px] font-bold rounded-full hover:border-red-500 hover:text-red-500 transition shadow-md"
                 >
                   Visit YouTube Channel
-                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-5 h-5 text-red-600" fill="currentColor" viewBox="0 0 24 24">
                     <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
                   </svg>
                 </a>
               </div>
             </div>
 
-            {/* Right Image */}
-            <div className="relative">
+            {/* Right Image Section - Image Left-Center of Circle */}
+            <div className="relative h-full flex items-center justify-center py-0 overflow-visible">
+              {/* Large Yellow Circle Background - Reduced Size */}
+              <div className="absolute top-1/2 right-[5%] md:right-[10%] -translate-y-1/2 w-[350px] h-[350px] md:w-[420px] md:h-[420px] lg:w-[460px] lg:h-[460px] bg-gradient-to-br from-[#FFE082] to-[#FFDB6D] rounded-full shadow-2xl"></div>
+              
+              {/* Founder Image - Original Colors */}
               {(settings.founder_image_url || settings.hero_image_url) && (
-                <div className="relative aspect-[3/4] rounded-2xl overflow-hidden shadow-2xl bg-gradient-to-br from-purple-100 via-pink-50 to-blue-100 max-w-sm mx-auto p-4">
-                  <div className="relative w-full h-full rounded-xl overflow-hidden shadow-lg">
-                    <img
-                      src={settings.founder_image_url || settings.hero_image_url}
-                      alt="FSO Exam Preparation"
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
+                <div className="relative z-10 h-full flex items-end justify-center -ml-8 md:-ml-16">
+                  <img
+                    src={settings.founder_image_url || settings.hero_image_url}
+                    alt="Kalpana Yadav - FSO Educator & Founder"
+                    className="relative h-[420px] md:h-[500px] lg:h-[540px] w-auto object-cover object-top"
+                    style={{
+                      filter: 'drop-shadow(0 30px 60px rgba(0, 0, 0, 0.15))',
+                      maskImage: 'linear-gradient(to bottom, black 92%, transparent 100%)',
+                      WebkitMaskImage: 'linear-gradient(to bottom, black 92%, transparent 100%)'
+                    }}
+                  />
                 </div>
               )}
+              
+              {/* Founder Info Card - Top Right - Handwritten Style */}
+              <div className="absolute top-4 md:top-8 right-0 md:right-4 lg:right-8 z-20 max-w-[240px]">
+                <h3 className="text-[26px] md:text-[32px] font-bold text-[#2C3E50] leading-tight mb-3" style={{ fontFamily: "'Brush Script MT', 'Lucida Handwriting', cursive" }}>
+                  {settings.founder_name || 'Kalpana Yadav'}
+                </h3>
+                <p className="text-[12px] md:text-[13px] font-semibold text-[#2C3E50] leading-relaxed">
+                  Former Govt. Food Safety Officer
+                </p>
+                <p className="text-[12px] md:text-[13px] font-semibold text-[#2C3E50] leading-relaxed">
+                  6+ Years of Experience
+                </p>
+                <p className="text-[12px] md:text-[13px] font-semibold text-[#2C3E50] leading-relaxed">
+                  B.Tech Food Technology|JDU
+                </p>
+                <p className="text-[12px] md:text-[13px] font-semibold text-[#2C3E50] leading-relaxed">
+                  M.tech Food Engineering|NIFTEM
+                </p>
+              </div>
             </div>
           </div>
-          </div> {/* End of Floating Rounded Rectangle Container */}
         </div>
       </section>
 
       {/* Explore Learning Resources Section - Compact Horizontal Cards */}
-      <section className="py-6 md:py-10 bg-[#E0E7FF]">
+      <section className="py-6 md:py-10 bg-white">
         <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1280px]">
           <div className="flex items-center gap-2 mb-5 md:mb-6">
             <BookOpen className="w-5 h-5 md:w-6 md:h-6 text-teal flex-shrink-0" />
@@ -258,38 +358,86 @@ const Home = () => {
         </div>
       </section>
 
-      {/* ── Complete Study Guides & E-books ── */}
+      {/* ── Ebooks ── */}
       {ebooks.length > 0 && (
-        <section className="py-8 md:py-12 bg-[#FFF0F5]">
+        <section className="py-8 md:py-12 bg-blue-50">
           <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1280px]">
             <div className="flex items-center justify-between mb-5">
               <div className="flex items-center gap-2">
                 <BookOpen className="w-5 h-5 text-purple-600" />
-                <h2 className="text-[20px] md:text-[22px] font-heading font-bold text-navy">Complete Study Guides & E-books</h2>
+                <h2 className="text-[20px] md:text-[22px] font-heading font-bold text-navy">Ebooks</h2>
               </div>
               <Link to="/ebooks" className="text-sm font-semibold text-purple-600 hover:text-purple-700 flex items-center gap-1">
                 View All <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {ebooks.map((ebook) => (
-                <Link to={`/ebooks/${ebook.id}`} key={ebook.id} className="group bg-white rounded-xl shadow-sm hover:shadow-md transition border border-[#E2E8F0] overflow-hidden">
-                  <div className="aspect-video bg-gray-100 overflow-hidden">
-                    {ebook.featured_image_url || ebook.cover_image_url ? (
-                      <img src={ebook.featured_image_url || ebook.cover_image_url} alt={ebook.title}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+              {ebooks.map((ebook) => {
+                const discount = getDiscountPercentage(ebook.original_price, ebook.sale_price || ebook.price)
+                
+                return (
+                <div key={ebook.id} className="group bg-white rounded-xl shadow-sm hover:shadow-md transition border border-[#E2E8F0] overflow-hidden flex flex-col">
+                  <Link to={`/ebooks/${ebook.id}`} className="relative">
+                    <div className="aspect-video bg-gray-100 overflow-hidden">
+                      {ebook.featured_image_url || ebook.cover_image_url ? (
+                        <img src={ebook.featured_image_url || ebook.cover_image_url} alt={ebook.title}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center bg-purple-50">
+                          <BookOpen className="w-12 h-12 text-purple-300" />
+                        </div>
+                      )}
+                    </div>
+                  </Link>
+                  
+                  {/* Discount Badge - Below Image */}
+                  {discount > 0 && !ebook.is_free && (
+                    <div className="px-3 pt-2">
+                      <span className="inline-block bg-red-500 text-white px-2 py-1 rounded-full text-xs font-bold shadow-md">
+                        {discount}% OFF
+                      </span>
+                    </div>
+                  )}
+                  
+                  <div className="p-3 flex flex-col flex-1">
+                    <Link to={`/ebooks/${ebook.id}`}>
+                      <h3 className="text-[13px] font-semibold text-navy line-clamp-2 mb-3 leading-snug hover:text-purple-600 transition">{ebook.title}</h3>
+                    </Link>
+                    
+                    {/* Pricing and Buy Now Button - Single Line */}
+                    {ebook.is_free ? (
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-block px-2 py-1 bg-green-100 text-green-700 text-xs font-bold rounded">FREE</span>
+                        <Link 
+                          to={`/ebooks/${ebook.id}`}
+                          className="px-4 py-1.5 bg-gradient-to-r from-red-500 to-orange-500 hover:from-red-600 hover:to-orange-600 text-white text-xs font-semibold rounded-lg transition flex items-center gap-1 shadow-md"
+                        >
+                          View <ArrowRight className="w-3 h-3" />
+                        </Link>
+                      </div>
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-purple-50">
-                        <BookOpen className="w-12 h-12 text-purple-300" />
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex flex-col">
+                          <div className="text-[16px] font-bold text-purple-600">
+                            ₹{(ebook.sale_price || ebook.price || 0).toLocaleString()}
+                          </div>
+                          {discount > 0 && ebook.original_price && (
+                            <div className="text-[11px] text-gray-400 line-through">
+                              ₹{ebook.original_price.toLocaleString()}
+                            </div>
+                          )}
+                        </div>
+                        <Link 
+                          to={`/ebooks/${ebook.id}`}
+                          className="px-4 py-1.5 bg-gradient-to-r from-red-500 to-orange-500 hover:from-red-600 hover:to-orange-600 text-white text-xs font-semibold rounded-lg transition flex items-center gap-1 shadow-md whitespace-nowrap"
+                        >
+                          Buy Now <ArrowRight className="w-3 h-3" />
+                        </Link>
                       </div>
                     )}
                   </div>
-                  <div className="p-3">
-                    <h3 className="text-[13px] font-semibold text-navy line-clamp-2 mb-1 leading-snug">{ebook.title}</h3>
-                    <p className="text-[14px] font-bold text-purple-600">₹{(ebook.sale_price || ebook.price || 0).toLocaleString()}</p>
-                  </div>
-                </Link>
-              ))}
+                </div>
+              )})}
             </div>
           </div>
         </section>
@@ -297,7 +445,7 @@ const Home = () => {
 
       {/* ── Mock Tests Section ── */}
       {(exams.free.length > 0 || exams.bundles.length > 0) && (
-        <section className="py-8 md:py-12 bg-[#F0FDF4]">
+        <section className="py-8 md:py-12 bg-white">
           <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1280px]">
             <div className="flex items-center justify-between mb-5">
               <div className="flex items-center gap-2">
@@ -402,7 +550,7 @@ const Home = () => {
 
       {/* ── GLIMPSE: Courses ── */}
       {courses.length > 0 && (
-        <section className="py-8 md:py-12 bg-[#FEF9C3]">
+        <section className="py-8 md:py-12 bg-blue-50">
           <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1280px]">
             <div className="flex items-center justify-between mb-5">
               <div className="flex items-center gap-2">
@@ -414,25 +562,60 @@ const Home = () => {
               </Link>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {courses.map((course) => (
-                <Link to={`/courses/${course.id}`} key={course.id}
-                  className="group bg-white rounded-xl shadow-sm hover:shadow-md transition border border-[#E2E8F0] overflow-hidden">
-                  <div className="aspect-video bg-gray-100 overflow-hidden">
-                    {course.image_url ? (
-                      <img src={course.image_url} alt={course.title}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-green-50">
-                        <GraduationCap className="w-10 h-10 text-green-300" />
+              {courses.map((course) => {
+                const discount = getDiscountPercentage(course.original_price, course.price)
+                
+                return (
+                <div key={course.id} className="group bg-white rounded-xl shadow-sm hover:shadow-md transition border border-[#E2E8F0] overflow-hidden flex flex-col">
+                  <Link to={`/courses/${course.id}`} className="relative">
+                    <div className="aspect-video bg-gray-100 overflow-hidden">
+                      {course.image_url ? (
+                        <img src={course.image_url} alt={course.title}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center bg-green-50">
+                          <GraduationCap className="w-10 h-10 text-green-300" />
+                        </div>
+                      )}
+                    </div>
+                  </Link>
+                  
+                  {/* Discount Badge - Below Image */}
+                  {discount > 0 && (
+                    <div className="px-3 pt-2">
+                      <span className="inline-block bg-red-500 text-white px-2 py-1 rounded-full text-xs font-bold shadow-md">
+                        {discount}% OFF
+                      </span>
+                    </div>
+                  )}
+                  
+                  <div className="p-3 flex flex-col flex-1">
+                    <Link to={`/courses/${course.id}`}>
+                      <h3 className="text-[13px] font-semibold text-navy line-clamp-2 mb-3 leading-snug hover:text-green-600 transition">{course.title}</h3>
+                    </Link>
+                    
+                    {/* Pricing and Buy Now Button - Single Line */}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-col">
+                        <div className="text-[16px] font-bold text-green-600">
+                          ₹{(course.price || 0).toLocaleString()}
+                        </div>
+                        {discount > 0 && course.original_price && (
+                          <div className="text-[11px] text-gray-400 line-through">
+                            ₹{course.original_price.toLocaleString()}
+                          </div>
+                        )}
                       </div>
-                    )}
+                      <Link 
+                        to={`/courses/${course.id}`}
+                        className="px-4 py-1.5 bg-gradient-to-r from-red-500 to-orange-500 hover:from-red-600 hover:to-orange-600 text-white text-xs font-semibold rounded-lg transition flex items-center gap-1 shadow-md whitespace-nowrap"
+                      >
+                        Buy Now <ArrowRight className="w-3 h-3" />
+                      </Link>
+                    </div>
                   </div>
-                  <div className="p-3">
-                    <h3 className="text-[13px] font-semibold text-navy line-clamp-2 mb-1 leading-snug">{course.title}</h3>
-                    <p className="text-[14px] font-bold text-green-600">₹{(course.price || 0).toLocaleString()}</p>
-                  </div>
-                </Link>
-              ))}
+                </div>
+              )})}
             </div>
           </div>
         </section>
@@ -440,7 +623,7 @@ const Home = () => {
 
       {/* ── GLIMPSE: Video Previews ── */}
       {videos.length > 0 && (
-        <section className="py-8 md:py-12 bg-[#FDF4FF]">
+        <section className="py-8 md:py-12 bg-white">
           <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1280px]">
             <div className="flex items-center justify-between mb-5">
               <div className="flex items-center gap-2">

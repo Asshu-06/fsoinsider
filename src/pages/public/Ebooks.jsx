@@ -8,6 +8,12 @@ const Ebooks = () => {
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
 
+  // Calculate discount percentage
+  const getDiscountPercentage = (original, selling) => {
+    if (!original || original <= selling) return 0
+    return Math.round(((original - selling) / original) * 100)
+  }
+
   const fetchEbooks = async (query = '') => {
     setLoading(true)
     try {
@@ -48,7 +54,7 @@ const Ebooks = () => {
   }, [searchQuery])
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
+    <div className="min-h-screen bg-white">
       {/* Page Banner */}
       <section className="bg-navy py-8 md:py-12">
         <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1280px]">
@@ -65,25 +71,28 @@ const Ebooks = () => {
         </div>
       </section>
 
-      {/* Search */}
-      <section className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1280px] -mt-6 relative z-20">
-        <div className="bg-white rounded-xl shadow-lg p-4 md:p-5 border border-[#E2E8F0]">
-          <div className="relative max-w-2xl mx-auto">
-            <input
-              type="text"
-              placeholder="Search ebooks..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full px-4 py-2.5 pr-10 rounded-lg border border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-teal font-body text-[14px]"
-            />
-            <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+      {/* Search - White Background */}
+      <section className="bg-white py-8">
+        <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1280px]">
+          <div className="bg-white rounded-xl shadow-lg p-4 md:p-5 border border-[#E2E8F0]">
+            <div className="relative max-w-2xl mx-auto">
+              <input
+                type="text"
+                placeholder="Search ebooks..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full px-4 py-2.5 pr-10 rounded-lg border border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-teal font-body text-[14px]"
+              />
+              <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Ebooks Grid */}
-      <section className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1280px] py-6 md:py-10">
-        {loading ? (
+      {/* Ebooks Grid - Light Blue Background */}
+      <section className="bg-blue-50 py-6 md:py-10">
+        <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1280px]">
+          {loading ? (
           <div className="text-center py-12">
             <div className="text-[16px] md:text-[18px] text-gray-600 font-body">Loading ebooks...</div>
           </div>
@@ -93,9 +102,12 @@ const Ebooks = () => {
             <div className="text-[16px] md:text-[18px] text-gray-600 font-body">No ebooks found</div>
           </div>
         ) : (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-5">
-            {ebooks.map((ebook) => (
-              <div
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">
+            {ebooks.map((ebook) => {
+              const discount = getDiscountPercentage(ebook.original_price, ebook.sale_price || ebook.price)
+              
+              return (
+                <div
                 key={ebook.id}
                 className="bg-white rounded-xl shadow-md hover:shadow-lg transition overflow-hidden border border-[#E2E8F0]"
               >
@@ -114,7 +126,16 @@ const Ebooks = () => {
                   </div>
                 )}
 
-                <div className="p-4 md:p-5">
+                <div className="p-4 md:p-5 flex flex-col">
+                  {/* Discount Badge - Below Image */}
+                  {discount > 0 && !ebook.is_free && (
+                    <div className="mb-2">
+                      <span className="inline-block bg-red-500 text-white px-3 py-1 rounded-full text-sm font-bold shadow-md">
+                        {discount}% OFF
+                      </span>
+                    </div>
+                  )}
+                  
                   {ebook.category && (
                     <div className="mb-2">
                       <span className="text-[11px] md:text-[12px] font-semibold text-teal bg-teal/10 px-2 py-1 rounded font-body">
@@ -127,7 +148,7 @@ const Ebooks = () => {
                     {ebook.title}
                   </h3>
 
-                  <p className="text-[13px] md:text-[14px] text-gray-600 font-body mb-3 line-clamp-2 leading-snug">
+                  <p className="text-[13px] md:text-[14px] text-gray-600 font-body mb-4 line-clamp-2 leading-snug">
                     {ebook.short_description || ebook.description}
                   </p>
 
@@ -138,40 +159,54 @@ const Ebooks = () => {
                     </div>
                   )}
 
-                  <div className="flex items-center justify-between mb-3">
+                  {/* Pricing and CTA */}
+                  <div className="mt-auto">
                     {ebook.is_free ? (
-                      <div className="flex-1">
+                      <div className="mb-3">
                         <span className="inline-flex items-center gap-1 px-3 py-1.5 bg-green-100 text-green-700 rounded-lg font-bold text-[16px] border-2 border-green-500">
                           🎁 FREE
                         </span>
                       </div>
-                    ) : ebook.original_price && ebook.sale_price && ebook.original_price > ebook.sale_price ? (
-                      <div className="flex items-center gap-2">
-                        <span className="text-[13px] text-gray-400 line-through font-body">
-                          ₹{ebook.original_price.toLocaleString()}
-                        </span>
-                        <span className="text-[20px] md:text-[22px] font-bold text-teal font-heading">
-                          ₹{ebook.sale_price.toLocaleString()}
-                        </span>
-                      </div>
                     ) : (
-                      <span className="text-[20px] md:text-[22px] font-bold text-teal font-heading">
-                        ₹{(ebook.sale_price || ebook.price || 0).toLocaleString()}
-                      </span>
+                      <div className="flex items-center gap-2 mb-3 flex-wrap">
+                        {ebook.original_price && ebook.sale_price && ebook.original_price > ebook.sale_price ? (
+                          <>
+                            <span className="text-[16px] text-gray-400 line-through font-body">
+                              ₹{ebook.original_price.toLocaleString()}
+                            </span>
+                            <span className="text-[24px] font-bold text-green-600 font-heading">
+                              ₹{ebook.sale_price.toLocaleString()}
+                            </span>
+                            <span className="ml-auto text-[13px] font-semibold text-green-600 bg-green-50 px-2 py-1 rounded">
+                              Save {discount}%
+                            </span>
+                          </>
+                        ) : (
+                          <span className="text-[24px] font-bold text-green-600 font-heading">
+                            ₹{(ebook.sale_price || ebook.price || 0).toLocaleString()}
+                          </span>
+                        )}
+                      </div>
                     )}
-                  </div>
 
-                  <Link
-                    to={`/ebooks/${ebook.id}`}
-                    className="block text-center w-full px-4 py-2.5 bg-navy text-white font-semibold rounded-lg hover:bg-navy-deep transition text-[13px] md:text-[14px] font-body"
-                  >
-                    {ebook.is_free ? 'Read Free' : 'View Details'}
-                  </Link>
+                    <Link
+                      to={`/ebooks/${ebook.id}`}
+                      className={`block text-center w-full px-4 py-2.5 font-semibold rounded-lg transition text-[14px] font-body ${
+                        ebook.is_free
+                          ? 'bg-green-600 text-white hover:bg-green-700'
+                          : 'bg-gradient-to-r from-red-500 to-orange-500 text-white hover:from-red-600 hover:to-orange-600 shadow-md hover:shadow-lg'
+                      }`}
+                    >
+                      {ebook.is_free ? 'Read Free' : 'Buy Now'}
+                    </Link>
+                  </div>
                 </div>
               </div>
-            ))}
+              )
+            })}
           </div>
         )}
+        </div>
       </section>
     </div>
   )

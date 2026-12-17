@@ -363,7 +363,20 @@ const Checkout = () => {
     }
     
     alert('Development Mode: Payment simulated successfully!')
-    navigate('/my-books?payment=success')
+    
+    // Determine redirect based on cart contents
+    const hasCourses = cart.some(item => item.type === 'course')
+    const hasEbooks = cart.some(item => item.type === 'ebook' || !item.type)
+    
+    // If cart has courses, redirect to my-courses, otherwise to my-books
+    if (hasCourses && !hasEbooks) {
+      navigate('/my-courses?payment=success')
+    } else if (hasEbooks && !hasCourses) {
+      navigate('/my-books?payment=success')
+    } else {
+      // Mixed cart - redirect to courses if any courses present
+      navigate(hasCourses ? '/my-courses?payment=success' : '/my-books?payment=success')
+    }
   }
 
   const handleRazorpayPayment = async () => {
@@ -571,8 +584,19 @@ const Checkout = () => {
             // Clear cart
             clearCart()
 
-            // Redirect to My Books
-            navigate('/my-books?payment=success')
+            // Determine redirect based on cart contents
+            const hasCourses = cart.some(item => item.type === 'course')
+            const hasEbooks = cart.some(item => item.type === 'ebook' || !item.type)
+            
+            // If cart has courses, redirect to my-courses, otherwise to my-books
+            if (hasCourses && !hasEbooks) {
+              navigate('/my-courses?payment=success')
+            } else if (hasEbooks && !hasCourses) {
+              navigate('/my-books?payment=success')
+            } else {
+              // Mixed cart - redirect to courses if any courses present
+              navigate(hasCourses ? '/my-courses?payment=success' : '/my-books?payment=success')
+            }
           } catch (error) {
             console.error('Error updating purchase:', error)
             setError('Payment successful but failed to update records. Please contact support.')

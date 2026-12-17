@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Search, ShoppingCart, BookOpen, User, LogOut, Menu, X, ChevronDown, GraduationCap, FileText } from 'lucide-react'
+import { Search, ShoppingCart, BookOpen, User, LogOut, Menu, X, ChevronDown, GraduationCap, FileText, Sparkles } from 'lucide-react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useSettings } from '../../context/SettingsContext'
@@ -46,6 +46,18 @@ const Header = () => {
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [showSearchResults])
+
+  // Close profile menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (showProfileMenu && !event.target.closest('.profile-menu-container')) {
+        setShowProfileMenu(false)
+      }
+    }
+
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [showProfileMenu])
 
   const handleLogout = async () => {
     await supabase.auth.signOut()
@@ -291,7 +303,7 @@ const Header = () => {
 
               {/* User Menu / Login */}
               {user ? (
-                <div className="relative z-[60]">
+                <div className="relative z-[60] profile-menu-container">
                   <button onClick={() => setShowProfileMenu(!showProfileMenu)} className="p-2 text-navy hover:text-navy/70 transition">
                     <User className="w-5 h-5" />
                   </button>
@@ -308,6 +320,14 @@ const Header = () => {
                       <Link to="/my-examination-papers" onClick={() => setShowProfileMenu(false)} className="flex items-center gap-2 px-4 py-2 hover:bg-gray-50 text-sm">
                         <FileText className="w-4 h-4" />
                         My Test Series
+                      </Link>
+                      <Link to="/examinations?tab=my-attempts" onClick={() => setShowProfileMenu(false)} className="flex items-center gap-2 px-4 py-2 hover:bg-gray-50 text-sm">
+                        <FileText className="w-4 h-4" />
+                        My Attempts
+                      </Link>
+                      <Link to="/my-chatbot" onClick={() => setShowProfileMenu(false)} className="flex items-center gap-2 px-4 py-2 hover:bg-gray-50 text-sm">
+                        <Sparkles className="w-4 h-4" />
+                        My Chatbot
                       </Link>
                       <button onClick={handleLogout} className="flex items-center gap-2 w-full px-4 py-2 text-red-600 hover:bg-red-50 text-sm">
                         <LogOut className="w-4 h-4" />

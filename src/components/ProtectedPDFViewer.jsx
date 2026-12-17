@@ -206,6 +206,36 @@ const ProtectedPDFViewer = ({ pdfUrl, ebookTitle, ebookId, purchaseId, previewPa
     }
   }
 
+  const goToPage = (page) => {
+    const pageNum = parseInt(page)
+    if (isNaN(pageNum) || pageNum < 1 || pageNum > numPages) {
+      showToast.error('Invalid page number')
+      return
+    }
+
+    // Calculate effective preview limit
+    let effectiveLimit = previewPages
+    if (previewType === 'percentage' && totalPages > 0) {
+      effectiveLimit = Math.floor((previewPages / 100) * totalPages)
+    }
+    
+    // Check if preview limit applies
+    if (effectiveLimit > 0 && pageNum > effectiveLimit) {
+      showToast.warning(`Preview limited to ${effectiveLimit} pages. Purchase to read more.`)
+      return
+    }
+
+    setPageNumber(pageNum)
+    logReadingActivity(pageNum)
+  }
+
+  const handlePageInputKeyPress = (e) => {
+    if (e.key === 'Enter') {
+      goToPage(e.target.value)
+      e.target.blur()
+    }
+  }
+
   const handleZoomIn = () => {
     if (scale < 2.0) {
       setScale(prev => Math.min(prev + 0.1, 2.0))
@@ -241,7 +271,7 @@ const ProtectedPDFViewer = ({ pdfUrl, ebookTitle, ebookId, purchaseId, previewPa
   }
 
   return (
-    <div ref={viewerRef} className="fixed inset-0 bg-black z-50 flex flex-col">
+    <div ref={viewerRef} className="fixed inset-0 bg-white z-50 flex flex-col">
       {/* Header */}
       <div className="bg-gray-900 text-white p-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -262,7 +292,7 @@ const ProtectedPDFViewer = ({ pdfUrl, ebookTitle, ebookId, purchaseId, previewPa
 
       {/* Controls */}
       <div className="bg-gray-800 text-white p-3 flex items-center justify-between">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-4">
           <button
             onClick={goToPrevPage}
             disabled={pageNumber <= 1}
@@ -271,16 +301,30 @@ const ProtectedPDFViewer = ({ pdfUrl, ebookTitle, ebookId, purchaseId, previewPa
             <ChevronLeft className="w-5 h-5" />
           </button>
           
-          <span className="text-sm px-3">
-            Page {pageNumber} of {numPages || '...'}
+          <div className="flex items-center gap-2">
+            <span className="text-sm">Page</span>
+            <input
+              type="number"
+              min="1"
+              max={numPages || 1}
+              value={pageNumber}
+              onChange={(e) => goToPage(e.target.value)}
+              onKeyPress={handlePageInputKeyPress}
+              className="w-16 px-2 py-1 bg-gray-700 text-white border border-gray-600 rounded text-center focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <span className="text-sm">of {numPages || '...'}</span>
             {(() => {
               let effectiveLimit = previewPages
               if (previewType === 'percentage' && numPages > 0) {
                 effectiveLimit = Math.floor((previewPages / 100) * numPages)
               }
-              return effectiveLimit > 0 ? ` (Preview: ${effectiveLimit} pages${previewType === 'percentage' ? ` / ${previewPages}%` : ''})` : ''
+              return effectiveLimit > 0 ? (
+                <span className="text-xs text-yellow-400 ml-2">
+                  (Preview: {effectiveLimit} pages{previewType === 'percentage' ? ` / ${previewPages}%` : ''})
+                </span>
+              ) : null
             })()}
-          </span>
+          </div>
           
           <button
             onClick={goToNextPage}
@@ -326,14 +370,14 @@ const ProtectedPDFViewer = ({ pdfUrl, ebookTitle, ebookId, purchaseId, previewPa
       </div>
 
       {/* PDF Viewer */}
-      <div className="flex-1 overflow-auto bg-gray-900 flex items-center justify-center select-none">
+      <div className="flex-1 overflow-auto bg-white flex items-center justify-center select-none p-4">
         {loading ? (
-          <div className="text-white text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-white mx-auto mb-4"></div>
+          <div className="text-gray-900 text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gray-900 mx-auto mb-4"></div>
             <p>Loading protected content...</p>
           </div>
         ) : pdfBlob ? (
-          <div className="pdf-container" style={{ userSelect: 'none', WebkitUserSelect: 'none' }}>
+          <div className="pdf-container shadow-2xl" style={{ userSelect: 'none', WebkitUserSelect: 'none' }}>
             <Document
               file={pdfBlob}
               onLoadSuccess={onDocumentLoadSuccess}
@@ -347,11 +391,13 @@ const ProtectedPDFViewer = ({ pdfUrl, ebookTitle, ebookId, purchaseId, previewPa
                 scale={scale}
                 renderTextLayer={false} // Disable text layer to prevent selection
                 renderAnnotationLayer={true}
+                renderMode="canvas"
+                devicePixelRatio={2} // Higher quality rendering
               />
             </Document>
           </div>
         ) : (
-          <div className="text-white text-center">
+          <div className="text-gray-900 text-center">
             <p>Failed to load PDF</p>
           </div>
         )}

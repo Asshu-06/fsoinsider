@@ -193,7 +193,9 @@ const UnifiedDocumentViewer = ({
     try {
       const page = await pdfDoc.getPage(pageNum + 1)
       
-      const scale = isThumbnail ? 0.2 : zoom * 1.5
+      // Higher quality rendering with devicePixelRatio
+      const devicePixelRatio = isThumbnail ? 1 : 2  // Changed from 3 to 2 for better stability
+      const scale = isThumbnail ? 0.2 : zoom * 1.5  // Changed from 2.0 to 1.5 for memory efficiency
       const viewport = page.getViewport({ scale })
       
       // Store dimensions for placeholders
@@ -209,8 +211,15 @@ const UnifiedDocumentViewer = ({
         alpha: false,
         willReadFrequently: false // Performance optimization
       })
-      canvas.height = viewport.height
-      canvas.width = viewport.width
+      
+      // Apply devicePixelRatio for higher quality
+      canvas.height = viewport.height * devicePixelRatio
+      canvas.width = viewport.width * devicePixelRatio
+      canvas.style.height = viewport.height + 'px'
+      canvas.style.width = viewport.width + 'px'
+      
+      // Scale the context for high DPI
+      context.scale(devicePixelRatio, devicePixelRatio)
 
       const renderContext = {
         canvasContext: context,
@@ -223,15 +232,41 @@ const UnifiedDocumentViewer = ({
       await renderTask.promise
       renderTasksRef.current.delete(`${pageNum}-${isThumbnail}`)
 
-      // Reduce quality for faster loading and better performance
-      const quality = isThumbnail ? 0.7 : 0.85
+      // Balanced quality export for clarity and performance
+      const quality = isThumbnail ? 0.6 : 0.90
       const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality))
       const url = URL.createObjectURL(blob)
 
       if (isThumbnail) {
         setPageThumbnails(prev => ({ ...prev, [pageNum]: url }))
       } else {
-        setPageCache(prev => ({ ...prev, [pageNum]: url }))
+        // Limit cache size to prevent memory issues - keep only 5 pages
+        setPageCache(prev => {
+          const cached = { ...prev, [pageNum]: url }
+          const cachedPages = Object.keys(cached)
+          
+          // If cache exceeds 5 pages, remove oldest pages
+          if (cachedPages.length > 5) {
+            const sortedPages = cachedPages.map(Number).sort((a, b) => a - b)
+            const currentPageIdx = sortedPages.indexOf(pageNum)
+            
+            // Keep current page and 2 pages before/after
+            const keepPages = new Set()
+            for (let i = Math.max(0, currentPageIdx - 2); i <= Math.min(sortedPages.length - 1, currentPageIdx + 2); i++) {
+              keepPages.add(sortedPages[i])
+            }
+            
+            // Remove pages not in keep set and revoke their URLs
+            cachedPages.forEach(p => {
+              if (!keepPages.has(Number(p))) {
+                URL.revokeObjectURL(cached[p])
+                delete cached[p]
+              }
+            })
+          }
+          
+          return cached
+        })
       }
       
       return url
@@ -430,8 +465,8 @@ const UnifiedDocumentViewer = ({
 
   if (loading) {
     return (
-      <div className="fixed inset-0 bg-gray-900 z-50 flex items-center justify-center">
-        <div className="text-center text-white">
+      <div className="fixed inset-0 bg-white z-50 flex items-center justify-center">
+        <div className="text-center text-gray-900">
           <Loader2 className="w-16 h-16 animate-spin mx-auto mb-4" />
           <p className="text-xl">Loading document...</p>
         </div>
@@ -441,8 +476,8 @@ const UnifiedDocumentViewer = ({
 
   if (error) {
     return (
-      <div className="fixed inset-0 bg-gray-900 z-50 flex items-center justify-center">
-        <div className="text-center text-white max-w-md">
+      <div className="fixed inset-0 bg-white z-50 flex items-center justify-center">
+        <div className="text-center text-gray-900 max-w-md">
           <p className="text-2xl mb-4">❌ {error}</p>
           <button
             onClick={onClose}
@@ -456,7 +491,7 @@ const UnifiedDocumentViewer = ({
   }
 
   return (
-    <div ref={containerRef} className="fixed inset-0 bg-gray-900 z-50 flex flex-col">
+    <div ref={containerRef} className="fixed inset-0 bg-white z-50 flex flex-col">
       {/* Top Bar */}
       <div className="bg-gray-800 text-white px-4 py-3 flex items-center justify-between shadow-lg border-b border-gray-700">
         <div className="flex items-center gap-4">
@@ -494,14 +529,80 @@ const UnifiedDocumentViewer = ({
           </button>
 
           {fileType === 'pdf' && (
-            <button
-              onClick={() => setViewMode(viewMode === 'scroll' ? 'single' : 'scroll')}
-              className={`p-2 rounded-lg transition ${viewMode === 'scroll' ? 'bg-blue-600 text-white' : 'hover:bg-gray-700 text-gray-300'}`}
-              title={viewMode === 'scroll' ? 'Switch to Single Page' : 'Switch to Scroll View'}
-            >
-              <Columns className="w-5 h-5" />
-            </button>
+            <>
+              <button
+                onClick={() => setViewMode(viewMode === 'scroll' ? 'single' : 'scroll')}
+                className={`p-2 rounded-lg transition ${viewMode === 'scroll' ? 'bg-blue-600 text-white' : 'hover:bg-gray-700 text-gray-300'}`}
+                title={viewMode === 'scroll' ? 'Switch to Single Page' : 'Switch to Scroll View'}
+              >
+                <Columns className="w-5 h-5" />
+              </button>
+
+              {/* Page Navigation Input */}
+              <div className="flex items-center gap-2 px-3 py-1 bg-gray-700 rounded-lg">
+                <button
+                  onClick={() => viewMode === 'scroll' ? scrollToPage(Math.max(0, visiblePage - 1)) : setCurrentPage(prev => Math.max(0, prev - 1))}
+                  disabled={viewMode === 'scroll' ? visiblePage === 0 : currentPage === 0}
+                  className="p-1 hover:bg-gray-600 rounded transition disabled:opacity-30 disabled:cursor-not-allowed"
+                  title="Previous Page"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                
+                <div className="flex items-center gap-1">
+                  <input
+                    type="number"
+                    min="1"
+                    max={numPages}
+                    defaultValue={viewMode === 'scroll' ? visiblePage + 1 : currentPage + 1}
+                    key={viewMode === 'scroll' ? visiblePage : currentPage}
+                    onBlur={(e) => {
+                      const page = parseInt(e.target.value) - 1
+                      if (!isNaN(page) && page >= 0 && page < numPages) {
+                        if (viewMode === 'scroll') {
+                          scrollToPage(page)
+                        } else {
+                          setCurrentPage(page)
+                        }
+                      } else {
+                        // Reset to current page if invalid
+                        e.target.value = (viewMode === 'scroll' ? visiblePage : currentPage) + 1
+                      }
+                    }}
+                    onKeyDown={(e) => {
+                      e.stopPropagation() // Prevent keyboard shortcuts
+                      if (e.key === 'Enter') {
+                        const page = parseInt(e.target.value) - 1
+                        if (!isNaN(page) && page >= 0 && page < numPages) {
+                          if (viewMode === 'scroll') {
+                            scrollToPage(page)
+                          } else {
+                            setCurrentPage(page)
+                          }
+                          e.target.blur()
+                        }
+                      }
+                    }}
+                    onClick={(e) => e.target.select()}
+                    className="w-14 px-2 py-1 bg-gray-600 text-white text-sm border border-gray-500 rounded text-center focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    title="Enter page number and press Enter"
+                  />
+                  <span className="text-xs text-gray-300">/ {numPages}</span>
+                </div>
+                
+                <button
+                  onClick={() => viewMode === 'scroll' ? scrollToPage(Math.min(numPages - 1, visiblePage + 1)) : setCurrentPage(prev => Math.min(numPages - 1, prev + 1))}
+                  disabled={viewMode === 'scroll' ? visiblePage >= numPages - 1 : currentPage >= numPages - 1}
+                  className="p-1 hover:bg-gray-600 rounded transition disabled:opacity-30 disabled:cursor-not-allowed"
+                  title="Next Page"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </>
           )}
+
+          <div className="border-l border-gray-600 h-8 mx-1"></div>
 
           <button
             onClick={handleZoomOut}
@@ -612,7 +713,7 @@ const UnifiedDocumentViewer = ({
         {/* Document Display Area */}
         <div 
           ref={scrollContainerRef}
-          className="flex-1 overflow-auto bg-gray-900 p-6"
+          className="flex-1 overflow-auto bg-white p-6"
           style={{
             willChange: 'scroll-position', // Performance optimization for scrolling
             scrollBehavior: 'smooth'
@@ -696,14 +797,42 @@ const UnifiedDocumentViewer = ({
                   <ChevronLeft className="w-5 h-5" />
                 </button>
                 
-                <span className="text-white text-sm font-medium">
-                  Page {currentPage + 1} of {numPages}
+                <div className="flex items-center gap-2">
+                  <span className="text-white text-sm">Page</span>
+                  <input
+                    type="number"
+                    min="1"
+                    max={numPages}
+                    defaultValue={currentPage + 1}
+                    key={currentPage}
+                    onBlur={(e) => {
+                      const page = parseInt(e.target.value) - 1
+                      if (!isNaN(page) && page >= 0 && page < numPages) {
+                        setCurrentPage(page)
+                      } else {
+                        e.target.value = currentPage + 1
+                      }
+                    }}
+                    onKeyDown={(e) => {
+                      e.stopPropagation()
+                      if (e.key === 'Enter') {
+                        const page = parseInt(e.target.value) - 1
+                        if (!isNaN(page) && page >= 0 && page < numPages) {
+                          setCurrentPage(page)
+                          e.target.blur()
+                        }
+                      }
+                    }}
+                    onClick={(e) => e.target.select()}
+                    className="w-16 px-2 py-1 bg-gray-700 text-white border border-gray-600 rounded text-center focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                  <span className="text-white text-sm">of {numPages}</span>
                   {previewMode === 'limited' && effectivePreviewLimit > 0 && (
-                    <span className="text-yellow-400 ml-2">
+                    <span className="text-yellow-400 text-xs ml-2">
                       (Preview: {effectivePreviewLimit} pages)
                     </span>
                   )}
-                </span>
+                </div>
                 
                 <button
                   onClick={() => setCurrentPage(prev => Math.min(numPages - 1, prev + 1))}
@@ -718,7 +847,7 @@ const UnifiedDocumentViewer = ({
 
           {/* PDF Scroll Mode - Optimized with Lazy Loading */}
           {fileType === 'pdf' && viewMode === 'scroll' && (
-            <div className="flex flex-col items-center space-y-4 pb-20">
+            <div className="flex flex-col items-center space-y-8 pb-20">
               {Array.from({ length: numPages }, (_, i) => i).map(pageNum => {
                 const dimensions = pageDimensions[pageNum]
                 const hasImage = pageCache[pageNum]

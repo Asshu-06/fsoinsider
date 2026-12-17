@@ -35,6 +35,10 @@ import EbookDetail from './pages/public/EbookDetail'
 import Cart from './pages/public/Cart'
 import Checkout from './pages/public/Checkout'
 import MyBooks from './pages/public/MyBooks'
+import MyCourses from './pages/public/MyCourses'
+import CourseViewer from './pages/public/CourseViewer'
+import MyChatbot from './pages/public/MyChatbot'
+import MyChatbotSettings from './pages/public/MyChatbotSettings'
 import PublicFreeResources from './pages/public/FreeResources'
 import PublicExaminations from './pages/public/Examinations'
 import PurchasedExams from './pages/public/PurchasedExams'
@@ -84,6 +88,7 @@ import AdminExaminationBundles from './pages/admin/ExaminationBundles'
 import CreateExaminationBundle from './pages/admin/CreateExaminationBundle'
 import ManageBundleExams from './pages/admin/ManageBundleExams'
 import BundleCategories from './pages/admin/BundleCategories'
+import CourseVideos from './pages/admin/CourseVideos'
 import Coupons from './pages/admin/Coupons'
 import AISettings from './pages/admin/AISettings'
 import AIAssistant from './pages/admin/AIAssistant'
@@ -167,6 +172,10 @@ function App() {
           <Route path="cart" element={<Cart />} />
           <Route path="checkout" element={<Checkout />} />
           <Route path="my-books" element={<MyBooks />} />
+          <Route path="my-courses" element={<MyCourses />} />
+          <Route path="course-viewer/:id" element={<CourseViewer />} />
+          <Route path="my-chatbot" element={<MyChatbot />} />
+          <Route path="my-chatbot-settings" element={<MyChatbotSettings />} />
           <Route path="free-resources" element={<PublicFreeResources />} />
           <Route path="examinations" element={<PublicExaminations />} />
           <Route path="purchased-exams" element={<PurchasedExams />} />
@@ -205,6 +214,7 @@ function App() {
           <Route index element={<Dashboard />} />
           <Route path="course-categories" element={<CourseCategories />} />
           <Route path="courses" element={<AdminCourses />} />
+          <Route path="courses/:courseId/videos" element={<CourseVideos />} />
           <Route path="vacancy-alerts" element={<VacancyAlertsManagement />} />
           <Route path="fssai-updates" element={<FSSAIUpdates />} />
           <Route path="ebook-categories" element={<EbookCategories />} />

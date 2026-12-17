@@ -3,10 +3,14 @@ import { useParams, useNavigate, Link } from 'react-router-dom'
 import { Award, Clock, CheckCircle, XCircle, Circle, Flag, TrendingUp, FileText, BarChart3, Target, Users, Trophy, ShoppingCart } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
+import { useCart } from '../../context/CartContext'
+import { showToast } from '../../utils/toast'
+import AIExplanation from '../../components/AIExplanation'
 
 const ExaminationResults = () => {
   const { examId, attemptId } = useParams()
   const navigate = useNavigate()
+  const { addToCart, isInCart } = useCart()
   
   const [examination, setExamination] = useState(null)
   const [result, setResult] = useState(null)
@@ -26,6 +30,7 @@ const ExaminationResults = () => {
   const [showBundlePromo, setShowBundlePromo] = useState(false)
   const [user, setUser] = useState(null)
   const [hasPurchasedBundle, setHasPurchasedBundle] = useState(false)
+  const [addingToCart, setAddingToCart] = useState(false)
 
   useEffect(() => {
     checkUser()
@@ -257,6 +262,63 @@ const ExaminationResults = () => {
     }))
   }
 
+  const handleAddToCart = async () => {
+    if (!bundleInfo) return
+
+    try {
+      setAddingToCart(true)
+
+      const cartItem = {
+        id: bundleInfo.id,
+        title: bundleInfo.title,
+        description: bundleInfo.description,
+        price: bundleInfo.price,
+        sale_price: bundleInfo.price,
+        type: 'bundle'
+      }
+
+      const success = addToCart(cartItem)
+      
+      if (success) {
+        showToast.success('Bundle added to cart!')
+      }
+    } catch (error) {
+      console.error('Error adding to cart:', error)
+      showToast.error('Failed to add bundle to cart')
+    } finally {
+      setAddingToCart(false)
+    }
+  }
+
+  const handleBuyNow = async () => {
+    if (!bundleInfo) return
+
+    try {
+      setAddingToCart(true)
+
+      const cartItem = {
+        id: bundleInfo.id,
+        title: bundleInfo.title,
+        description: bundleInfo.description,
+        price: bundleInfo.price,
+        sale_price: bundleInfo.price,
+        type: 'bundle'
+      }
+
+      const success = addToCart(cartItem)
+      
+      if (success) {
+        showToast.success('Bundle added to cart!')
+        navigate('/checkout')
+      }
+    } catch (error) {
+      console.error('Error adding to cart:', error)
+      showToast.error('Failed to add bundle to cart')
+    } finally {
+      setAddingToCart(false)
+    }
+  }
+
   if (loading || !examination || !result || !attempt) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -361,21 +423,50 @@ const ExaminationResults = () => {
                 <XCircle className="w-6 h-6" />
               </button>
             </div>
-            <div className="flex gap-3 mt-4">
-              <button
-                onClick={() => navigate(`/examination-bundles/${bundleInfo.id}`)}
-                className="flex-1 px-6 py-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white font-bold rounded-lg hover:opacity-90 transition shadow-lg flex items-center justify-center gap-2"
-              >
-                <ShoppingCart className="w-5 h-5" />
-                Buy Now - Unlock All Tests
-              </button>
-              <button
-                onClick={() => setShowBundlePromo(false)}
-                className="px-6 py-3 bg-gray-200 text-gray-700 font-medium rounded-lg hover:bg-gray-300 transition"
-              >
-                Skip for Now
-              </button>
-            </div>
+            
+            {/* Action Buttons */}
+            {isInCart(bundleInfo.id) ? (
+              <div className="flex gap-3 mt-4">
+                <button
+                  onClick={() => navigate('/cart')}
+                  className="flex-1 px-6 py-3 bg-gradient-to-r from-green-600 to-emerald-600 text-white font-bold rounded-lg hover:opacity-90 transition shadow-lg flex items-center justify-center gap-2"
+                >
+                  <ShoppingCart className="w-5 h-5" />
+                  Go to Cart
+                </button>
+                <button
+                  onClick={() => setShowBundlePromo(false)}
+                  className="px-6 py-3 bg-gray-200 text-gray-700 font-medium rounded-lg hover:bg-gray-300 transition"
+                >
+                  Continue
+                </button>
+              </div>
+            ) : (
+              <div className="flex gap-3 mt-4">
+                <button
+                  onClick={handleBuyNow}
+                  disabled={addingToCart}
+                  className="flex-1 px-6 py-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white font-bold rounded-lg hover:opacity-90 transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <ShoppingCart className="w-5 h-5" />
+                  {addingToCart ? 'Adding...' : 'Buy Now'}
+                </button>
+                <button
+                  onClick={handleAddToCart}
+                  disabled={addingToCart}
+                  className="flex-1 px-6 py-3 bg-white border-2 border-purple-600 text-purple-600 font-bold rounded-lg hover:bg-purple-50 transition shadow flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <ShoppingCart className="w-5 h-5" />
+                  {addingToCart ? 'Adding...' : 'Add to Cart'}
+                </button>
+                <button
+                  onClick={() => setShowBundlePromo(false)}
+                  className="px-6 py-3 bg-gray-200 text-gray-700 font-medium rounded-lg hover:bg-gray-300 transition"
+                >
+                  Skip
+                </button>
+              </div>
+            )}
           </div>
         )}
 
@@ -687,11 +778,18 @@ const ExaminationResults = () => {
               <p className="text-gray-600 text-sm mt-1">View detailed solutions and explanations</p>
             </div>
             <div className="flex gap-3">
+              <Link
+                to={`/examinations/${examId}/attempt/${attemptId}/solutions`}
+                className="px-6 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-medium rounded-lg hover:opacity-90 transition flex items-center gap-2"
+              >
+                <FileText className="w-5 h-5" />
+                View Solutions
+              </Link>
               <button
                 onClick={() => setShowSolutions(!showSolutions)}
                 className="px-6 py-3 bg-purple-600 text-white font-medium rounded-lg hover:bg-purple-700 transition"
               >
-                {showSolutions ? 'Hide Solutions' : 'Show Solutions'}
+                {showSolutions ? 'Hide Answers' : 'Show Answers'}
               </button>
             </div>
           </div>
@@ -795,16 +893,29 @@ const ExaminationResults = () => {
                     </div>
                   )}
 
-                  {/* Explanation - Only show if revealed */}
-                  {isRevealed && question.explanation && (
-                    <div className="mt-4 ml-9 p-4 bg-blue-50 rounded-lg border border-blue-200">
-                      <div className="flex items-start gap-2">
-                        <TrendingUp className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
-                        <div>
-                          <div className="font-medium text-blue-900 mb-1">Explanation</div>
-                          <div className="text-blue-800 text-sm">{question.explanation}</div>
+                  {/* Show explanation and AI explanation when revealed */}
+                  {isRevealed && (
+                    <div className="mt-4 ml-9">
+                      {/* Manual explanation if available */}
+                      {question.explanation && (
+                        <div className="p-4 bg-blue-50 rounded-lg border border-blue-200 mb-4">
+                          <div className="flex items-start gap-2">
+                            <TrendingUp className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
+                            <div>
+                              <div className="font-medium text-blue-900 mb-1">Explanation</div>
+                              <div className="text-blue-800 text-sm whitespace-pre-line">{question.explanation}</div>
+                            </div>
+                          </div>
                         </div>
-                      </div>
+                      )}
+
+                      {/* AI-powered explanation */}
+                      <AIExplanation
+                        questionText={question.question_text}
+                        correctAnswer={correctAnswers[question.id]}
+                        options={question.options?.map(opt => opt.option_text) || []}
+                        existingExplanation={null} // Don't duplicate, we show it above
+                      />
                     </div>
                   )}
 

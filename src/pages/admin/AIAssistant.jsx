@@ -1,3 +1,15 @@
+/**
+ * DEPRECATED: Admin AI Assistant
+ * This page is kept for backward compatibility but will be removed in future versions.
+ * 
+ * NEW APPROACH:
+ * - Admins should use /admin/ai-settings to configure the admin API key
+ * - The admin API key powers platform-wide AI explanations (not admin chat)
+ * - For personal chatbot, users should use their own API keys at /my-chatbot
+ * 
+ * This component may be removed once all admins migrate to the new system.
+ */
+
 import { useState, useEffect, useRef } from 'react'
 import { Send, Loader2, Sparkles, AlertCircle, Settings, Trash2, Copy, Check } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
@@ -219,8 +231,8 @@ const AIAssistant = () => {
               <Sparkles className="w-6 h-6" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold">AI Assistant</h1>
-              <p className="text-sm opacity-90">Powered by Google Gemini</p>
+              <h1 className="text-2xl font-bold">AI Assistant (Legacy)</h1>
+              <p className="text-sm opacity-90">Powered by Admin API Key - Deprecated</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -237,8 +249,26 @@ const AIAssistant = () => {
               className="px-4 py-2 bg-white/20 hover:bg-white/30 rounded-lg transition flex items-center gap-2"
             >
               <Settings className="w-4 h-4" />
-              <span className="hidden sm:inline">Settings</span>
+              <span className="hidden sm:inline">API Settings</span>
             </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Deprecation Notice */}
+      <div className="bg-orange-100 border-l-4 border-orange-500 px-6 py-4">
+        <div className="flex items-start gap-3">
+          <AlertCircle className="w-6 h-6 text-orange-600 flex-shrink-0 mt-1" />
+          <div className="flex-1">
+            <p className="font-semibold text-orange-900 mb-2">⚠️ This Feature is Deprecated</p>
+            <p className="text-orange-800 text-sm mb-2">
+              Admin chatbot functionality is being phased out. The admin API key is now used exclusively for 
+              platform-wide AI explanations (available to all users on exam questions).
+            </p>
+            <p className="text-orange-800 text-sm">
+              <strong>For personal AI assistance:</strong> Users should configure their own API keys and use 
+              the personal chatbot feature instead.
+            </p>
           </div>
         </div>
       </div>

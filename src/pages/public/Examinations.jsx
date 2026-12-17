@@ -26,6 +26,12 @@ const Examinations = () => {
     checkUser()
     fetchCategories()
     fetchExaminations()
+    
+    // Check if URL has tab parameter to show My Attempts
+    const tab = searchParams.get('tab')
+    if (tab === 'my-attempts') {
+      setShowMyAttempts(true)
+    }
   }, [])
 
   const checkUser = async () => {

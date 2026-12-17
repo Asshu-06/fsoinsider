@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react'
-import { Plus, Search, Edit, Trash2, Upload, Eye, EyeOff, X } from 'lucide-react'
+import { Plus, Search, Edit, Trash2, Upload, Eye, EyeOff, X, Video } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 
 const Courses = () => {
+  const navigate = useNavigate()
   const [courses, setCourses] = useState([])
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
@@ -125,17 +127,43 @@ const Courses = () => {
       return
     }
 
+    // Check file size (warn if > 50MB on free tier)
+    const fileSizeMB = file.size / (1024 * 1024)
+    if (fileSizeMB > 50) {
+      const proceed = confirm(
+        `Video size is ${fileSizeMB.toFixed(2)}MB. Large files may fail on free tier (50MB limit). ` +
+        `Consider upgrading to Supabase Pro or compress the video. Continue anyway?`
+      )
+      if (!proceed) {
+        e.target.value = '' // Reset file input
+        return
+      }
+    }
+
     setUploadingVideo(true)
     try {
       const fileExt = file.name.split('.').pop()
       const fileName = `video_${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`
       const filePath = `courses/${fileName}`
 
-      const { error: uploadError } = await supabase.storage
+      // Use resumable upload for better reliability with large files
+      const { data, error: uploadError } = await supabase.storage
         .from('courses')
-        .upload(filePath, file)
+        .upload(filePath, file, {
+          cacheControl: '3600',
+          upsert: false,
+          duplex: 'half' // Required for streaming
+        })
 
-      if (uploadError) throw uploadError
+      if (uploadError) {
+        // Provide more specific error messages
+        if (uploadError.message?.includes('The object exceeded the maximum allowed size')) {
+          throw new Error('Video file is too large. Maximum size is 50MB on free tier. Please compress your video or upgrade to Supabase Pro.')
+        } else if (uploadError.message?.includes('Bucket not found')) {
+          throw new Error('Storage bucket "courses" does not exist. Please create it in Supabase Dashboard -> Storage.')
+        }
+        throw uploadError
+      }
 
       const { data: { publicUrl } } = supabase.storage
         .from('courses')
@@ -146,6 +174,7 @@ const Courses = () => {
     } catch (error) {
       console.error('Error uploading video:', error)
       alert('Error uploading video: ' + (error.message || 'Unknown error'))
+      e.target.value = '' // Reset file input on error
     } finally {
       setUploadingVideo(false)
     }
@@ -435,6 +464,13 @@ const Courses = () => {
                     {formatDate(course.created_at)}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right">
+                    <button
+                      onClick={() => navigate(`/admin/courses/${course.id}/videos`)}
+                      className="text-purple-600 hover:text-purple-900 mr-3"
+                      title="Manage Videos"
+                    >
+                      <Video className="w-5 h-5" />
+                    </button>
                     <button
                       onClick={() => handleEdit(course)}
                       className="text-blue-600 hover:text-blue-900 mr-3"

@@ -1,20 +1,57 @@
 import { useState, useEffect } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { Search, BookOpen } from 'lucide-react'
+import { Link, useSearchParams, useNavigate } from 'react-router-dom'
+import { Search, BookOpen, CheckCircle } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 
 const Courses = () => {
+  const navigate = useNavigate()
   const [courses, setCourses] = useState([])
   const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
   const [searchParams, setSearchParams] = useSearchParams()
   const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || '')
+  const [user, setUser] = useState(null)
+  const [userPurchases, setUserPurchases] = useState(new Set())
+
+  // Calculate discount percentage
+  const getDiscountPercentage = (original, selling) => {
+    if (!original || original <= selling) return 0
+    return Math.round(((original - selling) / original) * 100)
+  }
 
   useEffect(() => {
+    checkUser()
     fetchCategories()
     fetchCourses()
   }, [])
+
+  const checkUser = async () => {
+    const { data: { user } } = await supabase.auth.getUser()
+    setUser(user)
+    
+    if (user) {
+      fetchUserPurchases(user.id)
+    }
+  }
+
+  const fetchUserPurchases = async (userId) => {
+    try {
+      const { data, error } = await supabase
+        .from('purchases')
+        .select('course_id')
+        .eq('user_id', userId)
+        .eq('payment_status', 'completed')
+        .not('course_id', 'is', null)
+
+      if (error) throw error
+
+      const purchasedIds = new Set(data.map(p => p.course_id))
+      setUserPurchases(purchasedIds)
+    } catch (error) {
+      console.error('Error fetching user purchases:', error)
+    }
+  }
 
   const fetchCategories = async () => {
     try {
@@ -69,8 +106,12 @@ const Courses = () => {
     return () => clearTimeout(timer)
   }, [selectedCategory, searchQuery])
 
+  const hasPurchased = (courseId) => {
+    return userPurchases.has(courseId)
+  }
+
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
+    <div className="min-h-screen bg-white">
       {/* Page Banner */}
       <section className="bg-navy py-8 md:py-12">
         <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1280px]">
@@ -87,46 +128,49 @@ const Courses = () => {
         </div>
       </section>
 
-      {/* Search and Filter */}
-      <section className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1280px] -mt-6 relative z-20">
-        <div className="bg-white rounded-xl shadow-lg p-4 md:p-5 border border-[#E2E8F0]">
-          <div className="grid md:grid-cols-2 gap-3 md:gap-4">
-            <div className="relative">
-              <input
-                type="text"
-                placeholder="Search courses..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full px-4 py-2.5 pr-10 rounded-lg border border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-teal font-body text-[14px]"
-              />
-              <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+      {/* Search and Filter - White Background */}
+      <section className="bg-white py-8">
+        <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1280px]">
+          <div className="bg-white rounded-xl shadow-lg p-4 md:p-5 border border-[#E2E8F0]">
+            <div className="grid md:grid-cols-2 gap-3 md:gap-4">
+              <div className="relative">
+                <input
+                  type="text"
+                  placeholder="Search courses..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full px-4 py-2.5 pr-10 rounded-lg border border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-teal font-body text-[14px]"
+                />
+                <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+              </div>
+              <select
+                value={selectedCategory}
+                onChange={(e) => {
+                  setSelectedCategory(e.target.value)
+                  if (e.target.value) {
+                    setSearchParams({ category: e.target.value })
+                  } else {
+                    setSearchParams({})
+                  }
+                }}
+                className="px-4 py-2.5 rounded-lg border border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-teal font-body text-[14px] bg-white"
+              >
+                <option value="">All Categories</option>
+                {categories.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.name}
+                  </option>
+                ))}
+              </select>
             </div>
-            <select
-              value={selectedCategory}
-              onChange={(e) => {
-                setSelectedCategory(e.target.value)
-                if (e.target.value) {
-                  setSearchParams({ category: e.target.value })
-                } else {
-                  setSearchParams({})
-                }
-              }}
-              className="px-4 py-2.5 rounded-lg border border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-teal font-body text-[14px] bg-white"
-            >
-              <option value="">All Categories</option>
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </select>
           </div>
         </div>
       </section>
 
-      {/* Courses Grid */}
-      <section className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1280px] py-6 md:py-10">
-        {loading ? (
+      {/* Courses Grid - Light Blue Background */}
+      <section className="bg-blue-50 py-6 md:py-10">
+        <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1280px]">
+          {loading ? (
           <div className="text-center py-12">
             <div className="text-[16px] md:text-[18px] text-gray-600 font-body">Loading courses...</div>
           </div>
@@ -137,7 +181,11 @@ const Courses = () => {
           </div>
         ) : (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">
-            {courses.map((course) => (
+            {courses.map((course) => {
+              const purchased = hasPurchased(course.id)
+              const discount = getDiscountPercentage(course.original_price, course.price)
+              
+              return (
               <div
                 key={course.id}
                 className="bg-white rounded-xl shadow-md hover:shadow-lg transition overflow-hidden border border-[#E2E8F0]"
@@ -150,16 +198,40 @@ const Courses = () => {
                       alt={course.title}
                       className="w-full h-full object-cover"
                     />
+                    {/* Discount Badge */}
+                    {discount > 0 && !purchased && (
+                      <div className="absolute top-3 left-3 bg-red-500 text-white px-3 py-1 rounded-full text-sm font-bold shadow-md z-10">
+                        {discount}% OFF
+                      </div>
+                    )}
+                    {purchased && (
+                      <div className="absolute top-4 right-4 bg-green-500 text-white px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1">
+                        <CheckCircle className="w-4 h-4" />
+                        Purchased
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <div className="relative aspect-video bg-gradient-to-br from-teal/20 to-navy/20 flex items-center justify-center">
                     <BookOpen className="w-12 h-12 md:w-14 md:h-14 text-teal" />
+                    {/* Discount Badge */}
+                    {discount > 0 && !purchased && (
+                      <div className="absolute top-3 left-3 bg-red-500 text-white px-3 py-1 rounded-full text-sm font-bold shadow-md z-10">
+                        {discount}% OFF
+                      </div>
+                    )}
+                    {purchased && (
+                      <div className="absolute top-4 right-4 bg-green-500 text-white px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1">
+                        <CheckCircle className="w-4 h-4" />
+                        Purchased
+                      </div>
+                    )}
                   </div>
                 )}
 
-                <div className="p-4 md:p-5">
+                <div className="p-4 md:p-5 flex flex-col">
                   {course.course_categories && (
-                    <span className="px-2.5 py-1 bg-teal/10 text-teal text-[11px] md:text-[12px] font-semibold rounded font-body inline-block mb-2">
+                    <span className="px-2.5 py-1 bg-teal/10 text-teal text-[11px] md:text-[12px] font-semibold rounded font-body inline-block mb-2 w-fit">
                       {course.course_categories.name}
                     </span>
                   )}
@@ -168,26 +240,56 @@ const Courses = () => {
                     {course.title}
                   </h3>
 
-                  <p className="text-[13px] md:text-[14px] text-gray-600 font-body mb-3 line-clamp-2 leading-snug">
+                  <p className="text-[13px] md:text-[14px] text-gray-600 font-body mb-4 line-clamp-2 leading-snug">
                     {course.description}
                   </p>
 
-                  <div className="flex items-center justify-between">
-                    <span className="text-[20px] md:text-[22px] font-bold text-teal font-heading">
-                      ₹{course.price.toLocaleString()}
-                    </span>
-                    <Link
-                      to={`/courses/${course.id}`}
-                      className="px-4 py-2 bg-navy text-white font-semibold rounded-lg hover:bg-navy-deep transition text-[13px] md:text-[14px] font-body"
-                    >
-                      View Details
-                    </Link>
+                  {/* Pricing Section */}
+                  <div className="mt-auto">
+                    <div className="flex items-center gap-2 mb-3">
+                      {discount > 0 && course.original_price ? (
+                        <>
+                          <span className="text-[16px] text-gray-400 line-through font-body">
+                            ₹{course.original_price.toLocaleString()}
+                          </span>
+                          <span className="text-[24px] font-bold text-green-600 font-heading">
+                            ₹{course.price.toLocaleString()}
+                          </span>
+                          <span className="ml-auto text-[13px] font-semibold text-green-600 bg-green-50 px-2 py-1 rounded">
+                            Save {discount}%
+                          </span>
+                        </>
+                      ) : (
+                        <span className="text-[24px] font-bold text-green-600 font-heading">
+                          ₹{course.price.toLocaleString()}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Action Button */}
+                    {purchased ? (
+                      <button
+                        onClick={() => navigate(`/course-viewer/${course.id}`)}
+                        className="w-full px-4 py-2.5 bg-green-600 text-white font-semibold rounded-lg hover:bg-green-700 transition text-[14px] font-body flex items-center justify-center gap-2"
+                      >
+                        <CheckCircle className="w-4 h-4" />
+                        Start Learning
+                      </button>
+                    ) : (
+                      <Link
+                        to={`/courses/${course.id}`}
+                        className="block text-center w-full px-4 py-2.5 bg-gradient-to-r from-red-500 to-orange-500 text-white font-semibold rounded-lg hover:from-red-600 hover:to-orange-600 transition text-[14px] font-body shadow-md hover:shadow-lg"
+                      >
+                        Buy Now
+                      </Link>
+                    )}
                   </div>
                 </div>
               </div>
-            ))}
+            )})}
           </div>
         )}
+        </div>
       </section>
     </div>
   )

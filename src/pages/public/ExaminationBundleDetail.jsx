@@ -41,11 +41,11 @@ const ExaminationBundleDetail = () => {
   const checkPurchaseStatus = async (userId) => {
     try {
       const { data, error } = await supabase
-        .from('bundle_purchases')
+        .from('purchases')
         .select('*')
         .eq('user_id', userId)
         .eq('bundle_id', bundleId)
-        .eq('purchase_status', 'completed')
+        .eq('payment_status', 'completed')
         .maybeSingle()
 
       if (error && error.code !== 'PGRST116') throw error
@@ -172,11 +172,11 @@ const ExaminationBundleDetail = () => {
 
       // Check if already purchased
       const { data: existing } = await supabase
-        .from('bundle_purchases')
+        .from('purchases')
         .select('id')
         .eq('user_id', user.id)
         .eq('bundle_id', bundle.id)
-        .eq('purchase_status', 'completed')
+        .eq('payment_status', 'completed')
         .single()
 
       if (existing) {

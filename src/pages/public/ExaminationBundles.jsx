@@ -28,10 +28,11 @@ const ExaminationBundles = () => {
   const fetchUserPurchases = async (userId) => {
     try {
       const { data, error } = await supabase
-        .from('bundle_purchases')
+        .from('purchases')
         .select('bundle_id')
         .eq('user_id', userId)
-        .eq('purchase_status', 'completed')
+        .eq('payment_status', 'completed')
+        .not('bundle_id', 'is', null)
 
       if (error) throw error
 

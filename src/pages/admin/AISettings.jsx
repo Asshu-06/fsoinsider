@@ -39,8 +39,9 @@ const AISettings = () => {
       return
     }
 
-    if (!apiKey.startsWith('AIzaSy')) {
-      showToast.error('Invalid API key format. Gemini API keys start with "AIzaSy"')
+    // Basic validation - just check that it's not empty and has reasonable length
+    if (apiKey.length < 20) {
+      showToast.error('API key appears to be too short. Please check and try again.')
       return
     }
 
@@ -51,7 +52,13 @@ const AISettings = () => {
       const verifyResult = await verifyGeminiAPIKey(apiKey)
       
       if (!verifyResult.success) {
-        if (verifyResult.error === 'QUOTA_EXCEEDED') {
+        if (verifyResult.error === 'SERVICE_UNAVAILABLE') {
+          // 503 error - API key was saved but couldn't be verified due to Google's server load
+          showToast.warning('API key saved but could not be verified due to high demand on Google servers. Please try verifying later.')
+          await loadStatus()
+          setVerifying(false)
+          return
+        } else if (verifyResult.error === 'QUOTA_EXCEEDED') {
           showToast.error('This API key has exceeded its quota. Please use a different key.')
         } else if (verifyResult.error === 'INVALID_API_KEY') {
           showToast.error('This API key is invalid or expired.')
@@ -73,7 +80,7 @@ const AISettings = () => {
 
       // Success!
       await alertSuccess(
-        'Gemini API key has been verified and saved successfully! You can now use the AI Assistant.',
+        'Admin Gemini API key has been verified and saved successfully! All users can now access AI-powered explanations.',
         'API Key Saved'
       )
       
@@ -159,9 +166,9 @@ const AISettings = () => {
     <div className="p-6">
       {/* Header */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">AI Assistant Settings</h1>
+        <h1 className="text-3xl font-bold text-gray-900 mb-2">API Settings</h1>
         <p className="text-gray-600">
-          Configure your Google Gemini API key for the AI-powered assistant
+          Configure the admin API key for platform-wide AI features (question explanations and solutions)
         </p>
       </div>
 
@@ -169,7 +176,7 @@ const AISettings = () => {
       <div className="bg-white rounded-xl shadow-md p-6 mb-6">
         <h2 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
           <Key className="w-6 h-6 text-purple-600" />
-          Current API Key Status
+          Current Admin API Key Status
         </h2>
 
         <div className="space-y-4">
@@ -217,12 +224,12 @@ const AISettings = () => {
       {/* Add/Update API Key Card */}
       <div className="bg-white rounded-xl shadow-md p-6">
         <h2 className="text-xl font-bold text-gray-900 mb-2">
-          {status.hasKey ? 'Update API Key' : 'Add API Key'}
+          {status.hasKey ? 'Update Admin API Key' : 'Add Admin API Key'}
         </h2>
         <p className="text-gray-600 mb-6">
           {status.hasKey 
-            ? 'Replace the current API key when quota is exhausted or if you want to switch keys.'
-            : 'Enter your Google Gemini API key to enable the AI assistant.'}
+            ? 'Replace the current admin API key when quota is exhausted or if you want to switch keys.'
+            : 'Enter the admin Google Gemini API key to enable AI-powered explanations for all users.'}
         </p>
 
         {/* Instructions */}
@@ -240,7 +247,7 @@ const AISettings = () => {
         {/* API Key Input */}
         <div className="mb-6">
           <label className="block text-gray-700 font-medium mb-2">
-            Gemini API Key
+            Admin Gemini API Key
           </label>
           <div className="relative">
             <input
@@ -286,13 +293,16 @@ const AISettings = () => {
 
       {/* Security Note */}
       <div className="mt-6 bg-yellow-50 border-l-4 border-yellow-500 p-4">
-        <h3 className="font-semibold text-yellow-900 mb-2">🔒 Security & Free Tier Information</h3>
+        <h3 className="font-semibold text-yellow-900 mb-2">🔒 Security & Usage Information</h3>
         <ul className="list-disc list-inside space-y-1 text-yellow-800 text-sm">
+          <li>This admin API key is used for platform-wide AI explanations and solutions</li>
+          <li>All users can access AI explanations without needing their own API key</li>
           <li>API keys are encrypted at rest using AES-256 encryption</li>
           <li>Keys are never exposed to the frontend or stored in browser storage</li>
           <li>Gemini Free Tier: 15 requests per minute, 1500 requests per day</li>
           <li>When quota is exceeded, simply add a new API key to continue</li>
           <li>You can create multiple free API keys under the same Google account</li>
+          <li><strong>Note:</strong> User personal chatbots use separate user-provided API keys</li>
         </ul>
       </div>
     </div>
