@@ -12,7 +12,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/$
 const ProtectedPDFViewer = ({ pdfUrl, ebookTitle, ebookId, purchaseId, previewPages = 0, previewType = 'pages', totalPages = 0, onClose }) => {
   const [numPages, setNumPages] = useState(null)
   const [pageNumber, setPageNumber] = useState(1)
-  const [scale, setScale] = useState(1.0)
+  const [scale, setScale] = useState(1.5)
   const [loading, setLoading] = useState(true)
   const [sessionValid, setSessionValid] = useState(true)
   const [pdfBlob, setPdfBlob] = useState(null)
@@ -392,7 +392,7 @@ const ProtectedPDFViewer = ({ pdfUrl, ebookTitle, ebookId, purchaseId, previewPa
                 renderTextLayer={false} // Disable text layer to prevent selection
                 renderAnnotationLayer={true}
                 renderMode="canvas"
-                devicePixelRatio={2} // Higher quality rendering
+                devicePixelRatio={window.devicePixelRatio || 2} // Use device pixel ratio for crisp rendering
               />
             </Document>
           </div>

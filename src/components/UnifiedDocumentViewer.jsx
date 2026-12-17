@@ -193,9 +193,9 @@ const UnifiedDocumentViewer = ({
     try {
       const page = await pdfDoc.getPage(pageNum + 1)
       
-      // Higher quality rendering with devicePixelRatio
-      const devicePixelRatio = isThumbnail ? 1 : 2  // Changed from 3 to 2 for better stability
-      const scale = isThumbnail ? 0.2 : zoom * 1.5  // Changed from 2.0 to 1.5 for memory efficiency
+      // Balanced high quality rendering
+      const devicePixelRatio = isThumbnail ? 1 : 2  // Use 2x for sharp rendering without memory issues
+      const scale = isThumbnail ? 0.2 : zoom * 1.5  // Balanced scale for clarity
       const viewport = page.getViewport({ scale })
       
       // Store dimensions for placeholders
@@ -232,27 +232,28 @@ const UnifiedDocumentViewer = ({
       await renderTask.promise
       renderTasksRef.current.delete(`${pageNum}-${isThumbnail}`)
 
-      // Balanced quality export for clarity and performance
-      const quality = isThumbnail ? 0.6 : 0.90
-      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality))
+      // High quality export with JPEG for better performance
+      const quality = isThumbnail ? 0.6 : 0.92  // High quality JPEG
+      const imageFormat = 'image/jpeg'  // JPEG for better memory usage
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, imageFormat, quality))
       const url = URL.createObjectURL(blob)
 
       if (isThumbnail) {
         setPageThumbnails(prev => ({ ...prev, [pageNum]: url }))
       } else {
-        // Limit cache size to prevent memory issues - keep only 5 pages
+        // Limit cache size to prevent memory issues - keep only 3 pages
         setPageCache(prev => {
           const cached = { ...prev, [pageNum]: url }
           const cachedPages = Object.keys(cached)
           
-          // If cache exceeds 5 pages, remove oldest pages
-          if (cachedPages.length > 5) {
+          // If cache exceeds 3 pages, remove oldest pages
+          if (cachedPages.length > 3) {
             const sortedPages = cachedPages.map(Number).sort((a, b) => a - b)
             const currentPageIdx = sortedPages.indexOf(pageNum)
             
-            // Keep current page and 2 pages before/after
+            // Keep current page and 1 page before/after
             const keepPages = new Set()
-            for (let i = Math.max(0, currentPageIdx - 2); i <= Math.min(sortedPages.length - 1, currentPageIdx + 2); i++) {
+            for (let i = Math.max(0, currentPageIdx - 1); i <= Math.min(sortedPages.length - 1, currentPageIdx + 1); i++) {
               keepPages.add(sortedPages[i])
             }
             
@@ -713,7 +714,7 @@ const UnifiedDocumentViewer = ({
         {/* Document Display Area */}
         <div 
           ref={scrollContainerRef}
-          className="flex-1 overflow-auto bg-white p-6"
+          className="flex-1 overflow-auto bg-gray-100 p-6"
           style={{
             willChange: 'scroll-position', // Performance optimization for scrolling
             scrollBehavior: 'smooth'
@@ -847,7 +848,7 @@ const UnifiedDocumentViewer = ({
 
           {/* PDF Scroll Mode - Optimized with Lazy Loading */}
           {fileType === 'pdf' && viewMode === 'scroll' && (
-            <div className="flex flex-col items-center space-y-8 pb-20">
+            <div className="flex flex-col items-center gap-6 pb-20 bg-gray-100">
               {Array.from({ length: numPages }, (_, i) => i).map(pageNum => {
                 const dimensions = pageDimensions[pageNum]
                 const hasImage = pageCache[pageNum]
@@ -862,11 +863,11 @@ const UnifiedDocumentViewer = ({
                     key={pageNum}
                     ref={el => pageRefsRef.current[pageNum] = el}
                     data-page-num={pageNum}
-                    className="bg-white shadow-2xl rounded-lg relative"
+                    className="bg-white shadow-lg rounded-lg relative"
                     style={{
                       transform: `scale(${zoom})`,
                       transformOrigin: 'top center',
-                      marginBottom: zoom !== 1 ? `${(zoom - 1) * 50}px` : '0',
+                      marginBottom: `${zoom !== 1 ? (zoom - 1) * 50 : 24}px`, // Add 24px spacing between pages
                       minWidth: hasImage ? 'auto' : `${placeholderWidth * zoom}px`,
                       minHeight: hasImage ? 'auto' : `${placeholderHeight * zoom}px`,
                       willChange: 'transform', // GPU acceleration
@@ -883,7 +884,7 @@ const UnifiedDocumentViewer = ({
                           loading="lazy" // Native lazy loading
                           decoding="async" // Async image decoding
                           style={{
-                            imageRendering: 'crisp-edges', // Better rendering for sharp text
+                            imageRendering: 'auto', // Better rendering for high quality
                             filter: locked ? 'blur(8px) brightness(0.7)' : 'none'
                           }}
                         />
