@@ -1,7 +1,8 @@
 /**
- * Gemini AI API Integration Utility
- * Handles secure communication with Google Gemini API
- * Never exposes API keys to the client
+ * Admin Gemini AI API Integration Utility
+ * Handles admin API key for platform-wide AI features
+ * Used for: AI explanations, AI-generated solutions, admin assistant
+ * IMPORTANT: This is completely separate from user personal API keys
  */
 
 import { supabase } from '../lib/supabase'
@@ -9,6 +10,13 @@ import CryptoJS from 'crypto-js'
 
 // Encryption key - Store this in environment variable in production
 const ENCRYPTION_SECRET = import.meta.env.VITE_ENCRYPTION_SECRET || 'your-secret-encryption-key-change-in-production'
+
+// Context types for admin API usage
+export const ADMIN_CONTEXT = {
+  ASSISTANT: 'admin_assistant',        // Admin chatbot (legacy, may be removed)
+  EXPLANATIONS: 'admin_explanations',  // AI explanations for questions
+  SOLUTIONS: 'admin_solutions'         // AI-generated solutions for exams
+}
 
 /**
  * Encrypt API key before storing in database
@@ -26,20 +34,21 @@ export const decryptAPIKey = (encryptedKey) => {
 }
 
 /**
- * Save Gemini API key securely
+ * Save admin Gemini API key securely
  */
 export const saveGeminiAPIKey = async (apiKey) => {
   try {
     // Encrypt the API key
     const encryptedKey = encryptAPIKey(apiKey)
     
-    // Store in database
+    // Store in database with admin context
     const { data, error } = await supabase
       .from('ai_settings')
       .upsert({
         setting_key: 'gemini_api_key',
         setting_value: encryptedKey,
         status: 'not_configured', // Will be verified separately
+        context: 'admin_explanations', // Set context for admin usage
         updated_at: new Date().toISOString()
       }, {
         onConflict: 'setting_key'
@@ -50,13 +59,13 @@ export const saveGeminiAPIKey = async (apiKey) => {
     if (error) throw error
     return { success: true, data }
   } catch (error) {
-    console.error('Error saving API key:', error)
+    console.error('Error saving admin API key:', error)
     return { success: false, error: error.message }
   }
 }
 
 /**
- * Get stored Gemini API key (decrypted)
+ * Get stored admin Gemini API key (decrypted)
  */
 export const getGeminiAPIKey = async () => {
   try {
@@ -69,7 +78,7 @@ export const getGeminiAPIKey = async () => {
     if (error) throw error
     
     if (!data || !data.setting_value) {
-      return { success: false, error: 'API key not configured' }
+      return { success: false, error: 'Admin API key not configured' }
     }
 
     // Decrypt the API key
@@ -81,13 +90,13 @@ export const getGeminiAPIKey = async () => {
       status: data.status
     }
   } catch (error) {
-    console.error('Error retrieving API key:', error)
+    console.error('Error retrieving admin API key:', error)
     return { success: false, error: error.message }
   }
 }
 
 /**
- * Update API key status
+ * Update admin API key status
  */
 export const updateAPIKeyStatus = async (status) => {
   try {
@@ -103,39 +112,83 @@ export const updateAPIKeyStatus = async (status) => {
     if (error) throw error
     return { success: true }
   } catch (error) {
-    console.error('Error updating API key status:', error)
+    console.error('Error updating admin API key status:', error)
     return { success: false, error: error.message }
   }
 }
 
 /**
- * Verify Gemini API key by making a test request
+ * Helper function to implement exponential backoff retry logic
+ */
+const retryWithBackoff = async (fn, maxRetries = 3, initialDelay = 1000) => {
+  for (let attempt = 0; attempt < maxRetries; attempt++) {
+    try {
+      return await fn()
+    } catch (error) {
+      // Check if it's a 503 error (temporary server overload)
+      const is503Error = error.message?.includes('503') || 
+                        error.message?.includes('high demand') ||
+                        error.message?.includes('temporarily unavailable')
+      
+      // Only retry on 503 errors, not on other errors
+      if (!is503Error || attempt === maxRetries - 1) {
+        throw error // Re-throw if not 503 or if final attempt
+      }
+      
+      // Calculate exponential backoff delay: 1s, 2s, 4s, etc.
+      const delay = initialDelay * Math.pow(2, attempt)
+      console.log(`503 error detected. Retrying in ${delay}ms... (Attempt ${attempt + 1}/${maxRetries})`)
+      
+      // Wait before retrying
+      await new Promise(resolve => setTimeout(resolve, delay))
+    }
+  }
+}
+
+/**
+ * Verify admin Gemini API key by making a test request (with retry logic)
  */
 export const verifyGeminiAPIKey = async (apiKey) => {
   try {
-    // Use dynamic import to avoid bundling Gemini SDK on client
-    const { GoogleGenerativeAI } = await import('@google/generative-ai')
-    
-    const genAI = new GoogleGenerativeAI(apiKey)
-    const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash-exp' })
-    
-    // Send a minimal test prompt
-    const result = await model.generateContent('Say "API key valid" if you can read this.')
-    const response = await result.response
-    const text = response.text()
-    
-    if (text) {
-      await updateAPIKeyStatus('active')
-      return { 
-        success: true, 
-        message: 'API key verified successfully',
-        response: text
+    // Use retry logic for 503 errors
+    const result = await retryWithBackoff(async () => {
+      // Use dynamic import to avoid bundling Gemini SDK on client
+      const { GoogleGenerativeAI } = await import('@google/generative-ai')
+      
+      const genAI = new GoogleGenerativeAI(apiKey)
+      const model = genAI.getGenerativeModel({ model: 'gemini-3.8-flash' })
+      
+      // Send a minimal test prompt
+      const result = await model.generateContent('Say "API key valid" if you can read this.')
+      const response = await result.response
+      const text = response.text()
+      
+      if (!text) {
+        throw new Error('Invalid response from API')
       }
+      
+      return { text }
+    }, 3, 1000) // 3 retries with 1 second initial delay
+    
+    // Success
+    await updateAPIKeyStatus('active')
+    return { 
+      success: true, 
+      message: 'Admin API key verified successfully',
+      response: result.text
     }
     
-    return { success: false, error: 'Invalid response from API' }
   } catch (error) {
-    console.error('API verification error:', error)
+    console.error('Admin API verification error:', error)
+    
+    // Handle 503 errors (service temporarily unavailable)
+    if (error.message?.includes('503') || error.message?.includes('high demand') || error.message?.includes('temporarily unavailable')) {
+      return { 
+        success: false, 
+        error: 'SERVICE_UNAVAILABLE',
+        message: 'Google Gemini API is temporarily experiencing high demand. Your API key was saved successfully. Please try verifying again in a few minutes.'
+      }
+    }
     
     // Handle specific error types
     if (error.message?.includes('API_KEY_INVALID') || error.message?.includes('invalid')) {
@@ -143,7 +196,7 @@ export const verifyGeminiAPIKey = async (apiKey) => {
       return { 
         success: false, 
         error: 'INVALID_API_KEY',
-        message: 'The API key is invalid or expired'
+        message: 'The admin API key is invalid or expired'
       }
     }
     
@@ -152,30 +205,31 @@ export const verifyGeminiAPIKey = async (apiKey) => {
       return { 
         success: false, 
         error: 'QUOTA_EXCEEDED',
-        message: 'API quota exceeded. Please use a new API key.'
+        message: 'Admin API quota exceeded. Please use a new API key.'
       }
     }
     
     return { 
       success: false, 
       error: 'VERIFICATION_FAILED',
-      message: error.message || 'Failed to verify API key'
+      message: error.message || 'Failed to verify admin API key'
     }
   }
 }
 
 /**
- * Send chat message to Gemini API
+ * Send chat message to Gemini API (Admin Assistant - Legacy)
+ * NOTE: For admin chat functionality. Consider deprecating in favor of admin-only features.
  */
 export const sendChatMessage = async (message, conversationHistory = []) => {
   try {
-    // Get API key
+    // Get admin API key
     const keyResult = await getGeminiAPIKey()
     if (!keyResult.success) {
       return { 
         success: false, 
         error: 'API_KEY_NOT_CONFIGURED',
-        message: 'Gemini API key is not configured. Please add an API key in settings.'
+        message: 'Admin Gemini API key is not configured. Please add an API key in settings.'
       }
     }
 
@@ -186,7 +240,7 @@ export const sendChatMessage = async (message, conversationHistory = []) => {
       return {
         success: false,
         error: 'QUOTA_EXCEEDED',
-        message: 'Free tier quota exhausted. Please update with a new API key.'
+        message: 'Admin free tier quota exhausted. Please update with a new API key.'
       }
     }
 
@@ -194,14 +248,14 @@ export const sendChatMessage = async (message, conversationHistory = []) => {
       return {
         success: false,
         error: 'INVALID_API_KEY',
-        message: 'The current API key is invalid. Please update with a new key.'
+        message: 'The current admin API key is invalid. Please update with a new key.'
       }
     }
 
     // Initialize Gemini
     const { GoogleGenerativeAI } = await import('@google/generative-ai')
     const genAI = new GoogleGenerativeAI(apiKey)
-    const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash-exp' })
+    const model = genAI.getGenerativeModel({ model: 'gemini-3.8-flash' })
 
     // Build conversation context
     const chat = model.startChat({
@@ -220,11 +274,12 @@ export const sendChatMessage = async (message, conversationHistory = []) => {
     const response = await result.response
     const text = response.text()
 
-    // Log usage
+    // Log usage with admin_assistant context
     await logAPIUsage({
       tokens_used: response.usageMetadata?.totalTokenCount || 0,
       status: 'success',
-      model: 'gemini-2.0-flash-exp'
+      model: 'gemini-3.8-flash',
+      context: ADMIN_CONTEXT.ASSISTANT
     })
 
     return {
@@ -234,20 +289,21 @@ export const sendChatMessage = async (message, conversationHistory = []) => {
     }
 
   } catch (error) {
-    console.error('Chat error:', error)
+    console.error('Admin chat error:', error)
 
     // Handle quota exceeded
     if (error.message?.includes('429') || error.message?.includes('RESOURCE_EXHAUSTED') || error.message?.includes('quota')) {
       await updateAPIKeyStatus('quota_exceeded')
       await logAPIUsage({
         status: 'quota_exceeded',
-        error_message: error.message
+        error_message: error.message,
+        context: ADMIN_CONTEXT.ASSISTANT
       })
       
       return {
         success: false,
         error: 'QUOTA_EXCEEDED',
-        message: 'Free tier quota exhausted. Please update with a new API key.'
+        message: 'Admin free tier quota exhausted. Please update with a new API key.'
       }
     }
 
@@ -256,20 +312,22 @@ export const sendChatMessage = async (message, conversationHistory = []) => {
       await updateAPIKeyStatus('invalid')
       await logAPIUsage({
         status: 'error',
-        error_message: 'Invalid API key'
+        error_message: 'Invalid API key',
+        context: ADMIN_CONTEXT.ASSISTANT
       })
       
       return {
         success: false,
         error: 'INVALID_API_KEY',
-        message: 'The API key is invalid. Please update with a valid key.'
+        message: 'The admin API key is invalid. Please update with a valid key.'
       }
     }
 
     // Generic error
     await logAPIUsage({
       status: 'error',
-      error_message: error.message
+      error_message: error.message,
+      context: ADMIN_CONTEXT.ASSISTANT
     })
 
     return {
@@ -281,7 +339,158 @@ export const sendChatMessage = async (message, conversationHistory = []) => {
 }
 
 /**
- * Log API usage for monitoring
+ * Generate AI explanation for a question using admin API key (with retry logic)
+ * This is the main function for platform-wide AI explanations
+ */
+export const generateQuestionExplanation = async (questionText, correctAnswer, options = []) => {
+  try {
+    // Get admin API key
+    const keyResult = await getGeminiAPIKey()
+    if (!keyResult.success) {
+      return { 
+        success: false, 
+        error: 'API_KEY_NOT_CONFIGURED',
+        message: 'Admin API key not configured. Please contact administrator.'
+      }
+    }
+
+    const { apiKey, status } = keyResult
+
+    // Check if key is in valid status
+    if (status === 'quota_exceeded') {
+      return {
+        success: false,
+        error: 'QUOTA_EXCEEDED',
+        message: 'Admin API quota exhausted. Please contact administrator.'
+      }
+    }
+
+    if (status === 'invalid') {
+      return {
+        success: false,
+        error: 'INVALID_API_KEY',
+        message: 'Admin API key is invalid. Please contact administrator.'
+      }
+    }
+
+    // Build the prompt for explanation
+    const optionsText = options.length > 0 
+      ? `\n\nOptions:\n${options.map((opt, idx) => `${String.fromCharCode(65 + idx)}) ${opt}`).join('\n')}`
+      : ''
+
+    const prompt = `You are an educational AI assistant. Explain why the following answer is correct for this question. Provide a clear, concise, and educational explanation.
+
+Question: ${questionText}${optionsText}
+
+Correct Answer: ${correctAnswer}
+
+Please provide:
+1. Why this answer is correct
+2. Key concepts involved
+3. Any important points to remember
+
+Keep the explanation clear and educational, suitable for students preparing for exams.`
+
+    // Use retry logic for 503 errors
+    const result = await retryWithBackoff(async () => {
+      // Initialize Gemini
+      const { GoogleGenerativeAI } = await import('@google/generative-ai')
+      const genAI = new GoogleGenerativeAI(apiKey)
+      const model = genAI.getGenerativeModel({ model: 'gemini-3.8-flash' })
+
+      // Generate explanation
+      const result = await model.generateContent(prompt)
+      const response = await result.response
+      const text = response.text()
+      
+      if (!text) {
+        throw new Error('Empty response from API')
+      }
+      
+      return { text, response }
+    }, 3, 1000) // 3 retries with 1 second initial delay
+
+    // Log usage with admin_explanations context
+    await logAPIUsage({
+      tokens_used: result.response.usageMetadata?.totalTokenCount || 0,
+      status: 'success',
+      model: 'gemini-3.8-flash',
+      context: ADMIN_CONTEXT.EXPLANATIONS
+    })
+
+    return {
+      success: true,
+      explanation: result.text,
+      tokensUsed: result.response.usageMetadata?.totalTokenCount || 0
+    }
+
+  } catch (error) {
+    console.error('Explanation generation error:', error)
+
+    // Handle 503 errors (service temporarily unavailable)
+    if (error.message?.includes('503') || error.message?.includes('high demand') || error.message?.includes('temporarily unavailable')) {
+      await logAPIUsage({
+        status: 'service_unavailable',
+        error_message: error.message,
+        context: ADMIN_CONTEXT.EXPLANATIONS
+      })
+      
+      return {
+        success: false,
+        error: 'SERVICE_UNAVAILABLE',
+        message: 'AI service is temporarily experiencing high demand. Please try again in a few moments.'
+      }
+    }
+
+    // Handle quota exceeded
+    if (error.message?.includes('429') || error.message?.includes('RESOURCE_EXHAUSTED') || error.message?.includes('quota')) {
+      await updateAPIKeyStatus('quota_exceeded')
+      await logAPIUsage({
+        status: 'quota_exceeded',
+        error_message: error.message,
+        context: ADMIN_CONTEXT.EXPLANATIONS
+      })
+      
+      return {
+        success: false,
+        error: 'QUOTA_EXCEEDED',
+        message: 'Admin API quota exhausted. Please try again later or contact administrator.'
+      }
+    }
+
+    // Handle invalid API key
+    if (error.message?.includes('API_KEY_INVALID') || error.message?.includes('invalid')) {
+      await updateAPIKeyStatus('invalid')
+      await logAPIUsage({
+        status: 'error',
+        error_message: 'Invalid API key',
+        context: ADMIN_CONTEXT.EXPLANATIONS
+      })
+      
+      return {
+        success: false,
+        error: 'INVALID_API_KEY',
+        message: 'Admin API key is invalid. Please contact administrator.'
+      }
+    }
+
+    // Generic error
+    await logAPIUsage({
+      status: 'error',
+      error_message: error.message,
+      context: ADMIN_CONTEXT.EXPLANATIONS
+    })
+
+    return {
+      success: false,
+      error: 'API_ERROR',
+      message: error.message || 'Failed to generate explanation. Please try again.'
+    }
+  }
+}
+
+/**
+ * Log API usage for monitoring (with context support)
  */
 const logAPIUsage = async (logData) => {
   try {
@@ -291,16 +500,17 @@ const logAPIUsage = async (logData) => {
       .from('ai_usage_logs')
       .insert({
         user_id: user?.id,
+        context: logData.context || ADMIN_CONTEXT.ASSISTANT, // Default to admin_assistant for backward compatibility
         ...logData,
         created_at: new Date().toISOString()
       })
   } catch (error) {
-    console.error('Error logging usage:', error)
+    console.error('Error logging admin API usage:', error)
   }
 }
 
 /**
- * Get API key status (masked for display)
+ * Get admin API key status (masked for display)
  */
 export const getAPIKeyStatus = async () => {
   try {
@@ -323,11 +533,19 @@ export const getAPIKeyStatus = async () => {
       lastUpdated: data?.updated_at
     }
   } catch (error) {
-    console.error('Error getting API key status:', error)
+    console.error('Error getting admin API key status:', error)
     return {
       success: false,
       hasKey: false,
       status: 'not_configured'
     }
   }
+}
+
+/**
+ * Check if admin has configured API key for explanations
+ */
+export const hasAdminAPIKey = async () => {
+  const status = await getAPIKeyStatus()
+  return status.hasKey && status.status === 'active'
 }
