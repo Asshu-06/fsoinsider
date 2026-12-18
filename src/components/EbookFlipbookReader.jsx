@@ -27,6 +27,7 @@ const EbookFlipbookReader = ({
   const [isMobile, setIsMobile] = useState(false)
   const [user, setUser] = useState(null)
   const [progressLoaded, setProgressLoaded] = useState(false)
+  const [isChangingPage, setIsChangingPage] = useState(false)
   
   // Page rendering cache with LRU eviction
   const [pageCache, setPageCache] = useState({})
@@ -131,12 +132,12 @@ const EbookFlipbookReader = ({
     }
   }, [user, ebookId])
 
-  // Load reading progress BEFORE setting initial page
+  // Load reading progress ONCE when component mounts
   useEffect(() => {
     if (user && ebookId && numPages > 0 && !progressLoaded) {
       loadReadingProgress()
     }
-  }, [user, ebookId, numPages, progressLoaded])
+  }, [numPages])  // Only depend on numPages, not user/ebookId to prevent re-runs
 
   // Handle URL hash navigation (#p=5)
   useEffect(() => {
@@ -153,82 +154,87 @@ const EbookFlipbookReader = ({
     }
   }, [numPages, progressLoaded])
 
-  // Update URL hash when page changes
-  useEffect(() => {
-    if (currentPage >= 0 && numPages > 0) {
-      window.history.replaceState(null, '', `#p=${currentPage + 1}`)
-    }
-  }, [currentPage, numPages])
+  // Update URL hash when page changes - DISABLED to prevent auto-scroll
+  // useEffect(() => {
+  //   if (currentPage >= 0 && numPages > 0) {
+  //     window.history.replaceState(null, '', `#p=${currentPage + 1}`)
+  //   }
+  // }, [currentPage, numPages])
 
-  // Save reading progress (debounced)
-  useEffect(() => {
-    if (user && ebookId && currentPage >= 0 && progressLoaded) {
-      if (saveProgressTimeoutRef.current) {
-        clearTimeout(saveProgressTimeoutRef.current)
-      }
-      
-      saveProgressTimeoutRef.current = setTimeout(() => {
-        saveReadingProgress()
-      }, 2000)
+  // Save reading progress (debounced) - MANUAL TRIGGER ONLY
+  const saveReadingProgress = async () => {
+    if (!user || !ebookId || !progressLoaded) return
+
+    try {
+      await supabase
+        .from('ebook_reading_progress')
+        .upsert({
+          user_id: user.id,
+          ebook_id: ebookId,
+          current_page: currentPage + 1,
+          total_pages: numPages,
+          last_read_at: new Date().toISOString()
+        }, {
+          onConflict: 'user_id,ebook_id'
+        })
+    } catch (err) {
+      console.error('Error saving reading progress:', err)
     }
+  }
+  
+  // Auto-save on page change with heavy debounce
+  useEffect(() => {
+    if (!progressLoaded) return
     
-    return () => {
-      if (saveProgressTimeoutRef.current) {
-        clearTimeout(saveProgressTimeoutRef.current)
-      }
-    }
-  }, [currentPage, user, ebookId, progressLoaded])
+    const timeoutId = setTimeout(() => {
+      saveReadingProgress()
+    }, 5000)  // 5 second delay
+    
+    return () => clearTimeout(timeoutId)
+  }, [currentPage])
 
-  // Keyboard navigation
+  // Keyboard navigation - DISABLED TO TEST
+  // useEffect(() => {
+  //   const handleKeyPress = (e) => {
+  //     if (isChangingPage) return
+  //     
+  //     if (e.key === 'ArrowLeft') {
+  //       e.preventDefault()
+  //       goToPreviousPage()
+  //     } else if (e.key === 'ArrowRight') {
+  //       e.preventDefault()
+  //       goToNextPage()
+  //     } else if (e.key === 'Home') {
+  //       e.preventDefault()
+  //       goToFirstPage()
+  //     } else if (e.key === 'End') {
+  //       e.preventDefault()
+  //       goToLastPage()
+  //     } else if (e.key === 'Escape' && isFullscreen) {
+  //       exitFullscreen()
+  //     } else if (e.key === '+' || e.key === '=') {
+  //       e.preventDefault()
+  //       handleZoomIn()
+  //     } else if (e.key === '-') {
+  //       e.preventDefault()
+  //       handleZoomOut()
+  //     } else if (e.key === '0') {
+  //       e.preventDefault()
+  //       setZoom(1)
+  //     }
+  //   }
+
+  //   window.addEventListener('keydown', handleKeyPress)
+  //   return () => window.removeEventListener('keydown', handleKeyPress)
+  // }, [currentPage, numPages, isFullscreen, zoom, isChangingPage])
+
+  // Render current page ONLY when explicitly needed
   useEffect(() => {
-    const handleKeyPress = (e) => {
-      if (e.key === 'ArrowLeft') {
-        e.preventDefault()
-        goToPreviousPage()
-      } else if (e.key === 'ArrowRight') {
-        e.preventDefault()
-        goToNextPage()
-      } else if (e.key === 'Home') {
-        e.preventDefault()
-        goToFirstPage()
-      } else if (e.key === 'End') {
-        e.preventDefault()
-        goToLastPage()
-      } else if (e.key === 'Escape' && isFullscreen) {
-        exitFullscreen()
-      } else if (e.key === '+' || e.key === '=') {
-        e.preventDefault()
-        handleZoomIn()
-      } else if (e.key === '-') {
-        e.preventDefault()
-        handleZoomOut()
-      } else if (e.key === '0') {
-        e.preventDefault()
-        setZoom(1)
-      }
-    }
-
-    window.addEventListener('keydown', handleKeyPress)
-    return () => window.removeEventListener('keydown', handleKeyPress)
-  }, [currentPage, numPages, isFullscreen, zoom])
-
-  // Preload nearby pages
-  useEffect(() => {
-    if (pdfDoc && currentPage >= 0) {
-      const pagesToPreload = []
-      
-      for (let i = -2; i <= 2; i++) {
-        const pageNum = currentPage + i
-        if (pageNum >= 0 && pageNum < numPages && !pageCache[pageNum]) {
-          pagesToPreload.push(pageNum)
-        }
-      }
-      
-      pagesToPreload.forEach(pageNum => {
-        renderPage(pageNum, false)
-      })
-    }
-  }, [currentPage, pdfDoc, numPages, pageCache])
+    if (!pdfDoc || currentPage < 0 || currentPage >= numPages) return
+    if (pageCache[currentPage]) return  // Already cached
+    
+    renderPage(currentPage, false)
+  }, [currentPage, pdfDoc, numPages])
 
   const loadBookmarks = async () => {
     try {
@@ -264,26 +270,6 @@ const EbookFlipbookReader = ({
     } catch (err) {
       console.error('Error loading reading progress:', err)
       setProgressLoaded(true)
-    }
-  }
-
-  const saveReadingProgress = async () => {
-    if (!user || !ebookId) return
-
-    try {
-      await supabase
-        .from('ebook_reading_progress')
-        .upsert({
-          user_id: user.id,
-          ebook_id: ebookId,
-          current_page: currentPage + 1,
-          total_pages: numPages,
-          last_read_at: new Date().toISOString()
-        }, {
-          onConflict: 'user_id,ebook_id'
-        })
-    } catch (err) {
-      console.error('Error saving reading progress:', err)
     }
   }
 
@@ -415,9 +401,11 @@ const EbookFlipbookReader = ({
   }, [pdfDoc, numPages, zoom, userEmail, isPurchased, pageCache, thumbnailCache, manageCacheSize])
 
   const goToPage = (page) => {
-    if (page >= 0 && page < numPages) {
-      setCurrentPage(page)
+    const targetPage = typeof page === 'number' ? page : parseInt(page)
+    if (isNaN(targetPage) || targetPage < 0 || targetPage >= numPages || targetPage === currentPage) {
+      return
     }
+    setCurrentPage(targetPage)
   }
 
   const goToPreviousPage = () => {
@@ -432,8 +420,17 @@ const EbookFlipbookReader = ({
     }
   }
 
-  const goToFirstPage = () => setCurrentPage(0)
-  const goToLastPage = () => setCurrentPage(numPages - 1)
+  const goToFirstPage = () => {
+    if (currentPage !== 0) {
+      setCurrentPage(0)
+    }
+  }
+  
+  const goToLastPage = () => {
+    if (currentPage !== numPages - 1) {
+      setCurrentPage(numPages - 1)
+    }
+  }
 
   const handleZoomIn = () => {
     if (zoom < 2) {
@@ -620,11 +617,6 @@ const EbookFlipbookReader = ({
                     ) : (
                       <div 
                         className="w-12 h-16 bg-gray-100 rounded flex items-center justify-center border border-gray-200"
-                        ref={(el) => {
-                          if (el && !thumbnailCache[pageNum]) {
-                            renderPage(pageNum, true)
-                          }
-                        }}
                       >
                         <Loader2 className="w-4 h-4 animate-spin text-[#062C45]" />
                       </div>
@@ -640,19 +632,27 @@ const EbookFlipbookReader = ({
           </div>
         )}
 
-        {/* PDF Display - Full width on mobile */}
-        <div className="flex-1 flex items-center justify-center overflow-auto bg-gray-100 p-0 md:p-4">
-          <div className="relative w-full h-full md:w-auto md:h-auto">
+        {/* PDF Display - Full width on mobile - stabilized container */}
+        <div className="flex-1 flex items-center justify-center overflow-hidden bg-gray-100 p-0 md:p-4" style={{ position: 'relative' }}>
+          <div className="relative w-full h-full md:w-auto md:h-auto flex items-center justify-center" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
             {pageCache[currentPage] ? (
-              <div className="relative h-full md:h-auto flex items-center justify-center">
+              <div className="relative h-full md:h-auto flex items-center justify-center w-full">
                 <img
+                  key={`page-img-${currentPage}`}
                   src={pageCache[currentPage]}
                   alt={`Page ${currentPage + 1}`}
                   className="w-full md:w-auto h-full md:h-auto md:max-h-[calc(100vh-180px)] object-contain select-none md:rounded-lg md:shadow-xl"
                   draggable={false}
+                  onLoad={() => {
+                    // Image loaded successfully - do nothing to prevent re-renders
+                  }}
                   style={{
                     userSelect: 'none',
-                    WebkitUserDrag: 'none'
+                    WebkitUserDrag: 'none',
+                    pointerEvents: 'none',
+                    maxWidth: '100%',
+                    maxHeight: '100%',
+                    objectFit: 'contain'
                   }}
                 />
               </div>
@@ -698,12 +698,19 @@ const EbookFlipbookReader = ({
               type="number"
               min="1"
               max={numPages}
-              value={currentPage + 1}
-              onChange={(e) => {
-                const page = parseInt(e.target.value) - 1
-                if (page >= 0 && page < numPages) {
-                  goToPage(page)
+              defaultValue={currentPage + 1}
+              key={currentPage}
+              onKeyPress={(e) => {
+                if (e.key === 'Enter') {
+                  const page = parseInt(e.target.value) - 1
+                  if (page >= 0 && page < numPages) {
+                    goToPage(page)
+                  }
+                  e.target.blur()
                 }
+              }}
+              onBlur={(e) => {
+                e.target.value = currentPage + 1
               }}
               className="w-12 md:w-20 px-1 md:px-2 py-1 bg-gray-50 border border-gray-300 rounded text-center text-xs md:text-sm focus:outline-none focus:border-[#062C45] focus:ring-2 focus:ring-[#062C45]/20 text-gray-700"
             />
@@ -791,11 +798,6 @@ const EbookFlipbookReader = ({
                     ) : (
                       <div 
                         className="w-full aspect-[3/4] bg-gray-100 rounded flex items-center justify-center border border-gray-200"
-                        ref={(el) => {
-                          if (el && !thumbnailCache[pageNum]) {
-                            renderPage(pageNum, true)
-                          }
-                        }}
                       >
                         <Loader2 className="w-4 h-4 animate-spin text-[#062C45]" />
                       </div>

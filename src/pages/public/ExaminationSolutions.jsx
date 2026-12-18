@@ -426,22 +426,7 @@ const ExaminationSolutions = () => {
                 </div>
               )}
 
-              {/* Explanation - Shows after reveal */}
-              {isRevealed && currentQuestion.explanation && (
-                <div className="mt-6 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-200">
-                  <div className="flex items-start gap-3">
-                    <Lightbulb className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
-                    <div className="flex-1">
-                      <div className="font-semibold text-blue-900 mb-2 flex items-center gap-2">
-                        <span>Explanation</span>
-                      </div>
-                      <div className="text-blue-800 text-sm leading-relaxed whitespace-pre-line">{currentQuestion.explanation}</div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* AI-powered Explanation - Shows after reveal (even if no manual explanation exists) */}
+              {/* AI-powered Explanation - Shows after reveal with manual explanation if available */}
               {isRevealed && (
                 <AIExplanation
                   questionText={currentQuestion.question_text}

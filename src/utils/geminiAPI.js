@@ -373,33 +373,42 @@ export const generateQuestionExplanation = async (questionText, correctAnswer, o
       }
     }
 
-    // Build the prompt for explanation
+    // Build a concise prompt for faster response
     const optionsText = options.length > 0 
-      ? `\n\nOptions:\n${options.map((opt, idx) => `${String.fromCharCode(65 + idx)}) ${opt}`).join('\n')}`
+      ? `\nOptions: ${options.map((opt, idx) => `${String.fromCharCode(65 + idx)}) ${opt}`).join(', ')}`
       : ''
 
-    const prompt = `You are an educational AI assistant. Explain why the following answer is correct for this question. Provide a clear, concise, and educational explanation.
+    const prompt = `Explain why this answer is correct. Be concise and clear.
 
-Question: ${questionText}${optionsText}
+Q: ${questionText}${optionsText}
+Answer: ${correctAnswer}
 
-Correct Answer: ${correctAnswer}
+Provide: 1) Why correct 2) Key concept 3) Key takeaway
 
-Please provide:
-1. Why this answer is correct
-2. Key concepts involved
-3. Any important points to remember
-
-Keep the explanation clear and educational, suitable for students preparing for exams.`
+Keep it brief (max 150 words).`
 
     // Use retry logic for 503 errors
     const result = await retryWithBackoff(async () => {
       // Initialize Gemini
       const { GoogleGenerativeAI } = await import('@google/generative-ai')
       const genAI = new GoogleGenerativeAI(apiKey)
-      const model = genAI.getGenerativeModel({ model: 'gemini-3.8-flash' })
+      const model = genAI.getGenerativeModel({ 
+        model: 'gemini-3.8-flash',
+        generationConfig: {
+          temperature: 0.7,
+          topK: 40,
+          topP: 0.95,
+          maxOutputTokens: 500, // Limit response length for faster replies
+        }
+      })
 
-      // Generate explanation
-      const result = await model.generateContent(prompt)
+      // Generate explanation with timeout
+      const result = await Promise.race([
+        model.generateContent(prompt),
+        new Promise((_, reject) => 
+          setTimeout(() => reject(new Error('Request timeout')), 15000) // 15 second timeout
+        )
+      ])
       const response = await result.response
       const text = response.text()
       

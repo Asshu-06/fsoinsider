@@ -12,7 +12,7 @@ const WebsiteSettings = () => {
     hero_badge: '',
     hero_heading: '',
     hero_highlight: '',
-    hero_features: ['Study Material', 'Exam Updates', 'Syllabus & Exam Pattern', 'FSSAI Updates'],
+    hero_features: ['Study Material', 'Mock Tests', 'Exam Updates', 'Syllabus & Exam Pattern', 'FSSAI Updates'],
     founder_name: '',
     founder_experience: '',
     founder_education: '',

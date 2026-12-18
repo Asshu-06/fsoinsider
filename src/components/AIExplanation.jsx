@@ -88,37 +88,45 @@ const AIExplanation = ({ questionText, correctAnswer, options = [], existingExpl
     showToast.success('Opening AI Chatbot with question context...')
   }
 
-  // If there's an existing manual explanation, show it
+  // If there's an existing manual explanation, show ONLY that with follow-up option
   if (existingExplanation && !showAI) {
     return (
-      <div className="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
-        <div className="flex items-start gap-2">
-          <Sparkles className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
-          <div className="flex-1">
-            <div className="font-medium text-blue-900 mb-1">Explanation</div>
-            <div className="text-blue-800 text-sm whitespace-pre-line">{existingExplanation}</div>
+      <div className="mt-4 space-y-3">
+        {/* Manual Explanation */}
+        <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
+          <div className="flex items-start gap-2">
+            <Sparkles className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
+            <div className="flex-1">
+              <div className="font-medium text-blue-900 mb-1">Explanation</div>
+              <div className="text-blue-800 text-sm whitespace-pre-line">{existingExplanation}</div>
+            </div>
           </div>
         </div>
-        
-        {/* Option to get AI explanation as well */}
-        <div className="mt-3 pt-3 border-t border-blue-200">
+
+        {/* Follow-up Question Section */}
+        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-4 border border-blue-200">
+          <div className="flex items-start gap-2 mb-3">
+            <Sparkles className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
+            <div className="flex-1">
+              <p className="text-sm font-semibold text-blue-900 mb-1">
+                Need a follow-up?
+              </p>
+              <p className="text-xs text-blue-700">
+                Ask personalized questions and get help from your AI assistant
+              </p>
+            </div>
+          </div>
+          
           <button
-            onClick={handleGenerateExplanation}
-            disabled={loading}
-            className="inline-flex items-center gap-2 px-3 py-1.5 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition disabled:opacity-50"
+            onClick={() => handleAskFollowUp(questionText, existingExplanation, correctAnswer, options)}
+            className="w-full px-4 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-medium rounded-lg hover:opacity-90 transition flex items-center justify-center gap-2"
           >
-            {loading ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Generating AI Explanation...
-              </>
-            ) : (
-              <>
-                <Sparkles className="w-4 h-4" />
-                Get AI Explanation
-              </>
-            )}
+            <Sparkles className="w-4 h-4" />
+            Go to AI Chatbot
           </button>
+          <p className="text-xs text-gray-600 mt-2 text-center">
+            💡 This will use your personal API key for personalized assistance
+          </p>
         </div>
       </div>
     )

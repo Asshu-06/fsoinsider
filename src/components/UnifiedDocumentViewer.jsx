@@ -715,10 +715,6 @@ const UnifiedDocumentViewer = ({
         <div 
           ref={scrollContainerRef}
           className="flex-1 overflow-auto bg-gray-100 p-6"
-          style={{
-            willChange: 'scroll-position', // Performance optimization for scrolling
-            scrollBehavior: 'smooth'
-          }}
         >
           {/* PDF Display */}
           {fileType === 'pdf' && viewMode === 'single' && (
@@ -865,13 +861,9 @@ const UnifiedDocumentViewer = ({
                     data-page-num={pageNum}
                     className="bg-white shadow-lg rounded-lg relative"
                     style={{
-                      transform: `scale(${zoom})`,
-                      transformOrigin: 'top center',
                       marginBottom: `${zoom !== 1 ? (zoom - 1) * 50 : 24}px`, // Add 24px spacing between pages
                       minWidth: hasImage ? 'auto' : `${placeholderWidth * zoom}px`,
-                      minHeight: hasImage ? 'auto' : `${placeholderHeight * zoom}px`,
-                      willChange: 'transform', // GPU acceleration
-                      backfaceVisibility: 'hidden' // Prevent flickering
+                      minHeight: hasImage ? 'auto' : `${placeholderHeight * zoom}px`
                     }}
                   >
                     {hasImage ? (
@@ -885,7 +877,9 @@ const UnifiedDocumentViewer = ({
                           decoding="async" // Async image decoding
                           style={{
                             imageRendering: 'auto', // Better rendering for high quality
-                            filter: locked ? 'blur(8px) brightness(0.7)' : 'none'
+                            filter: locked ? 'blur(8px) brightness(0.7)' : 'none',
+                            transform: `scale(${zoom})`,
+                            transformOrigin: 'center center'
                           }}
                         />
                         

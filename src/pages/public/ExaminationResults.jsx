@@ -896,25 +896,12 @@ const ExaminationResults = () => {
                   {/* Show explanation and AI explanation when revealed */}
                   {isRevealed && (
                     <div className="mt-4 ml-9">
-                      {/* Manual explanation if available */}
-                      {question.explanation && (
-                        <div className="p-4 bg-blue-50 rounded-lg border border-blue-200 mb-4">
-                          <div className="flex items-start gap-2">
-                            <TrendingUp className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
-                            <div>
-                              <div className="font-medium text-blue-900 mb-1">Explanation</div>
-                              <div className="text-blue-800 text-sm whitespace-pre-line">{question.explanation}</div>
-                            </div>
-                          </div>
-                        </div>
-                      )}
-
-                      {/* AI-powered explanation */}
+                      {/* AI-powered explanation - will show manual explanation if available */}
                       <AIExplanation
                         questionText={question.question_text}
                         correctAnswer={correctAnswers[question.id]}
                         options={question.options?.map(opt => opt.option_text) || []}
-                        existingExplanation={null} // Don't duplicate, we show it above
+                        existingExplanation={question.explanation} // Pass manual explanation to AIExplanation
                       />
                     </div>
                   )}

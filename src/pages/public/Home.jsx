@@ -168,6 +168,14 @@ const Home = () => {
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
                     </svg>
                   </div>
+                  <span className="text-[14px] md:text-[15px] font-bold text-[#003366]">Mock Tests</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="w-6 h-6 rounded-full bg-[#FF6B35] flex items-center justify-center flex-shrink-0">
+                    <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                    </svg>
+                  </div>
                   <span className="text-[14px] md:text-[15px] font-bold text-[#003366]">Exam Updates</span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -214,8 +222,8 @@ const Home = () => {
 
             {/* Right Image Section - Image Left-Center of Circle */}
             <div className="relative h-full flex items-center justify-center py-0 overflow-visible">
-              {/* Large Yellow Circle Background - Reduced Size */}
-              <div className="absolute top-1/2 right-[5%] md:right-[10%] -translate-y-1/2 w-[350px] h-[350px] md:w-[420px] md:h-[420px] lg:w-[460px] lg:h-[460px] bg-gradient-to-br from-[#FFE082] to-[#FFDB6D] rounded-full shadow-2xl"></div>
+              {/* Large Yellow Circle Background - Reduced Opacity */}
+              <div className="absolute top-1/2 right-[5%] md:right-[10%] -translate-y-1/2 w-[350px] h-[350px] md:w-[420px] md:h-[420px] lg:w-[460px] lg:h-[460px] bg-gradient-to-br from-[#FFE082] to-[#FFDB6D] rounded-full shadow-2xl opacity-40"></div>
               
               {/* Founder Image - Original Colors */}
               {(settings.founder_image_url || settings.hero_image_url) && (
@@ -233,9 +241,9 @@ const Home = () => {
                 </div>
               )}
               
-              {/* Founder Info Card - Top Right - Handwritten Style */}
+              {/* Founder Info Card - Top Right */}
               <div className="absolute top-4 md:top-8 right-0 md:right-4 lg:right-8 z-20 max-w-[240px]">
-                <h3 className="text-[26px] md:text-[32px] font-bold text-[#2C3E50] leading-tight mb-3" style={{ fontFamily: "'Brush Script MT', 'Lucida Handwriting', cursive" }}>
+                <h3 className="text-[26px] md:text-[32px] font-bold text-[#2C3E50] leading-tight mb-3">
                   {settings.founder_name || 'Kalpana Yadav'}
                 </h3>
                 <p className="text-[12px] md:text-[13px] font-semibold text-[#2C3E50] leading-relaxed">
@@ -245,7 +253,7 @@ const Home = () => {
                   6+ Years of Experience
                 </p>
                 <p className="text-[12px] md:text-[13px] font-semibold text-[#2C3E50] leading-relaxed">
-                  B.Tech Food Technology|JDU
+                  B.Tech Food Technology|DU
                 </p>
                 <p className="text-[12px] md:text-[13px] font-semibold text-[#2C3E50] leading-relaxed">
                   M.tech Food Engineering|NIFTEM

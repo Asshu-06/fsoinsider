@@ -6,18 +6,26 @@ import 'react-pdf/dist/Page/TextLayer.css'
 import { supabase } from '../lib/supabase'
 import { showToast } from '../utils/toast'
 
-// Set up PDF.js worker
-pdfjs.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`
+// Set up PDF.js worker with error handling
+try {
+  pdfjs.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`
+} catch (error) {
+  console.error('Failed to set PDF worker:', error)
+}
 
 const ProtectedPDFViewer = ({ pdfUrl, ebookTitle, ebookId, purchaseId, previewPages = 0, previewType = 'pages', totalPages = 0, onClose }) => {
   const [numPages, setNumPages] = useState(null)
   const [pageNumber, setPageNumber] = useState(1)
-  const [scale, setScale] = useState(1.5)
+  const [scale, setScale] = useState(1.0)  // Reduced from 1.2 to 1.0
   const [loading, setLoading] = useState(true)
   const [sessionValid, setSessionValid] = useState(true)
   const [pdfBlob, setPdfBlob] = useState(null)
+  const [error, setError] = useState(null)
+  const [renderedPages, setRenderedPages] = useState({})  // Cache for rendered pages
   const sessionCheckInterval = useRef(null)
   const viewerRef = useRef(null)
+  const documentRef = useRef(null)
+  const pageCanvasRef = useRef(null)
 
   useEffect(() => {
     // Load PDF
@@ -75,7 +83,20 @@ const ProtectedPDFViewer = ({ pdfUrl, ebookTitle, ebookId, purchaseId, previewPa
       
       // Revoke blob URL to free memory
       if (pdfBlob) {
-        URL.revokeObjectURL(pdfBlob)
+        try {
+          URL.revokeObjectURL(pdfBlob)
+        } catch (err) {
+          console.error('Error revoking blob URL:', err)
+        }
+      }
+      
+      // Clean up document reference
+      if (documentRef.current) {
+        try {
+          documentRef.current.destroy()
+        } catch (err) {
+          console.error('Error destroying PDF document:', err)
+        }
       }
     }
   }, [])
@@ -83,6 +104,7 @@ const ProtectedPDFViewer = ({ pdfUrl, ebookTitle, ebookId, purchaseId, previewPa
   const loadProtectedPDF = async () => {
     try {
       setLoading(true)
+      setError(null)
       
       let fetchUrl = pdfUrl
 
@@ -97,15 +119,30 @@ const ProtectedPDFViewer = ({ pdfUrl, ebookTitle, ebookId, purchaseId, previewPa
       }
 
       // Fetch PDF as blob to prevent direct URL access
-      const response = await fetch(fetchUrl)
-      if (!response.ok) throw new Error('Failed to load PDF')
+      const response = await fetch(fetchUrl, {
+        method: 'GET',
+        headers: {
+          'Cache-Control': 'no-cache'
+        }
+      })
+      
+      if (!response.ok) {
+        throw new Error(`Failed to load PDF: ${response.status} ${response.statusText}`)
+      }
       
       const blob = await response.blob()
+      
+      // Validate blob
+      if (!blob || blob.size === 0) {
+        throw new Error('PDF file is empty or corrupted')
+      }
+      
       const blobUrl = URL.createObjectURL(blob)
       setPdfBlob(blobUrl)
       
     } catch (error) {
       console.error('Error loading PDF:', error)
+      setError(error.message || 'Failed to load PDF')
       showToast.error('Failed to load PDF. Please try again.')
     } finally {
       setLoading(false)
@@ -173,9 +210,22 @@ const ProtectedPDFViewer = ({ pdfUrl, ebookTitle, ebookId, purchaseId, previewPa
     }
   }
 
-  const onDocumentLoadSuccess = ({ numPages }) => {
-    setNumPages(numPages)
+  const onDocumentLoadSuccess = ({ numPages: loadedNumPages }) => {
+    try {
+      setNumPages(loadedNumPages)
+      setLoading(false)
+      setError(null)
+    } catch (err) {
+      console.error('Error on document load success:', err)
+      setError('Failed to process PDF')
+    }
+  }
+  
+  const onDocumentLoadError = (error) => {
+    console.error('PDF Document load error:', error)
+    setError('Failed to load PDF document. Please try refreshing the page.')
     setLoading(false)
+    showToast.error('Failed to load PDF. Please try again.')
   }
 
   const goToPrevPage = () => {
@@ -193,10 +243,10 @@ const ProtectedPDFViewer = ({ pdfUrl, ebookTitle, ebookId, purchaseId, previewPa
       effectiveLimit = Math.floor((previewPages / 100) * totalPages)
     }
     
-    // Check if preview limit applies
+    // Check if preview limit applies - don't change page number
     if (effectiveLimit > 0 && pageNumber >= effectiveLimit) {
       showToast.warning(`Preview limited to ${effectiveLimit} pages${previewType === 'percentage' ? ` (${previewPages}%)` : ''}. Purchase to read more.`)
-      return
+      return  // Stop here, don't change state
     }
     
     if (pageNumber < numPages) {
@@ -210,7 +260,7 @@ const ProtectedPDFViewer = ({ pdfUrl, ebookTitle, ebookId, purchaseId, previewPa
     const pageNum = parseInt(page)
     if (isNaN(pageNum) || pageNum < 1 || pageNum > numPages) {
       showToast.error('Invalid page number')
-      return
+      return  // Don't change state
     }
 
     // Calculate effective preview limit
@@ -219,14 +269,22 @@ const ProtectedPDFViewer = ({ pdfUrl, ebookTitle, ebookId, purchaseId, previewPa
       effectiveLimit = Math.floor((previewPages / 100) * totalPages)
     }
     
-    // Check if preview limit applies
+    // Check if preview limit applies - don't change page number
     if (effectiveLimit > 0 && pageNum > effectiveLimit) {
       showToast.warning(`Preview limited to ${effectiveLimit} pages. Purchase to read more.`)
-      return
+      return  // Stop here, don't change state
     }
 
     setPageNumber(pageNum)
     logReadingActivity(pageNum)
+  }
+
+  const handlePageInputChange = (e) => {
+    // Allow typing but don't navigate yet
+    const value = e.target.value
+    if (value === '' || /^\d+$/.test(value)) {
+      // Just update the input, don't change page yet
+    }
   }
 
   const handlePageInputKeyPress = (e) => {
@@ -236,9 +294,14 @@ const ProtectedPDFViewer = ({ pdfUrl, ebookTitle, ebookId, purchaseId, previewPa
     }
   }
 
+  const handlePageInputBlur = (e) => {
+    // Reset input to current page on blur
+    e.target.value = pageNumber
+  }
+
   const handleZoomIn = () => {
-    if (scale < 2.0) {
-      setScale(prev => Math.min(prev + 0.1, 2.0))
+    if (scale < 1.5) {  // Reduced max from 2.0 to 1.5
+      setScale(prev => Math.min(prev + 0.1, 1.5))
     }
   }
 
@@ -307,9 +370,10 @@ const ProtectedPDFViewer = ({ pdfUrl, ebookTitle, ebookId, purchaseId, previewPa
               type="number"
               min="1"
               max={numPages || 1}
-              value={pageNumber}
-              onChange={(e) => goToPage(e.target.value)}
+              defaultValue={pageNumber}
+              key={pageNumber}
               onKeyPress={handlePageInputKeyPress}
+              onBlur={handlePageInputBlur}
               className="w-16 px-2 py-1 bg-gray-700 text-white border border-gray-600 rounded text-center focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
             <span className="text-sm">of {numPages || '...'}</span>
@@ -354,7 +418,7 @@ const ProtectedPDFViewer = ({ pdfUrl, ebookTitle, ebookId, purchaseId, previewPa
           
           <button
             onClick={handleZoomIn}
-            disabled={scale >= 2.0}
+            disabled={scale >= 1.5}
             className="p-2 hover:bg-gray-700 rounded disabled:opacity-50"
           >
             <ZoomIn className="w-5 h-5" />
@@ -370,45 +434,113 @@ const ProtectedPDFViewer = ({ pdfUrl, ebookTitle, ebookId, purchaseId, previewPa
       </div>
 
       {/* PDF Viewer */}
-      <div className="flex-1 overflow-auto bg-white flex items-center justify-center select-none p-4">
-        {loading ? (
-          <div className="text-gray-900 text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gray-900 mx-auto mb-4"></div>
-            <p>Loading protected content...</p>
-          </div>
-        ) : pdfBlob ? (
-          <div className="pdf-container shadow-2xl" style={{ userSelect: 'none', WebkitUserSelect: 'none' }}>
-            <Document
-              file={pdfBlob}
-              onLoadSuccess={onDocumentLoadSuccess}
-              onLoadError={(error) => {
-                console.error('PDF load error:', error)
-                showToast.error('Failed to load PDF')
-              }}
-            >
-              <Page
-                pageNumber={pageNumber}
-                scale={scale}
-                renderTextLayer={false} // Disable text layer to prevent selection
-                renderAnnotationLayer={true}
-                renderMode="canvas"
-                devicePixelRatio={window.devicePixelRatio || 2} // Use device pixel ratio for crisp rendering
-              />
-            </Document>
-          </div>
-        ) : (
-          <div className="text-gray-900 text-center">
-            <p>Failed to load PDF</p>
+      <div className="flex-1 overflow-auto bg-gray-100 select-none">
+        <div className="flex items-start justify-center p-4 min-h-full">
+          {loading ? (
+            <div className="text-gray-900 text-center py-8">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4"></div>
+              <p className="text-lg font-medium">Loading protected content...</p>
+              <p className="text-sm text-gray-500 mt-2">Please wait...</p>
+            </div>
+          ) : error ? (
+            <div className="text-center bg-white p-8 rounded-lg shadow-lg max-w-md">
+              <AlertTriangle className="w-16 h-16 text-red-600 mx-auto mb-4" />
+              <h3 className="text-xl font-bold text-gray-900 mb-2">Failed to Load PDF</h3>
+              <p className="text-gray-600 mb-4">{error}</p>
+              <button
+                onClick={loadProtectedPDF}
+                className="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition"
+              >
+                Try Again
+              </button>
+            </div>
+          ) : pdfBlob ? (
+            <div className="pdf-container shadow-2xl" style={{ userSelect: 'none', WebkitUserSelect: 'none' }}>
+              <Document
+                file={pdfBlob}
+                onLoadSuccess={onDocumentLoadSuccess}
+                onLoadError={onDocumentLoadError}
+                loading={
+                  <div className="text-gray-900 text-center py-8">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600 mx-auto mb-2"></div>
+                    <p>Loading document...</p>
+                  </div>
+                }
+                error={
+                  <div className="text-center bg-white p-6 rounded-lg">
+                    <AlertTriangle className="w-12 h-12 text-red-600 mx-auto mb-2" />
+                    <p className="text-red-600">Error loading PDF</p>
+                  </div>
+                }
+                options={{
+                  cMapUrl: `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/cmaps/`,
+                  cMapPacked: true,
+                  standardFontDataUrl: `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/standard_fonts/`,
+                  // Memory optimization options
+                  maxImageSize: 1024 * 1024,  // Limit image size to 1MB
+                  disableFontFace: false,
+                  disableStream: false,
+                }}
+              >
+                <Page
+                  key={`page_${pageNumber}`}
+                  pageNumber={pageNumber}
+                  scale={scale}
+                  renderTextLayer={false}
+                  renderAnnotationLayer={false}
+                  renderMode="canvas"
+                  width={Math.min(window.innerWidth * 0.9, 800)}  // Limit canvas width
+                  loading={
+                    <div className="flex items-center justify-center h-96">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600"></div>
+                    </div>
+                  }
+                  error={
+                    <div className="text-center p-6">
+                      <AlertTriangle className="w-12 h-12 text-red-600 mx-auto mb-2" />
+                      <p className="text-red-600">Error rendering page</p>
+                      <p className="text-sm text-gray-500 mt-2">Try reducing zoom level or reloading</p>
+                    </div>
+                  }
+                  onRenderSuccess={() => {
+                    // Force garbage collection hint
+                    if (window.gc) {
+                      setTimeout(() => window.gc(), 100)
+                    }
+                  }}
+                />
+              </Document>
+            </div>
+          ) : (
+            <div className="text-gray-900 text-center bg-white p-8 rounded-lg shadow-lg">
+              <AlertTriangle className="w-12 h-12 text-yellow-600 mx-auto mb-4" />
+              <p>No PDF loaded</p>
+              <button
+                onClick={loadProtectedPDF}
+                className="mt-4 px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition"
+              >
+                Reload PDF
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Footer Warning */}
+      <div className="bg-gradient-to-r from-red-900 to-red-800 text-white px-4 py-2 flex items-center justify-between text-xs">
+        <div className="flex items-center gap-2">
+          <Shield className="w-4 h-4" />
+          <span>🔒 This content is protected. Copying, downloading, and sharing are prohibited and monitored.</span>
+        </div>
+        {numPages && numPages > 50 && (
+          <div className="text-yellow-300 flex items-center gap-1">
+            <AlertTriangle className="w-3 h-3" />
+            <span>Large PDF: Use zoom carefully</span>
           </div>
         )}
       </div>
 
-      {/* Footer Warning */}
-      <div className="bg-red-900 text-white p-2 text-center text-xs">
-        🔒 This content is protected. Copying, downloading, and sharing are prohibited and monitored.
-      </div>
-
-      {/* CSS to disable selection */}
+      {/* CSS to disable selection and prevent scroll issues */}
       <style jsx>{`
         .pdf-container * {
           user-select: none !important;
@@ -423,6 +555,17 @@ const ProtectedPDFViewer = ({ pdfUrl, ebookTitle, ebookId, purchaseId, previewPa
         
         .react-pdf__Page__canvas {
           pointer-events: none !important;
+          display: block !important;
+        }
+        
+        .react-pdf__Page {
+          position: relative !important;
+        }
+        
+        .react-pdf__Document {
+          display: flex !important;
+          flex-direction: column !important;
+          align-items: center !important;
         }
       `}</style>
     </div>

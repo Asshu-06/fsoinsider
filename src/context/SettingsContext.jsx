@@ -14,7 +14,7 @@ const DEFAULTS = {
   hero_heading: 'Your Trusted Resource for',
   hero_highlight: 'FSO Exam Preparation',
   hero_subtitle: 'Comprehensive study materials, mock tests, and expert guidance for Food Safety Officers',
-  hero_features: ['Study Material', 'Exam Updates', 'Syllabus & Exam Pattern', 'FSSAI Updates'],
+  hero_features: ['Study Material', 'Mock Tests', 'Exam Updates', 'Syllabus & Exam Pattern', 'FSSAI Updates'],
   founder_name: '',
   founder_experience: '',
   founder_education: '',
