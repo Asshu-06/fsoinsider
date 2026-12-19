@@ -15,6 +15,7 @@ const EbookDetail = () => {
   const [selectedImage, setSelectedImage] = useState(null)
   const [showPDFPreview, setShowPDFPreview] = useState(false)
   const [addingToCart, setAddingToCart] = useState(false)
+  const [hasFullAccess, setHasFullAccess] = useState(false)
 
   useEffect(() => {
     fetchEbook()
@@ -52,6 +53,33 @@ const EbookDetail = () => {
       
       setEbook(data)
       setSelectedImage(data.featured_image_url || data.cover_image_url)
+
+      // Free ebooks and completed purchases can open the complete PDF. The
+      // RPC also includes bundle access when that feature is enabled.
+      if (data.is_free) {
+        setHasFullAccess(true)
+      } else {
+        const { data: { user } } = await supabase.auth.getUser()
+        if (user) {
+          const { data: access, error: accessError } = await supabase.rpc('user_has_ebook_access', {
+            p_user_id: user.id,
+            p_ebook_id: data.id,
+          })
+
+          if (!accessError) {
+            setHasFullAccess(Boolean(access))
+          } else {
+            const { data: purchase } = await supabase
+              .from('purchases')
+              .select('id')
+              .eq('user_id', user.id)
+              .eq('ebook_id', data.id)
+              .eq('payment_status', 'completed')
+              .maybeSingle()
+            setHasFullAccess(Boolean(purchase))
+          }
+        }
+      }
     } catch (error) {
       console.error('Error fetching ebook:', error)
     } finally {
@@ -370,7 +398,7 @@ const EbookDetail = () => {
           pdfUrl={ebook.pdf_url}
           isOpen={showPDFPreview}
           onClose={() => setShowPDFPreview(false)}
-          previewMode={ebook.is_free ? "full" : "limited"}
+          previewMode={hasFullAccess ? "full" : "limited"}
           previewPages={ebook.preview_pages || 0}
           previewType={ebook.preview_type || 'pages'}
         />
