@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { ArrowLeft, PlayCircle, CheckCircle, Clock, Lock, Loader2 } from 'lucide-react'
+import { ArrowLeft, PlayCircle, CheckCircle, Clock, Lock, Loader2, BookOpen, FileText, ExternalLink } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { showToast } from '../../utils/toast'
 
@@ -15,6 +15,8 @@ const CourseViewer = () => {
   const [currentVideo, setCurrentVideo] = useState(null)
   const [videoProgress, setVideoProgress] = useState({})
   const [courseProgress, setCourseProgress] = useState(null)
+  const [ebooks, setEbooks] = useState([])
+  const [examinations, setExaminations] = useState([])
   const [loading, setLoading] = useState(true)
   const [hasPurchased, setHasPurchased] = useState(false)
   const [user, setUser] = useState(null)
@@ -77,6 +79,7 @@ const CourseViewer = () => {
       await Promise.all([
         fetchCourseDetails(),
         fetchCourseVideos(),
+        fetchCourseResources(),
         fetchUserProgress(user.id)
       ])
     } catch (error) {
@@ -123,6 +126,22 @@ const CourseViewer = () => {
     } catch (error) {
       console.error('Error fetching videos:', error)
       showToast.error('Failed to load course videos')
+    }
+  }
+
+  const fetchCourseResources = async () => {
+    try {
+      const [ebooksResult, examinationsResult] = await Promise.all([
+        supabase.from('course_ebooks').select('id, order_index, ebooks(id, title, description, cover_image_url, featured_image_url, pdf_url)').eq('course_id', courseId).order('order_index'),
+        supabase.from('course_examinations').select('id, order_index, examinations(id, title, description, duration_minutes, total_marks, published)').eq('course_id', courseId).order('order_index')
+      ])
+      if (ebooksResult.error) throw ebooksResult.error
+      if (examinationsResult.error) throw examinationsResult.error
+      setEbooks(ebooksResult.data || [])
+      setExaminations(examinationsResult.data || [])
+    } catch (error) {
+      console.error('Error fetching course resources:', error)
+      showToast.error('Failed to load course resources')
     }
   }
 
@@ -503,6 +522,37 @@ const CourseViewer = () => {
             </div>
           </div>
         </div>
+
+        {(ebooks.length > 0 || examinations.length > 0) && (
+          <div className="mt-6 grid md:grid-cols-2 gap-6">
+            {ebooks.length > 0 && (
+              <div className="bg-white rounded-lg shadow-lg p-5">
+                <div className="flex items-center gap-2 mb-4"><BookOpen className="w-5 h-5 text-purple-600" /><h3 className="text-lg font-bold text-gray-900">Course ebooks / PDFs</h3></div>
+                <div className="space-y-3">
+                  {ebooks.map(item => (
+                    <div key={item.id} className="flex items-center justify-between gap-3 border rounded-lg p-3">
+                      <div className="min-w-0"><p className="font-medium text-gray-900 truncate">{item.ebooks?.title}</p><p className="text-xs text-gray-500">Included with this course</p></div>
+                      <Link to={`/ebooks/${item.ebooks?.id}`} className="flex-shrink-0 inline-flex items-center gap-1 text-sm text-purple-600">Open <ExternalLink className="w-3 h-3" /></Link>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            {examinations.length > 0 && (
+              <div className="bg-white rounded-lg shadow-lg p-5">
+                <div className="flex items-center gap-2 mb-4"><FileText className="w-5 h-5 text-blue-600" /><h3 className="text-lg font-bold text-gray-900">Course mock tests</h3></div>
+                <div className="space-y-3">
+                  {examinations.map(item => (
+                    <div key={item.id} className="flex items-center justify-between gap-3 border rounded-lg p-3">
+                      <div className="min-w-0"><p className="font-medium text-gray-900 truncate">{item.examinations?.title}</p><p className="text-xs text-gray-500">{item.examinations?.duration_minutes || 0} minutes · {item.examinations?.total_marks || 0} marks</p></div>
+                      <Link to={`/examinations/${item.examinations?.id}`} className="flex-shrink-0 inline-flex items-center gap-1 text-sm text-blue-600">Start <ExternalLink className="w-3 h-3" /></Link>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   )

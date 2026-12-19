@@ -89,6 +89,7 @@ import CreateExaminationBundle from './pages/admin/CreateExaminationBundle'
 import ManageBundleExams from './pages/admin/ManageBundleExams'
 import BundleCategories from './pages/admin/BundleCategories'
 import CourseVideos from './pages/admin/CourseVideos'
+import CourseContent from './pages/admin/CourseContent'
 import Coupons from './pages/admin/Coupons'
 import AISettings from './pages/admin/AISettings'
 import AIAssistant from './pages/admin/AIAssistant'
@@ -214,6 +215,7 @@ function App() {
           <Route index element={<Dashboard />} />
           <Route path="course-categories" element={<CourseCategories />} />
           <Route path="courses" element={<AdminCourses />} />
+          <Route path="courses/:courseId/content" element={<CourseContent />} />
           <Route path="courses/:courseId/videos" element={<CourseVideos />} />
           <Route path="vacancy-alerts" element={<VacancyAlertsManagement />} />
           <Route path="fssai-updates" element={<FSSAIUpdates />} />

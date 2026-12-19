@@ -66,9 +66,9 @@ const EbookDetail = () => {
             p_ebook_id: data.id,
           })
 
-          if (!accessError) {
-            setHasFullAccess(Boolean(access))
-          } else {
+          let hasAccess = !accessError && Boolean(access)
+
+          if (!hasAccess) {
             const { data: purchase } = await supabase
               .from('purchases')
               .select('id')
@@ -76,8 +76,31 @@ const EbookDetail = () => {
               .eq('ebook_id', data.id)
               .eq('payment_status', 'completed')
               .maybeSingle()
-            setHasFullAccess(Boolean(purchase))
+            hasAccess = Boolean(purchase)
           }
+
+          // Course purchases also unlock ebooks directly attached to that course.
+          if (!hasAccess) {
+            const { data: courseLinks } = await supabase
+              .from('course_ebooks')
+              .select('course_id')
+              .eq('ebook_id', data.id)
+
+            const courseIds = (courseLinks || []).map(link => link.course_id)
+            if (courseIds.length > 0) {
+              const { data: coursePurchase } = await supabase
+                .from('purchases')
+                .select('id')
+                .eq('user_id', user.id)
+                .in('course_id', courseIds)
+                .eq('payment_status', 'completed')
+                .limit(1)
+                .maybeSingle()
+              hasAccess = Boolean(coursePurchase)
+            }
+          }
+
+          setHasFullAccess(hasAccess)
         }
       }
     } catch (error) {

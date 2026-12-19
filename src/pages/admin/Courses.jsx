@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Plus, Search, Edit, Trash2, Upload, Eye, EyeOff, X, Video } from 'lucide-react'
+import { Plus, Search, Edit, Trash2, Upload, Eye, EyeOff, X, Video, BookOpen } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 
@@ -464,6 +464,13 @@ const Courses = () => {
                     {formatDate(course.created_at)}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right">
+                    <button
+                      onClick={() => navigate(`/admin/courses/${course.id}/content`)}
+                      className="text-green-600 hover:text-green-900 mr-3"
+                      title="Manage Course Content"
+                    >
+                      <BookOpen className="w-5 h-5" />
+                    </button>
                     <button
                       onClick={() => navigate(`/admin/courses/${course.id}/videos`)}
                       className="text-purple-600 hover:text-purple-900 mr-3"

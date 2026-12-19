@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Book, Download, Eye, ArrowLeft, Loader2, CheckCircle } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
-import UnifiedDocumentViewer from '../../components/UnifiedDocumentViewer'
+import PDFPreview from '../../components/PDFPreview'
 import { showToast } from '../../utils/toast'
 
 const MyBooks = () => {
@@ -516,12 +516,13 @@ const MyBooks = () => {
         </section>
       )}
 
-      {/* Unified Document Viewer */}
+      {/* Same ebook reader used by the ebook detail page */}
       {viewingPDF && (
-        <UnifiedDocumentViewer
-          fileUrl={viewingPDF.pdfUrl}
-          fileType="pdf"
-          title={viewingPDF.title}
+        <PDFPreview
+          pdfUrl={viewingPDF.pdfUrl}
+          fileName={`${viewingPDF.title}.pdf`}
+          isOpen
+          previewMode="full"
           onClose={() => setViewingPDF(null)}
         />
       )}
