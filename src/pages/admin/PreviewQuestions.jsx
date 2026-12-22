@@ -65,6 +65,7 @@ const PreviewQuestions = () => {
         optionD: q.exam_question_options.find(o => o.option_key === 'D')?.option_text || '',
         correctAnswer: q.exam_answer_keys[0]?.correct_option || '',
         explanation: q.explanation || '',
+        subject: q.subject || 'General',
         displayOrder: q.display_order,
         hasError: false,
         errorMessage: ''
@@ -104,6 +105,7 @@ const PreviewQuestions = () => {
       optionD: '',
       correctAnswer: '',
       explanation: '',
+      subject: 'General',
       displayOrder: questions.length + 1,
       hasError: true,
       errorMessage: 'New question - please fill in all fields'
@@ -211,6 +213,7 @@ const PreviewQuestions = () => {
             question_number: q.questionNumber,
             question_text: q.questionText,
             explanation: q.explanation || null,
+            subject: q.subject?.trim() || 'General',
             marks: examination.marks_per_question,
             display_order: q.displayOrder
           }])
@@ -429,6 +432,17 @@ const PreviewQuestions = () => {
                   />
                 </div>
 
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Subject</label>
+                  <input
+                    type="text"
+                    value={question.subject || ''}
+                    onChange={(e) => handleQuestionEdit(index, 'subject', e.target.value)}
+                    className="w-full px-3 py-2 border border-purple-300 rounded-lg focus:ring-2 focus:ring-purple-500"
+                    placeholder="e.g. Food Safety"
+                  />
+                </div>
+
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Option A *</label>
@@ -497,6 +511,9 @@ const PreviewQuestions = () => {
               </div>
             ) : (
               <div className="space-y-3">
+                <span className="inline-flex px-3 py-1 bg-purple-100 text-purple-800 text-sm font-semibold rounded-full">
+                  {question.subject?.trim() || 'General'}
+                </span>
                 <p className="text-gray-900">{question.questionText}</p>
                 <div className="grid grid-cols-2 gap-2">
                   <div className={`p-2 rounded ${question.correctAnswer === 'A' ? 'bg-green-50 border border-green-300' : 'bg-gray-50'}`}>
