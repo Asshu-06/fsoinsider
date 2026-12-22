@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modal Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+        .btn {
+            padding: 10px 20px;
+            margin: 10px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .btn-blue { background: #3B82F6; color: white; }
+        .btn-green { background: #10B981; color: white; }
+        
+        /* Modal styles - same as your fixed version */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            padding: 1rem;
+        }
+        .modal-content {
+            background-color: white;
+            border-radius: 0.5rem;
+            max-width: 48rem;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            z-index: 10000;
+        }
+        .modal-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid #E5E7EB;
+            position: sticky;
+            top: 0;
+            background-color: white;
+        }
+        .modal-body {
+            padding: 1.5rem;
+        }
+        .hidden { display: none; }
+        
+        .question {
+            font-size: 1.125rem;
+            color: #111827;
+            margin-bottom: 1.5rem;
+        }
+        .option {
+            display: flex;
+            align-items: start;
+            gap: 0.75rem;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            border: 2px solid #D1D5DB;
+            margin-bottom: 0.75rem;
+            background-color: white;
+        }
+        .option.correct {
+            border-color: #10B981;
+            background-color: #ECFDF5;
+        }
+        .option-key {
+            flex-shrink: 0;
+            width: 2rem;
+            height: 2rem;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 500;
+            background-color: #E5E7EB;
+            color: #374151;
+        }
+        .option-key.correct {
+            background-color: #10B981;
+            color: white;
+        }
+        .explanation {
+            padding: 1rem;
+            background-color: #DBEAFE;
+            border: 1px solid: #93C5FD;
+            border-radius: 0.5rem;
+            margin-top: 1.5rem;
+        }
+        .close-btn {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            padding: 0.5rem;
+            background: #F3F4F6;
+            border: none;
+            border-radius: 0.5rem;
+            cursor: pointer;
+        }
+        .close-btn:hover {
+            background: #E5E7EB;
+        }
+    </style>
+</head>
+<body>
+    <h1>Modal Rendering Test</h1>
+    <p>This test verifies the modal CSS works correctly.</p>
+    
+    <button class="btn btn-blue" onclick="showPreview()">👁️ Open Preview Modal</button>
+    <button class="btn btn-green" onclick="showEdit()">✏️ Open Edit Modal</button>
+    
+    <p style="margin-top: 20px; color: #666;">
+        <strong>Expected Result:</strong> Both buttons should open WHITE modals with visible content.
+        <br>
+        <strong>Bug:</strong> If you see only black, the CSS isn't being applied.
+    </p>
+
+    <!-- Preview Modal -->
+    <div id="previewModal" class="modal-overlay hidden" onclick="closeModal('previewModal')">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header" style="position: relative;">
+                <h2 style="margin: 0; font-size: 1.25rem; color: #111827;">Question Preview</h2>
+                <button class="close-btn" onclick="closeModal('previewModal')">✕</button>
+            </div>
+            <div class="modal-body">
+                <span style="display: inline-block; padding: 0.25rem 0.75rem; background: #DBEAFE; color: #1E40AF; border-radius: 9999px; font-size: 0.875rem; font-weight: 500; margin-bottom: 1rem;">
+                    Question 1
+                </span>
+                
+                <p class="question">
+                    Which of the following Yagyas was performed by the Rashtrakuta King Dantidurga at Ujjain?
+                </p>
+                
+                <div class="option">
+                    <span class="option-key">A</span>
+                    <p style="margin: 0;">Tullapurusha</p>
+                </div>
+                <div class="option">
+                    <span class="option-key">B</span>
+                    <p style="margin: 0;">Hiranya-Garbhadam</p>
+                </div>
+                <div class="option correct">
+                    <span class="option-key correct">C</span>
+                    <p style="margin: 0;">Saptasagar</p>
+                    <span style="margin-left: auto; color: #10B981;">✓</span>
+                </div>
+                <div class="option">
+                    <span class="option-key">D</span>
+                    <p style="margin: 0;">Ratnadhenu</p>
+                </div>
+                
+                <div class="explanation">
+                    <p style="margin: 0; font-size: 0.875rem; font-weight: 500; color: #1E40AF; margin-bottom: 0.5rem;">
+                        Explanation:
+                    </p>
+                    <p style="margin: 0; font-size: 0.875rem; color: #1E40AF;">
+                        Dantidurga performed the Hiranya-Garbhadam ceremony at Ujjain to proclaim his sovereignty.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div id="editModal" class="modal-overlay hidden" onclick="closeModal('editModal')">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header" style="position: relative;">
+                <h2 style="margin: 0; font-size: 1.25rem; color: #111827;">Edit Question #1</h2>
+                <button class="close-btn" onclick="closeModal('editModal')">✕</button>
+            </div>
+            <div class="modal-body">
+                <div style="margin-bottom: 1rem;">
+                    <label style="display: block; color: #374151; font-weight: 500; margin-bottom: 0.5rem;">
+                        Question Text *
+                    </label>
+                    <textarea rows="4" style="width: 100%; padding: 0.5rem; border: 1px solid #D1D5DB; border-radius: 0.5rem;" placeholder="Enter question text"></textarea>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                    <div>
+                        <label style="display: block; color: #374151; font-weight: 500; margin-bottom: 0.5rem;">Option A *</label>
+                        <input type="text" style="width: 100%; padding: 0.5rem; border: 1px solid #D1D5DB; border-radius: 0.5rem;" placeholder="Option A">
+                    </div>
+                    <div>
+                        <label style="display: block; color: #374151; font-weight: 500; margin-bottom: 0.5rem;">Option B *</label>
+                        <input type="text" style="width: 100%; padding: 0.5rem; border: 1px solid #D1D5DB; border-radius: 0.5rem;" placeholder="Option B">
+                    </div>
+                </div>
+                
+                <div style="margin-top: 1.5rem; display: flex; gap: 1rem;">
+                    <button class="btn btn-blue" style="flex: 1;" onclick="closeModal('editModal')">Save Question</button>
+                    <button class="btn" style="flex: 1; background: #E5E7EB; color: #374151;" onclick="closeModal('editModal')">Cancel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showPreview() {
+            console.log('Opening preview modal');
+            document.getElementById('previewModal').classList.remove('hidden');
+        }
+        
+        function showEdit() {
+            console.log('Opening edit modal');
+            document.getElementById('editModal').classList.remove('hidden');
+        }
+        
+        function closeModal(modalId) {
+            console.log('Closing modal:', modalId);
+            document.getElementById(modalId).classList.add('hidden');
+        }
+    </script>
+</body>
+</html>

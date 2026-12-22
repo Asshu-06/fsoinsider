@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Edge Function</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .log {
+            background: #f5f5f5;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+        .error { background: #ffe6e6; color: #c00; }
+        .success { background: #e6ffe6; color: #060; }
+        button {
+            background: #9333EA;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover { background: #7c2cc7; }
+    </style>
+</head>
+<body>
+    <h1>Test Edge Function - Create Order</h1>
+    
+    <div>
+        <h3>Step 1: Login First</h3>
+        <p>Open your site in another tab and login: <a href="http://localhost:5173/login" target="_blank">http://localhost:5173/login</a></p>
+    </div>
+    
+    <div>
+        <h3>Step 2: Test Edge Function</h3>
+        <button onclick="testEdgeFunction()">Test Create Order Function</button>
+    </div>
+    
+    <div id="logs"></div>
+
+    <script type="module">
+        import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+        
+        const supabaseUrl = 'https://xchkvfqjhwciviceuvxv.supabase.co'
+        const supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhjaGt2ZnFqaHdjaXZpY2V1dnh2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0MjkyNTcsImV4cCI6MjExMTAwNTI1N30.Z8vfGN2ShAT1vfga1VFaCf7gBrsnCCRUUk97tVTJw28'
+        
+        const supabase = createClient(supabaseUrl, supabaseAnonKey)
+        
+        window.testEdgeFunction = async function() {
+            const logsDiv = document.getElementById('logs')
+            logsDiv.innerHTML = '<div class="log">Testing Edge Function...</div>'
+            
+            try {
+                // Check if user is logged in
+                const { data: { user }, error: userError } = await supabase.auth.getUser()
+                
+                if (userError || !user) {
+                    logsDiv.innerHTML += '<div class="log error">❌ Not logged in! Please login first in your main app.</div>'
+                    return
+                }
+                
+                logsDiv.innerHTML += `<div class="log success">✅ User logged in: ${user.email}</div>`
+                
+                // Fetch a real ebook from database
+                logsDiv.innerHTML += '<div class="log">Fetching a real ebook from database...</div>'
+                const { data: ebooks, error: ebookError } = await supabase
+                    .from('ebooks')
+                    .select('id, title, price')
+                    .limit(1)
+                    .single()
+                
+                if (ebookError || !ebooks) {
+                    logsDiv.innerHTML += '<div class="log error">❌ Could not fetch ebook. Using test data anyway.</div>'
+                    var testItems = [
+                        {
+                            id: 'test-123',
+                            type: 'ebook',
+                            price: 10,
+                            title: 'Test Ebook'
+                        }
+                    ]
+                    var totalAmount = 10
+                } else {
+                    logsDiv.innerHTML += `<div class="log success">✅ Found ebook: ${ebooks.title} (ID: ${ebooks.id})</div>`
+                    var testItems = [
+                        {
+                            id: ebooks.id,
+                            type: 'ebook',
+                            price: ebooks.price || 10,
+                            title: ebooks.title
+                        }
+                    ]
+                    var totalAmount = ebooks.price || 10
+                }
+                
+                logsDiv.innerHTML += '<div class="log">Calling create-order Edge Function...</div>'
+                logsDiv.innerHTML += '<div class="log">Request: ' + JSON.stringify({ items: testItems, totalAmount: totalAmount }, null, 2) + '</div>'
+                
+                // Get session token
+                const { data: { session } } = await supabase.auth.getSession()
+                
+                // Call Edge Function using fetch to get better error details
+                const response = await fetch(supabaseUrl + '/functions/v1/create-order', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + session.access_token,
+                        'apikey': supabaseAnonKey
+                    },
+                    body: JSON.stringify({
+                        items: testItems,
+                        totalAmount: totalAmount
+                    })
+                })
+                
+                const responseText = await response.text()
+                logsDiv.innerHTML += '<div class="log">Response Status: ' + response.status + '</div>'
+                logsDiv.innerHTML += '<div class="log">Response Headers: ' + JSON.stringify([...response.headers.entries()], null, 2) + '</div>'
+                
+                if (!response.ok) {
+                    logsDiv.innerHTML += '<div class="log error">❌ Edge Function Error (Status ' + response.status + '):</div>'
+                    logsDiv.innerHTML += '<div class="log error">Response Body: ' + responseText + '</div>'
+                    
+                    try {
+                        const errorJson = JSON.parse(responseText)
+                        logsDiv.innerHTML += '<div class="log error">Parsed Error: ' + JSON.stringify(errorJson, null, 2) + '</div>'
+                    } catch (e) {
+                        logsDiv.innerHTML += '<div class="log error">Could not parse response as JSON</div>'
+                    }
+                    return
+                }
+                
+                const data = JSON.parse(responseText)
+                logsDiv.innerHTML += '<div class="log success">✅ Success!</div>'
+                logsDiv.innerHTML += '<div class="log success">Response: ' + JSON.stringify(data, null, 2) + '</div>'
+                
+            } catch (err) {
+                logsDiv.innerHTML += '<div class="log error">❌ Unexpected Error:</div>'
+                logsDiv.innerHTML += '<div class="log error">' + err.toString() + '</div>'
+                console.error('Full error:', err)
+            }
+        }
+        
+        // Check auth status on load
+        window.addEventListener('load', async () => {
+            const { data: { user } } = await supabase.auth.getUser()
+            if (user) {
+                document.getElementById('logs').innerHTML = `<div class="log success">✅ Already logged in as: ${user.email}</div>`
+            } else {
+                document.getElementById('logs').innerHTML = '<div class="log">⚠️ Not logged in. Please login in your main app first.</div>'
+            }
+        })
+    </script>
+</body>
+</html>
