@@ -30,7 +30,8 @@ const ManageExamQuestions = () => {
     option_c: '',
     option_d: '',
     correct_option: 'A',
-    explanation: ''
+    explanation: '',
+    subject: 'General'
   })
 
   // Inline editing state - stores edited values for the question being edited
@@ -107,7 +108,8 @@ const ManageExamQuestions = () => {
       option_c: '',
       option_d: '',
       correct_option: 'A',
-      explanation: ''
+      explanation: '',
+      subject: 'General'
     })
   }
 
@@ -136,7 +138,8 @@ const ManageExamQuestions = () => {
           question_number: maxQuestionNumber + 1,
           marks: exam?.marks_per_question || 1,
           display_order: maxQuestionNumber + 1,
-          explanation: formData.explanation || null
+          explanation: formData.explanation || null,
+          subject: formData.subject?.trim() || 'General'
         })
         .select()
         .single()
@@ -193,7 +196,8 @@ const ManageExamQuestions = () => {
         .from('exam_questions')
         .update({
           question_text: editData.question_text,
-          explanation: editData.explanation || null
+          explanation: editData.explanation || null,
+          subject: editData.subject?.trim() || 'General'
         })
         .eq('id', questionId)
 
@@ -258,7 +262,8 @@ const ManageExamQuestions = () => {
       option_c: optionC?.option_text || '',
       option_d: optionD?.option_text || '',
       correct_option: answer?.correct_option || 'A',
-      explanation: answer?.explanation || question.explanation || ''
+      explanation: answer?.explanation || question.explanation || '',
+      subject: question.subject || 'General'
     })
     
     setEditingQuestionId(question.id)
@@ -446,6 +451,9 @@ const ManageExamQuestions = () => {
                         <span className="px-3 py-1 bg-blue-100 text-blue-800 text-sm font-medium rounded-full">
                           Q{question.question_number || index + 1}
                         </span>
+                        <span className="px-3 py-1 bg-purple-100 text-purple-800 text-sm font-medium rounded-full">
+                          {question.subject || 'General'}
+                        </span>
                         {isEditing && (
                           <span className="px-3 py-1 bg-orange-100 text-orange-800 text-sm font-medium rounded-full">
                             Editing...
@@ -464,6 +472,18 @@ const ManageExamQuestions = () => {
                         />
                       ) : (
                         <p className="text-gray-900 text-lg">{question.question_text}</p>
+                      )}
+                      {isEditing && (
+                        <div className="mt-3">
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Subject</label>
+                          <input
+                            type="text"
+                            value={editData.subject}
+                            onChange={(e) => setEditData({ ...editData, subject: e.target.value })}
+                            className="w-full px-4 py-2 border-2 border-purple-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                            placeholder="e.g. Food Safety"
+                          />
+                        </div>
                       )}
                     </div>
                     
@@ -683,6 +703,19 @@ const ManageExamQuestions = () => {
                   rows="4"
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   placeholder="Enter question text"
+                />
+              </div>
+
+              <div>
+                <label className="block text-gray-700 font-medium mb-2">
+                  Subject
+                </label>
+                <input
+                  type="text"
+                  value={formData.subject}
+                  onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
+                  className="w-full px-4 py-2 border border-purple-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  placeholder="e.g. Food Safety"
                 />
               </div>
 

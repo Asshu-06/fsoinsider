@@ -8,7 +8,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js';
 
 /**
  * Parse Excel/CSV/PDF/Word files to extract examination questions
- * Expected format: Question Number | Question Text | Option A | Option B | Option C | Option D | Correct Answer | Explanation
+ * Expected format: Question Number | Question Text | Option A | Option B | Option C | Option D | Correct Answer | Explanation | Subject
  */
 
 export const parseExcelFile = async (file) => {
@@ -155,7 +155,7 @@ export const parseWordFile = async (file) => {
 
 /**
  * Parse question data from array format
- * Expected columns: [Question Number, Question Text, Option A, Option B, Option C, Option D, Correct Answer, Explanation]
+ * Expected columns: [Question Number, Question Text, Option A, Option B, Option C, Option D, Correct Answer, Explanation, Subject]
  */
 const parseQuestionData = (data) => {
   if (!data || data.length < 2) {
@@ -168,6 +168,20 @@ const parseQuestionData = (data) => {
   // Validate headers
   const requiredHeaders = ['question number', 'question text', 'option a', 'option b', 'option c', 'option d', 'correct answer'];
   const normalizedHeaders = headers.map(h => String(h).toLowerCase().trim());
+  const findHeaderIndex = (...names) => {
+    const exactIndex = normalizedHeaders.findIndex(header => names.includes(header));
+    if (exactIndex >= 0) return exactIndex;
+    return normalizedHeaders.findIndex(header => names.some(name => header.includes(name)));
+  };
+  const questionNumberIndex = findHeaderIndex('question number', 'question no', 'q.no') >= 0 ? findHeaderIndex('question number', 'question no', 'q.no') : 0;
+  const questionTextIndex = findHeaderIndex('question text', 'question') >= 0 ? findHeaderIndex('question text', 'question') : 1;
+  const optionAIndex = findHeaderIndex('option a') >= 0 ? findHeaderIndex('option a') : 2;
+  const optionBIndex = findHeaderIndex('option b') >= 0 ? findHeaderIndex('option b') : 3;
+  const optionCIndex = findHeaderIndex('option c') >= 0 ? findHeaderIndex('option c') : 4;
+  const optionDIndex = findHeaderIndex('option d') >= 0 ? findHeaderIndex('option d') : 5;
+  const correctAnswerIndex = findHeaderIndex('correct answer', 'correct option', 'answer') >= 0 ? findHeaderIndex('correct answer', 'correct option', 'answer') : 6;
+  const explanationIndex = findHeaderIndex('explanation') >= 0 ? findHeaderIndex('explanation') : 7;
+  const subjectIndex = findHeaderIndex('subject', 'subject name');
   
   const hasRequiredHeaders = requiredHeaders.every(required => 
     normalizedHeaders.some(header => header.includes(required) || required.includes(header))
@@ -188,14 +202,15 @@ const parseQuestionData = (data) => {
 
     try {
       const question = {
-        questionNumber: parseInt(row[0]) || (index + 1),
-        questionText: String(row[1] || '').trim(),
-        optionA: String(row[2] || '').trim(),
-        optionB: String(row[3] || '').trim(),
-        optionC: String(row[4] || '').trim(),
-        optionD: String(row[5] || '').trim(),
-        correctAnswer: String(row[6] || '').trim().toUpperCase(),
-        explanation: String(row[7] || '').trim(),
+        questionNumber: parseInt(row[questionNumberIndex]) || (index + 1),
+        questionText: String(row[questionTextIndex] || '').trim(),
+        optionA: String(row[optionAIndex] || '').trim(),
+        optionB: String(row[optionBIndex] || '').trim(),
+        optionC: String(row[optionCIndex] || '').trim(),
+        optionD: String(row[optionDIndex] || '').trim(),
+        correctAnswer: String(row[correctAnswerIndex] || '').trim().toUpperCase(),
+        explanation: String(row[explanationIndex] || '').trim(),
+        subject: subjectIndex >= 0 ? String(row[subjectIndex] || '').trim() || 'General' : 'General',
         hasError: false,
         errorMessage: ''
       };
@@ -239,10 +254,10 @@ const parseQuestionData = (data) => {
  */
 export const generateSampleTemplate = () => {
   const sampleData = [
-    ['Question Number', 'Question Text', 'Option A', 'Option B', 'Option C', 'Option D', 'Correct Answer', 'Explanation'],
-    [1, 'What is the capital of France?', 'London', 'Berlin', 'Paris', 'Madrid', 'C', 'Paris is the capital and largest city of France.'],
-    [2, 'What is 2 + 2?', '3', '4', '5', '6', 'B', 'Basic arithmetic: 2 + 2 equals 4.'],
-    [3, 'Which planet is known as the Red Planet?', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'B', 'Mars appears red due to iron oxide on its surface.']
+    ['Question Number', 'Question Text', 'Option A', 'Option B', 'Option C', 'Option D', 'Correct Answer', 'Explanation', 'Subject'],
+    [1, 'What is the capital of France?', 'London', 'Berlin', 'Paris', 'Madrid', 'C', 'Paris is the capital and largest city of France.', 'General'],
+    [2, 'What is 2 + 2?', '3', '4', '5', '6', 'B', 'Basic arithmetic: 2 + 2 equals 4.', 'General'],
+    [3, 'Which food safety practice prevents contamination?', 'Handwashing', 'Skipping cleaning', 'Leaving food uncovered', 'Reusing dirty equipment', 'A', 'Handwashing helps prevent contamination.', 'Food Safety']
   ];
 
   const ws = XLSX.utils.aoa_to_sheet(sampleData);

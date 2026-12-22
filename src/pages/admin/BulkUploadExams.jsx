@@ -259,6 +259,7 @@ const BulkUploadExams = () => {
           question_number: idx + 1,
           question_text: q.questionText,
           explanation: q.explanation || null,
+          subject: q.subject || 'General',
           marks: globalSettings.marks_per_question,
           display_order: idx + 1
         }))
@@ -495,7 +496,7 @@ const BulkUploadExams = () => {
             <strong>📋 File Format Requirements:</strong>
           </p>
           <ul className="text-sm text-blue-700 list-disc list-inside space-y-1">
-            <li><strong>Excel/CSV:</strong> Columns: Question, Option A, Option B, Option C, Option D, Correct Answer (A/B/C/D)</li>
+            <li><strong>Excel/CSV:</strong> Include Question Number, Question Text, Option A, Option B, Option C, Option D, Correct Answer, Explanation, and Subject columns. Subject is assigned per question (for example, Food Safety, FSSAI Rules, or General).</li>
             <li><strong>PDF:</strong> Must have clear question numbers and options (A), (B), (C), (D) with answer key</li>
             <li><strong>Word:</strong> Similar format to PDF with numbered questions and options</li>
             <li>Download sample template for Excel format below</li>
