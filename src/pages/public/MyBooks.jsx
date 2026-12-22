@@ -254,8 +254,7 @@ const MyBooks = () => {
         }
       )
       
-      // Call backend edge function to prepare password-protected PDF with watermark
-      // The edge function will use our stored password and email it too
+      // Prepare the password-protected PDF using the stored password.
       const result = await invokeEbookPdfFunction('download', {
         ebookId: purchase.ebook.id,
         pdfIndex: pdfFile.index,
@@ -557,7 +556,7 @@ const MyBooks = () => {
                                 >
                                   <Download className="w-4 h-4" />
                                   {downloading[`${purchase.id}-${pdfFile.index}`] 
-                                    ? 'Preparing watermarked PDF...' 
+                                    ? 'Preparing PDF...'
                                     : loadingPasswords[passwordKey]
                                     ? 'Generating password...'
                                     : `Download PDF`}
@@ -575,11 +574,6 @@ const MyBooks = () => {
                                   </button>
                                 )}
                                 
-                                {/* Watermark Notice */}
-                                <div className="mt-2 text-xs text-gray-500 flex items-start gap-1">
-                                  <span>💧</span>
-                                  <span>Downloaded PDF will contain your email ({user?.email}) as watermark for security</span>
-                                </div>
                               </div>
                             )
                           })}

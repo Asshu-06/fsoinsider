@@ -560,14 +560,6 @@ const EbookBundleDetail = () => {
                         </button>
                       )}
 
-                      {/* Watermark Notice */}
-                      <div className="flex items-start gap-2 p-4 bg-amber-50 border border-amber-200 rounded-lg">
-                        <span className="text-xl">💧</span>
-                        <div className="text-xs text-amber-800">
-                          <p className="font-semibold mb-1">Watermark Protection</p>
-                          <p>Downloaded PDF will contain your email <span className="font-mono font-semibold">({user?.email})</span> for security</p>
-                        </div>
-                      </div>
                     </div>
                   )}
                 </div>

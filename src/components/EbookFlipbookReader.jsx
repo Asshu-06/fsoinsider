@@ -10,9 +10,7 @@ const EbookFlipbookReader = ({
   ebookId, 
   pdfUrl, 
   title, 
-  onClose,
-  userEmail = '',
-  isPurchased = true 
+  onClose
 }) => {
   // State management
   const [pdfDoc, setPdfDoc] = useState(null)
@@ -291,13 +289,6 @@ const EbookFlipbookReader = ({
       await renderTask.promise
       renderTasksRef.current.delete(pageNum)
       
-      // Add watermark
-      if (userEmail && isPurchased) {
-        context.font = '11px Arial'
-        context.fillStyle = 'rgba(128, 128, 128, 0.25)'
-        context.fillText(userEmail, 25, canvasHeight - 25)
-      }
-
       // Good JPEG quality
       const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.85))
       const url = URL.createObjectURL(blob)
@@ -309,7 +300,7 @@ const EbookFlipbookReader = ({
       }
       renderTasksRef.current.delete(pageNum)
     }
-  }, [pdfDoc, numPages, userEmail, isPurchased])
+  }, [pdfDoc, numPages])
 
   const goToPage = (page) => {
     const targetPage = typeof page === 'number' ? page : parseInt(page)

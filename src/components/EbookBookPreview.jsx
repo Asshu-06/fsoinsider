@@ -12,8 +12,6 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react'
-import { supabase } from '../lib/supabase'
-
 let pdfjsLib = null
 
 const EbookBookPreview = ({
@@ -36,7 +34,6 @@ const EbookBookPreview = ({
   const [isMobile, setIsMobile] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [zoom, setZoom] = useState(1.5)
-  const [userEmail, setUserEmail] = useState('')
   const containerRef = useRef(null)
   const renderTasksRef = useRef(new Map())
   const pageCacheRef = useRef({})
@@ -53,21 +50,6 @@ const EbookBookPreview = ({
     onResize()
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
-  }, [])
-
-  // Fetch user email for watermark
-  useEffect(() => {
-    const fetchUserEmail = async () => {
-      try {
-        const { data: { user } } = await supabase.auth.getUser()
-        if (user?.email) {
-          setUserEmail(user.email)
-        }
-      } catch (error) {
-        console.error('Error fetching user email:', error)
-      }
-    }
-    fetchUserEmail()
   }, [])
 
   useEffect(() => {
@@ -219,14 +201,6 @@ const EbookBookPreview = ({
         {pageCache[pageNumber] ? (
           <>
             <img src={pageCache[pageNumber]} alt={`Page ${pageNumber + 1}`} className={`h-full w-full object-contain ${locked ? 'blur-[7px] brightness-[0.6]' : ''}`} draggable={false} />
-            {/* Watermark overlay */}
-            {userEmail && !locked && (
-              <div className="absolute bottom-4 right-4 pointer-events-none select-none">
-                <div className="bg-white/80 backdrop-blur-sm border border-gray-300 rounded px-3 py-1.5 shadow-sm">
-                  <span className="text-[10px] font-medium text-gray-600">{userEmail}</span>
-                </div>
-              </div>
-            )}
             {locked && (
               <div className="absolute inset-0 flex items-center justify-center bg-slate-950/25 p-4">
                 <div className="w-full max-w-[260px] rounded-2xl border border-purple-200/60 bg-white/95 p-5 text-center shadow-2xl">
