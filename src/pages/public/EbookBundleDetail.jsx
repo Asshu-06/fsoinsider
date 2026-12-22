@@ -336,7 +336,7 @@ const EbookBundleDetail = () => {
                   <div className="absolute -inset-4 bg-gradient-to-br from-indigo-500/30 to-purple-500/30 rounded-2xl blur-xl group-hover:blur-2xl transition-all"></div>
                   
                   {/* Image container */}
-                  <div className="relative w-64 md:w-72 aspect-[3/4] rounded-xl overflow-hidden shadow-2xl border-4 border-white/20 bg-gradient-to-br from-gray-800 to-gray-900">
+                  <div className="relative w-full max-w-[450px] aspect-video rounded-xl overflow-hidden shadow-2xl border-4 border-white/20 bg-gradient-to-br from-gray-800 to-gray-900">
                     {(purchase.ebook.featured_image_url || purchase.ebook.cover_image_url) ? (
                       <img
                         src={purchase.ebook.featured_image_url || purchase.ebook.cover_image_url}
@@ -357,7 +357,7 @@ const EbookBundleDetail = () => {
               <div className="flex-1 min-w-0 space-y-6">
                 {/* Title */}
                 <div>
-                  <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-3 leading-tight">
+                  <h1 className="text-white text-3xl md:text-4xl lg:text-5xl font-bold mb-3 leading-tight">
                     {purchase.ebook.title}
                   </h1>
                   
