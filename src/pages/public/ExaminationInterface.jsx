@@ -175,6 +175,7 @@ const ExaminationInterface = () => {
           id,
           question_number,
           question_text,
+          subject,
           marks,
           display_order,
           exam_question_options(
@@ -493,9 +494,16 @@ const ExaminationInterface = () => {
             {/* Question Card */}
             <div className="bg-white rounded-xl md:rounded-2xl shadow-lg p-4 sm:p-5 md:p-6 mb-4 md:mb-6">
               <div className="flex items-start justify-between mb-3 md:mb-4">
-                <h2 className="text-base sm:text-lg font-bold text-gray-900">
-                  Question {currentQuestion.question_number}
-                </h2>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2 mb-2">
+                    <h2 className="text-base sm:text-lg font-bold text-gray-900">
+                      Question {currentQuestion.question_number}
+                    </h2>
+                    <span className="px-2.5 py-1 bg-indigo-100 text-indigo-800 text-xs sm:text-sm font-semibold rounded-full">
+                      {currentQuestion.subject?.trim() || 'General'}
+                    </span>
+                  </div>
+                </div>
                 <span className="px-2 sm:px-3 py-1 bg-purple-100 text-purple-700 text-xs sm:text-sm font-medium rounded-full whitespace-nowrap">
                   {currentQuestion.marks} marks
                 </span>

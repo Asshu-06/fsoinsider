@@ -162,12 +162,13 @@ const parseQuestionData = (data) => {
     throw new Error('File is empty or has insufficient data');
   }
 
-  const headers = data[0];
+  // Normalize BOMs and common header variations so Subject is never silently lost.
+  const headers = data[0].map(header => String(header ?? '').replace(/^\uFEFF/, '').trim());
   const rows = data.slice(1);
   
   // Validate headers
   const requiredHeaders = ['question number', 'question text', 'option a', 'option b', 'option c', 'option d', 'correct answer'];
-  const normalizedHeaders = headers.map(h => String(h).toLowerCase().trim());
+  const normalizedHeaders = headers.map(h => String(h).toLowerCase().replace(/[\uFEFF\s_()-]+/g, ' ').trim());
   const findHeaderIndex = (...names) => {
     const exactIndex = normalizedHeaders.findIndex(header => names.includes(header));
     if (exactIndex >= 0) return exactIndex;
@@ -181,7 +182,7 @@ const parseQuestionData = (data) => {
   const optionDIndex = findHeaderIndex('option d') >= 0 ? findHeaderIndex('option d') : 5;
   const correctAnswerIndex = findHeaderIndex('correct answer', 'correct option', 'answer') >= 0 ? findHeaderIndex('correct answer', 'correct option', 'answer') : 6;
   const explanationIndex = findHeaderIndex('explanation') >= 0 ? findHeaderIndex('explanation') : 7;
-  const subjectIndex = findHeaderIndex('subject', 'subject name');
+  const subjectIndex = findHeaderIndex('subject', 'subject name', 'subject/topic', 'section', 'topic');
   
   const hasRequiredHeaders = requiredHeaders.every(required => 
     normalizedHeaders.some(header => header.includes(required) || required.includes(header))
@@ -210,7 +211,7 @@ const parseQuestionData = (data) => {
         optionD: String(row[optionDIndex] || '').trim(),
         correctAnswer: String(row[correctAnswerIndex] || '').trim().toUpperCase(),
         explanation: String(row[explanationIndex] || '').trim(),
-        subject: subjectIndex >= 0 ? String(row[subjectIndex] || '').trim() || 'General' : 'General',
+        subject: subjectIndex >= 0 ? String(row[subjectIndex] ?? '').trim() || 'General' : 'General',
         hasError: false,
         errorMessage: ''
       };
@@ -392,7 +393,13 @@ const parseMCQText = (text) => {
       continue;
     }
     
-    const questionText = questionBlock.substring(0, optionStartIndex).trim();
+    const questionPrefix = questionBlock.substring(0, optionStartIndex).trim();
+    // Support PDF/Word files with a subject label above each question.
+    const subjectMatch = questionPrefix.match(/(?:^|\n)\s*(?:subject|subject\s*name|topic|section)\s*[:\-]\s*([^\n]+)/i);
+    const subject = subjectMatch?.[1]?.trim() || 'General';
+    const questionText = questionPrefix
+      .replace(/(?:^|\n)\s*(?:subject|subject\s*name|topic|section)\s*[:\-]\s*[^\n]+/i, '')
+      .trim();
     const optionsAndAnswer = questionBlock.substring(optionStartIndex).trim();
     
     console.log('Question:', questionText.substring(0, 100));
@@ -502,6 +509,7 @@ const parseMCQText = (text) => {
         optionD: options.D,
         correctAnswer,
         explanation: explanation || '',
+        subject,
         displayOrder: questionNumber,
         hasError: false,
         errorMessage: ''
@@ -520,6 +528,7 @@ const parseMCQText = (text) => {
         optionD: options.D || 'Missing',
         correctAnswer: correctAnswer || 'A',
         explanation: explanation || '',
+        subject,
         displayOrder: questionNumber,
         hasError: true,
         errorMessage: `Missing: ${missing.join(', ')}`

@@ -229,6 +229,11 @@ const ExaminationResults = () => {
       })
       setUserAnswers(answersMap)
 
+      const computedSubjectPerformance = buildSubjectPerformance(questionsData, answersMap)
+      if (computedSubjectPerformance.length > 0 && (!subjectData || subjectData.length === 0)) {
+        setSubjectPerformance(computedSubjectPerformance)
+      }
+
       // Fetch correct answers (only admins can see, but we show after submission)
       const { data: answerKeysData } = await supabase
         .from('exam_answer_keys')
@@ -263,6 +268,40 @@ const ExaminationResults = () => {
     setRevealedQuestions(prev => ({
       ...prev,
       [questionId]: true
+    }))
+  }
+
+  // Keep subject analysis available when the optional Supabase RPC is missing
+  // or has not yet been deployed to an older project.
+  const buildSubjectPerformance = (questionRows, answerMap) => {
+    const grouped = new Map()
+
+    questionRows.forEach((question) => {
+      const subject = question.subject?.trim() || 'General'
+      const current = grouped.get(subject) || {
+        subject,
+        total_questions: 0,
+        correct_answers: 0,
+        incorrect_answers: 0,
+        unanswered: 0,
+        marks_obtained: 0,
+        accuracy: 0
+      }
+      const answer = answerMap[question.id]
+      const answered = answer?.selected !== null && answer?.selected !== undefined
+      current.total_questions += 1
+      if (!answered) current.unanswered += 1
+      else if (answer.isCorrect) current.correct_answers += 1
+      else current.incorrect_answers += 1
+      current.marks_obtained += Number(answer?.marksObtained || 0)
+      grouped.set(subject, current)
+    })
+
+    return Array.from(grouped.values()).map((subject) => ({
+      ...subject,
+      accuracy: subject.total_questions
+        ? (subject.correct_answers / subject.total_questions) * 100
+        : 0
     }))
   }
 
@@ -828,7 +867,12 @@ const ExaminationResults = () => {
                         <Circle className="w-6 h-6 text-gray-400 flex-shrink-0 mt-1" />
                       )}
                       <div>
-                        <h4 className="font-bold text-gray-900">Question {question.question_number}</h4>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h4 className="font-bold text-gray-900">Question {question.question_number}</h4>
+                          <span className="px-2.5 py-1 bg-indigo-100 text-indigo-800 text-xs font-semibold rounded-full">
+                            {question.subject?.trim() || 'General'}
+                          </span>
+                        </div>
                         <p className="text-gray-800 mt-2">{question.question_text}</p>
                       </div>
                     </div>
