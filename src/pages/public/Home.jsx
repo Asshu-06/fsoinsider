@@ -367,9 +367,10 @@ const Home = () => {
                     Practice exams and test series
                   </p>
                 </div>
-                <div className="flex-shrink-0 flex items-center gap-2 px-3 py-2 bg-gradient-to-r from-blue-600 to-purple-600 group-hover:from-blue-700 group-hover:to-purple-700 text-white rounded-lg shadow-sm transition">
-                  <span className="text-xs md:text-sm font-bold whitespace-nowrap">Buy Now</span>
-                  <ArrowRight className="w-4 h-4" />
+                <div className="flex-shrink-0">
+                  <div className="w-7 h-7 md:w-8 md:h-8 rounded-full bg-navy group-hover:bg-blue-600 transition flex items-center justify-center">
+                    <ArrowRight className="w-4 h-4 text-white" />
+                  </div>
                 </div>
               </div>
             </Link>

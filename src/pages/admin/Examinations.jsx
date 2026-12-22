@@ -63,23 +63,20 @@ const Examinations = () => {
 
       if (error) throw error
       
-      // Fetch question counts separately
+      // Fetch exact counts so the list is not affected by Supabase row limits.
       if (data && data.length > 0) {
         const examIds = data.map(exam => exam.id)
-        
-        // Get question counts
-        const { data: questionCounts } = await supabase
-          .from('exam_questions')
-          .select('examination_id')
-          .in('examination_id', examIds)
-        
-        // Count questions per exam
-        const countMap = {}
-        if (questionCounts) {
-          questionCounts.forEach(q => {
-            countMap[q.examination_id] = (countMap[q.examination_id] || 0) + 1
-          })
-        }
+
+        const countResults = await Promise.all(examIds.map(async (examId) => {
+          const { count, error } = await supabase
+            .from('exam_questions')
+            .select('id', { count: 'exact', head: true })
+            .eq('examination_id', examId)
+
+          if (error) throw error
+          return [examId, count || 0]
+        }))
+        const countMap = Object.fromEntries(countResults)
         
         // Try to fetch bundle information separately to avoid join errors
         try {
@@ -90,14 +87,14 @@ const Examinations = () => {
           
           // Merge data with examinations
           data.forEach(exam => {
-            exam.question_count = countMap[exam.id] || 0
+            exam.question_count = countMap[exam.id]
             exam.bundle_exams = bundleData ? bundleData.filter(b => b.exam_id === exam.id) : []
           })
         } catch (bundleError) {
           // Silently fail if bundle tables don't exist
           console.warn('Bundle data not available:', bundleError.message)
           data.forEach(exam => {
-            exam.question_count = countMap[exam.id] || 0
+            exam.question_count = countMap[exam.id]
             exam.bundle_exams = []
           })
         }
@@ -565,4 +562,3 @@ const Examinations = () => {
 }
 
 export default Examinations
-

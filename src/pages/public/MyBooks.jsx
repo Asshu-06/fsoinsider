@@ -10,7 +10,6 @@ import { enrichEbooksWithCourses } from '../../utils/ebookCourses'
 import { getEbookPdfFiles } from '../../utils/ebookPdfs'
 import EbookPdfButtons from '../../components/public/EbookPdfButtons'
 import { invokeEbookPdfFunction } from '../../utils/ebookPdfProtection'
-import { preparePDFForDownload } from '../../utils/pdfWatermark'
 
 const MyBooks = () => {
   const [searchParams] = useSearchParams()

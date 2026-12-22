@@ -111,7 +111,7 @@ const Ebooks = () => {
               return (
                 <div
                 key={ebook.id}
-                className="min-w-0 bg-white rounded-xl shadow-md hover:shadow-lg transition overflow-hidden border border-[#E2E8F0]"
+                className="min-w-0 bg-slate-800 rounded-xl shadow-md hover:shadow-lg transition overflow-hidden border border-slate-700"
               >
                 {/* 16:9 Image Thumbnail */}
                 {(ebook.featured_image_url || ebook.cover_image_url) ? (
@@ -140,7 +140,7 @@ const Ebooks = () => {
                   
                   {ebook.category && (
                     <div className="mb-2">
-                      <span className="text-[11px] md:text-[12px] font-semibold text-teal bg-teal/10 px-2 py-1 rounded font-body">
+                      <span className="text-[11px] md:text-[12px] font-semibold text-teal-200 bg-slate-700 px-2 py-1 rounded font-body">
                         {ebook.category.name}
                       </span>
                     </div>
@@ -148,16 +148,16 @@ const Ebooks = () => {
 
                   <EbookCourseTag courseNames={ebook.courseNames} className="mb-2" />
 
-                  <h3 className="min-w-0 break-words text-[16px] md:text-[17px] font-heading font-bold text-navy mb-2 line-clamp-2 leading-tight [overflow-wrap:anywhere]">
+                  <h3 className="min-w-0 break-words text-[16px] md:text-[17px] font-heading font-bold text-white mb-2 line-clamp-2 leading-tight [overflow-wrap:anywhere]">
                     {ebook.title}
                   </h3>
 
-                  <p className="min-w-0 break-words text-[13px] md:text-[14px] text-gray-600 font-body mb-4 line-clamp-2 leading-snug [overflow-wrap:anywhere]">
+                  <p className="min-w-0 break-words text-[13px] md:text-[14px] text-slate-200 font-body mb-4 line-clamp-2 leading-snug [overflow-wrap:anywhere]">
                     {ebook.short_description || ebook.description}
                   </p>
 
                   {ebook.pages && (
-                    <div className="text-[12px] md:text-[13px] text-gray-500 mb-3 font-body">
+                    <div className="text-[12px] md:text-[13px] text-slate-300 mb-3 font-body">
                       📄 {ebook.pages} pages
                       {ebook.language && ` • ${ebook.language}`}
                     </div>
@@ -175,7 +175,7 @@ const Ebooks = () => {
                       <div className="flex items-center gap-2 mb-3 flex-wrap">
                         {ebook.original_price && ebook.sale_price && ebook.original_price > ebook.sale_price ? (
                           <>
-                            <span className="text-[16px] text-gray-400 line-through font-body">
+                            <span className="text-[16px] text-slate-400 line-through font-body">
                               ₹{ebook.original_price.toLocaleString()}
                             </span>
                             <span className="text-[24px] font-bold text-green-600 font-heading">

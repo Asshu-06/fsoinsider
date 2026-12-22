@@ -222,36 +222,19 @@ const ExaminationInstructions = () => {
         throw checkError
       }
 
-      // If there's an in-progress attempt, resume it
+      // Resume an existing attempt automatically. The entry button is labelled
+      // "Resume Exam", so do not show a browser confirmation dialog or delete
+      // the saved attempt.
       if (inProgressAttempts) {
         console.log('Found existing in-progress attempt:', inProgressAttempts)
-        const confirmResume = confirm(
-          `You have an incomplete attempt (Attempt #${inProgressAttempts.attempt_number}). Do you want to resume it?\n\n` +
-          `Click OK to resume, or Cancel to start a fresh attempt.`
-        )
-        
-        if (confirmResume) {
-          console.log('Resuming existing attempt:', inProgressAttempts.id)
-          const { error: resumeError } = await supabase
-            .from('exam_attempts')
-            .update({ started_at: new Date().toISOString() })
-            .eq('id', inProgressAttempts.id)
-          if (resumeError) throw resumeError
-          navigate(`/examinations/${examId}/attempt/${inProgressAttempts.id}${courseContextQuery}`, { state: courseContextState })
-          return
-        } else {
-          // User chose to start fresh - delete the old in-progress attempt
-          console.log('Deleting old in-progress attempt to start fresh...')
-          const { error: deleteError } = await supabase
-            .from('exam_attempts')
-            .delete()
-            .eq('id', inProgressAttempts.id)
-          
-          if (deleteError) {
-            console.error('Error deleting old attempt:', deleteError)
-            // Continue anyway - we'll handle the duplicate key error below
-          }
-        }
+        console.log('Resuming existing attempt:', inProgressAttempts.id)
+        const { error: resumeError } = await supabase
+          .from('exam_attempts')
+          .update({ started_at: new Date().toISOString() })
+          .eq('id', inProgressAttempts.id)
+        if (resumeError) throw resumeError
+        navigate(`/examinations/${examId}/attempt/${inProgressAttempts.id}${courseContextQuery}`, { state: courseContextState })
+        return
       }
 
       // Get the maximum attempt number for this user and exam

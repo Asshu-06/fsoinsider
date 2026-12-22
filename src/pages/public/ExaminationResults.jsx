@@ -26,7 +26,6 @@ const ExaminationResults = () => {
   const [showSolutions, setShowSolutions] = useState(false)
   const [performanceStats, setPerformanceStats] = useState(null)
   const [subjectPerformance, setSubjectPerformance] = useState([])
-  const [topicPerformance, setTopicPerformance] = useState([])
   const [revealedQuestions, setRevealedQuestions] = useState({}) // Track which questions have revealed answers
   
   // Bundle promotion states
@@ -177,14 +176,6 @@ const ExaminationResults = () => {
 
       if (!subjectError && subjectData) {
         setSubjectPerformance(subjectData)
-      }
-
-      // Fetch topic-wise performance
-      const { data: topicData, error: topicError } = await supabase
-        .rpc('get_topic_wise_performance', { p_attempt_id: attemptId })
-
-      if (!topicError && topicData) {
-        setTopicPerformance(topicData)
       }
 
       // Fetch questions
@@ -760,49 +751,6 @@ const ExaminationResults = () => {
                           'bg-red-100 text-red-700'
                         }`}>
                           {subject.accuracy.toFixed(1)}%
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {/* Topic-wise Detailed Analysis */}
-        {topicPerformance.length > 0 && (
-          <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
-            <h3 className="text-xl font-bold mb-4">Topic-wise Analysis</h3>
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead className="bg-gray-50">
-                  <tr>
-                    <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700">Subject</th>
-                    <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700">Topic</th>
-                    <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700">Total</th>
-                    <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700">Correct</th>
-                    <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700">Incorrect</th>
-                    <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700">Marks</th>
-                    <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700">Accuracy</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200">
-                  {topicPerformance.map((topic, index) => (
-                    <tr key={index} className="hover:bg-gray-50">
-                      <td className="px-4 py-3 text-sm text-gray-700">{topic.subject}</td>
-                      <td className="px-4 py-3 text-sm font-medium text-gray-900">{topic.topic}</td>
-                      <td className="px-4 py-3 text-sm text-center text-gray-700">{topic.total_questions}</td>
-                      <td className="px-4 py-3 text-sm text-center text-green-600 font-medium">{topic.correct_answers}</td>
-                      <td className="px-4 py-3 text-sm text-center text-red-600 font-medium">{topic.incorrect_answers}</td>
-                      <td className="px-4 py-3 text-sm text-center font-medium text-gray-900">{topic.marks_obtained}</td>
-                      <td className="px-4 py-3 text-sm text-center">
-                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                          topic.accuracy >= 70 ? 'bg-green-100 text-green-700' :
-                          topic.accuracy >= 50 ? 'bg-yellow-100 text-yellow-700' :
-                          'bg-red-100 text-red-700'
-                        }`}>
-                          {topic.accuracy.toFixed(1)}%
                         </span>
                       </td>
                     </tr>

@@ -166,8 +166,13 @@ const MyExaminationPapers = () => {
     return diffDays > 0 ? diffDays : 0
   }
 
-  const handleStartExam = (examId) => {
-    navigate(`/examinations/${examId}`)
+  const handleStartExam = (exam) => {
+    if (exam.latestAttempt?.status === 'in_progress') {
+      navigate(`/examinations/${exam.id}/attempt/${exam.latestAttempt.id}`)
+      return
+    }
+
+    navigate(`/examinations/${exam.id}`)
   }
 
   if (loading) {
@@ -402,11 +407,15 @@ const MyExaminationPapers = () => {
                                 )}
                                 {canAttempt ? (
                                   <button
-                                    onClick={() => handleStartExam(exam.id)}
+                                    onClick={() => handleStartExam(exam)}
                                     className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition text-sm"
                                   >
                                     <Play className="w-4 h-4" />
-                                    {exam.attemptCount > 0 ? 'Reattempt' : 'Start Test'}
+                                    {exam.latestAttempt?.status === 'in_progress'
+                                      ? 'Resume Exam'
+                                      : exam.attemptCount > 0
+                                        ? 'Reattempt'
+                                        : 'Start Test'}
                                   </button>
                                 ) : (
                                   <button

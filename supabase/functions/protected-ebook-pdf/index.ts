@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
-import { degrees, PDFDocument, rgb, StandardFonts } from "npm:pdf-lib@1.17.1";
+import { PDFDocument } from "npm:pdf-lib@1.17.1";
 import { encryptPDF } from "npm:@pdfsmaller/pdf-encrypt@1.2.0";
 
 const corsHeaders = {
@@ -105,58 +105,6 @@ function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (char) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   })[char]!);
-}
-
-function asciiWatermarkText(text: string): string {
-  // Standard Helvetica is available without bundling a font. Preserve Latin names and
-  // replace unsupported glyphs safely rather than failing the user's PDF request.
-  return Array.from(text, (character) => character.codePointAt(0)! <= 255 ? character : "?").join("");
-}
-
-function wrapText(text: string, maxLength: number): string {
-  const words = text.split(/\s+/);
-  const lines: string[] = [];
-  let current = "";
-  for (const word of words) {
-    if (current && `${current} ${word}`.length > maxLength) {
-      lines.push(current);
-      current = word;
-    } else {
-      current = current ? `${current} ${word}` : word;
-    }
-  }
-  if (current) lines.push(current);
-  return lines.join("\n");
-}
-
-async function watermarkPdf(source: Uint8Array, displayName: string, email: string): Promise<Uint8Array> {
-  let input: PDFDocument;
-  try {
-    input = await PDFDocument.load(source, { ignoreEncryption: false });
-  } catch {
-    throw new HttpError(422, "This PDF is encrypted or invalid and cannot be processed automatically.");
-  }
-  if (input.getPageCount() < 1) throw new HttpError(422, "This PDF contains no pages.");
-
-  const output = input;
-  const font = await output.embedFont(StandardFonts.HelveticaBold);
-  const label = wrapText(`Authorized User: ${displayName} | ${email}`, 58);
-  const safeLabel = asciiWatermarkText(label);
-  for (const page of output.getPages()) {
-    const { width, height } = page.getSize();
-    const fontSize = Math.max(8, Math.min(14, width / 45));
-    page.drawText(safeLabel, {
-      x: width * 0.06,
-      y: height * 0.42,
-      size: fontSize,
-      lineHeight: fontSize * 1.55,
-      font,
-      color: rgb(0.28, 0.28, 0.28),
-      opacity: 0.24,
-      rotate: degrees(32),
-    });
-  }
-  return await output.save({ useObjectStreams: false });
 }
 
 async function requirePrivateBucket(admin: ReturnType<typeof createClient>, bucket: string) {
@@ -313,14 +261,14 @@ async function checkPreviewLimit(admin: ReturnType<typeof createClient>, userId:
   if ((recentPreviews || []).length >= 60) throw new HttpError(429, "Preview limit reached. Please try again later.");
 }
 
-async function handlePreview(admin: ReturnType<typeof createClient>, ebook: Ebook, file: PdfFile, pdfIndex: number, userId: string | null, displayName: string, email: string, requestHash: string) {
+async function handlePreview(admin: ReturnType<typeof createClient>, ebook: Ebook, file: PdfFile, pdfIndex: number, userId: string | null, email: string, requestHash: string) {
   if (!ebook.published && !await userHasEbookAccess(admin, ebook, userId)) {
     throw new HttpError(404, "Ebook not found.");
   }
   await checkPreviewLimit(admin, userId, requestHash);
   const hasFullAccess = await userHasEbookAccess(admin, ebook, userId);
   const { bytes } = await getSource(admin, file);
-  let watermarked: Uint8Array;
+  let previewBytes: Uint8Array;
   try {
     const input = await PDFDocument.load(bytes, { ignoreEncryption: false });
     const totalPages = input.getPageCount();
@@ -333,19 +281,9 @@ async function handlePreview(admin: ReturnType<typeof createClient>, ebook: Eboo
     const output = await PDFDocument.create();
     const pages = await output.copyPages(input, Array.from({ length: limit }, (_, index) => index));
     pages.forEach((page) => output.addPage(page));
-    const font = await output.embedFont(StandardFonts.HelveticaBold);
-    const label = wrapText(userId && email ? `Authorized User: ${displayName} | ${email}` : "Preview Copy", 58);
-    for (const page of output.getPages()) {
-      const { width, height } = page.getSize();
-      page.drawText(asciiWatermarkText(label), {
-        x: width * 0.06, y: height * 0.42,
-        size: Math.max(8, Math.min(14, width / 45)), lineHeight: 18,
-        font, color: rgb(0.28, 0.28, 0.28), opacity: 0.24, rotate: degrees(32),
-      });
-    }
-    watermarked = await output.save({ useObjectStreams: false });
+    previewBytes = await output.save({ useObjectStreams: false });
     const outputPath = `previews/${userId || "anonymous"}/${crypto.randomUUID()}.pdf`;
-    const { error: uploadError } = await admin.storage.from(OUTPUT_BUCKET).upload(outputPath, watermarked, {
+    const { error: uploadError } = await admin.storage.from(OUTPUT_BUCKET).upload(outputPath, previewBytes, {
       contentType: "application/pdf", cacheControl: "900", upsert: false,
     });
     if (uploadError) throw new HttpError(502, "Could not prepare this ebook preview.");
@@ -355,7 +293,6 @@ async function handlePreview(admin: ReturnType<typeof createClient>, ebook: Eboo
       ebook_id: ebook.id,
       pdf_index: pdfIndex,
       output_object_path: outputPath,
-      watermark_name: userId ? displayName.slice(0, 200) : "Preview",
       email: userId && email ? email : null,
       delivery_type: "preview",
       request_hash: requestHash,
@@ -382,22 +319,20 @@ async function handleDownload(admin: ReturnType<typeof createClient>, ebook: Ebo
   const email = user.email;
   if (!email) throw new HttpError(403, "A registered email address is required to receive the PDF password.");
   await checkDownloadLimit(admin, user.id);
-  const displayName = await getDisplayName(admin, user);
   const { bytes } = await getSource(admin, file);
-  const watermarked = await watermarkPdf(bytes, displayName, email);
   
   // Use custom password from database if provided, otherwise generate random one
   const password = customPassword || randomPassword();
   
   let encrypted: Uint8Array;
   try {
-    encrypted = await encryptPDF(watermarked, password, {
+    encrypted = await encryptPDF(bytes, password, {
       algorithm: "AES-256",
       ownerPassword: randomPassword(48),
       allowPrinting: true,
     });
   } catch {
-    throw new HttpError(422, "Could not encrypt the watermarked PDF.");
+    throw new HttpError(422, "Could not encrypt the PDF.");
   }
   const filename = safeFilename(file.name);
   const outputPath = `downloads/${user.id}/${crypto.randomUUID()}/${filename}`;
@@ -412,7 +347,6 @@ async function handleDownload(admin: ReturnType<typeof createClient>, ebook: Ebo
     ebook_id: ebook.id,
     pdf_index: Number(file.index ?? 0),
     output_object_path: outputPath,
-    watermark_name: displayName.slice(0, 200),
     email,
     delivery_type: "download",
     expires_at: expiresAt,
@@ -678,8 +612,7 @@ Deno.serve(async (req: Request) => {
 
     await cleanupExpired(admin);
     if (action === "preview") {
-      const displayName = user ? await getDisplayName(admin, user) : "Preview";
-      const result = await handlePreview(admin, ebook, file, pdfIndex, user?.id || null, displayName, user?.email || "", await hashPreviewRequester(req));
+      const result = await handlePreview(admin, ebook, file, pdfIndex, user?.id || null, user?.email || "", await hashPreviewRequester(req));
       return json(result);
     }
     if (action !== "download") throw new HttpError(400, "Unsupported request.");
