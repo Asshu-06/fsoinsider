@@ -3,6 +3,7 @@ import { X, Mail, Lock, LogIn } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { useNavigate } from 'react-router-dom'
+import GoogleSignInPrompt from '../auth/GoogleSignInPrompt'
 
 const LoginModal = () => {
   const { showLoginModal, closeLoginModal } = useAuth()
@@ -80,6 +81,15 @@ const LoginModal = () => {
               {error}
             </div>
           )}
+
+          <div className="mb-4">
+            <GoogleSignInPrompt compact onError={setError} />
+            <div className="flex items-center gap-3 mt-4">
+              <div className="flex-1 h-px bg-gray-200" />
+              <span className="text-xs text-gray-400">OR</span>
+              <div className="flex-1 h-px bg-gray-200" />
+            </div>
+          </div>
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-4">

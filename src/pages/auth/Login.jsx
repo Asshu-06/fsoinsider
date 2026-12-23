@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { Mail, Lock } from 'lucide-react'
+import GoogleSignInPrompt from '../../components/auth/GoogleSignInPrompt'
 
 const Login = () => {
   const navigate = useNavigate()
@@ -67,6 +68,15 @@ const Login = () => {
             {error}
           </div>
         )}
+
+        <div className="mb-5">
+          <GoogleSignInPrompt />
+          <div className="flex items-center gap-3 mt-5">
+            <div className="flex-1 h-px bg-gray-200" />
+            <span className="text-xs text-gray-400">OR LOG IN WITH EMAIL</span>
+            <div className="flex-1 h-px bg-gray-200" />
+          </div>
+        </div>
 
         {/* Login Form */}
         <form onSubmit={handleSubmit} className="space-y-6">

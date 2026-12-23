@@ -71,18 +71,25 @@ const ExaminationInstructions = () => {
         return
       }
 
-      // Check if published OR if it's a free exam in a bundle
-      const { data: bundleData, error: bundleError } = await supabase
-        .from('exam_bundles')
-        .select('id, title, price, free_exam_ids')
-        .contains('free_exam_ids', [examId])
-        .eq('status', 'published')
-        .maybeSingle()
+      // An unpublished exam may be accessed through a published bundle, but
+      // remains unpublished in the general examination listings.
+      const { data: bundleLinks } = await supabase
+        .from('bundle_exams')
+        .select('bundle_id')
+        .eq('examination_id', examId)
+      const bundleIds = [...new Set((bundleLinks || []).map(link => link.bundle_id).filter(Boolean))]
+      const { data: publishedBundles, error: bundleError } = bundleIds.length > 0
+        ? await supabase
+          .from('exam_bundles')
+          .select('id, title, price, free_exam_ids')
+          .in('id', bundleIds)
+          .eq('status', 'published')
+        : { data: [], error: null }
+      const accessibleBundles = bundleError ? [] : (publishedBundles || [])
+      const bundleData = accessibleBundles.find(bundle => (bundle.free_exam_ids || []).includes(examId)) || accessibleBundles[0] || null
+      const isFreeBundleExam = accessibleBundles.some(bundle => (bundle.free_exam_ids || []).includes(examId))
 
-      const isFreeBundleExam = !bundleError && bundleData
-      
-      // Allow if: exam is published OR it's a free exam in a published bundle
-      if (!examData.published && !isFreeBundleExam) {
+      if (!examData.published && accessibleBundles.length === 0) {
         alert('This examination is not yet published and cannot be taken.')
         navigate('/examinations')
         return
@@ -132,11 +139,6 @@ const ExaminationInstructions = () => {
 
       // Include bundle purchases as an entitlement even if the access trigger
       // has not yet created a user_exam_access row.
-      const { data: bundleLinks } = await supabase
-        .from('bundle_exams')
-        .select('bundle_id')
-        .eq('examination_id', examId)
-      const bundleIds = [...new Set((bundleLinks || []).map(link => link.bundle_id).filter(Boolean))]
       let hasBundleAccess = false
       if (bundleIds.length > 0) {
         const { data: bundlePurchases } = await supabase
@@ -150,6 +152,10 @@ const ExaminationInstructions = () => {
       }
 
       const hasPaidEntitlement = hasExamAccess || hasCourseAccess || hasBundleAccess
+      if (!examData.published && !isFreeBundleExam && !hasPaidEntitlement) {
+        navigate(`/examination-bundles/${bundleData.id}`)
+        return
+      }
       if (examData.requires_payment && !examData.is_free && courseIds.length > 0 && !hasPaidEntitlement) {
         const { data: linkedCourses } = await supabase
           .from('courses')
