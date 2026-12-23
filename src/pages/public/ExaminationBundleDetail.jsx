@@ -331,6 +331,41 @@ const ExaminationBundleDetail = () => {
               </p>
             </div>
 
+            {Array.isArray(bundle.what_you_learn) && bundle.what_you_learn.length > 0 && (
+              <div className="bg-white rounded-2xl shadow-lg p-6">
+                <h2 className="text-2xl font-bold text-gray-900 mb-4">Benefits and What You'll Learn</h2>
+                <ul className="grid md:grid-cols-2 gap-3">
+                  {bundle.what_you_learn.map((item, index) => (
+                    <li key={`${index}-${item}`} className="flex items-start gap-3 text-gray-700">
+                      <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {bundle.target_audience && (
+              <div className="bg-white rounded-2xl shadow-lg p-6">
+                <h2 className="text-2xl font-bold text-gray-900 mb-4">Who Is This Mock Test Series For?</h2>
+                <p className="text-gray-600 leading-relaxed whitespace-pre-line">{bundle.target_audience}</p>
+              </div>
+            )}
+
+            {Array.isArray(bundle.includes) && bundle.includes.length > 0 && (
+              <div className="bg-white rounded-2xl shadow-lg p-6">
+                <h2 className="text-2xl font-bold text-gray-900 mb-4">What This Series Includes</h2>
+                <ul className="space-y-3">
+                  {bundle.includes.map((item, index) => (
+                    <li key={`${index}-${item}`} className="flex items-start gap-3 text-gray-700">
+                      <CheckCircle className="w-5 h-5 text-purple-600 flex-shrink-0 mt-0.5" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             {/* Bundle Stats */}
             <div className="bg-white rounded-2xl shadow-lg p-6">
               <h2 className="text-2xl font-bold text-gray-900 mb-4">Bundle Includes</h2>
@@ -469,7 +504,7 @@ const ExaminationBundleDetail = () => {
                               handlePurchase()
                             }
                           } else if (isFree || hasPurchased) {
-                            navigate(`/examinations/${exam.examinations.id}`)
+                            navigate(`/mock-tests/${exam.examinations.id}`)
                           }
                         }}
                         className={`p-4 border-2 rounded-lg transition cursor-pointer ${

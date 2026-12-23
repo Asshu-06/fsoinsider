@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { X, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Bookmark, BookmarkCheck, Maximize, Minimize, Loader2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { showToast } from '../utils/toast'
+import { configurePdfJsWorker } from '../utils/pdfjsWorker'
 
 // PDF.js will be imported dynamically
 let pdfjsLib = null
@@ -58,7 +59,7 @@ const EbookFlipbookReader = ({
       pdfjsLib = pdfModule
       
       const pdfjs = pdfModule.default || pdfModule
-      pdfjs.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`
+      configurePdfJsWorker(pdfjs)
     }
   }, [])
 

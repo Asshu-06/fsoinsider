@@ -12,6 +12,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react'
+import { configurePdfJsWorker } from '../utils/pdfjsWorker'
 let pdfjsLib = null
 
 const EbookBookPreview = ({
@@ -63,7 +64,7 @@ const EbookBookPreview = ({
         if (!pdfjsLib) {
           const module = await import('pdfjs-dist')
           pdfjsLib = module.default || module
-          pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`
+          configurePdfJsWorker(pdfjsLib)
         }
         const task = pdfjsLib.getDocument(pdfUrl)
         const pdf = await task.promise

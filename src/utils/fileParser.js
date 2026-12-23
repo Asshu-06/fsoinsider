@@ -2,9 +2,10 @@ import * as XLSX from 'xlsx';
 import Papa from 'papaparse';
 import * as pdfjsLib from 'pdfjs-dist';
 import mammoth from 'mammoth';
+import { configurePdfJsWorker } from './pdfjsWorker';
 
 // Set up PDF.js worker - use local copy from public directory
-pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js';
+configurePdfJsWorker(pdfjsLib);
 
 /**
  * Parse Excel/CSV/PDF/Word files to extract examination questions

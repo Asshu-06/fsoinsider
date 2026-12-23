@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { X, ZoomIn, ZoomOut, ChevronLeft, ChevronRight, Loader2, FileText, Grid, Columns, Download } from 'lucide-react'
 import * as XLSX from 'xlsx'
 import mammoth from 'mammoth'
+import { configurePdfJsWorker } from '../utils/pdfjsWorker'
 
 // PDF.js will be imported dynamically
 let pdfjsLib = null
@@ -77,7 +78,7 @@ const UnifiedDocumentViewer = ({
       const pdfModule = await import('pdfjs-dist')
       pdfjsLib = pdfModule
       const pdfjs = pdfModule.default || pdfModule
-      pdfjs.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`
+      configurePdfJsWorker(pdfjs)
     }
   }, [])
 

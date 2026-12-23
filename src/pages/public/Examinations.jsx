@@ -586,9 +586,9 @@ const Examinations = () => {
                           <div className="flex-1 min-w-0">
                             {/* Title Row with Free Badge */}
                             <div className="flex items-center gap-2 mb-2">
-                              <h3 className="text-[15px] md:text-[16px] font-bold text-gray-900 font-heading truncate">
+                              <Link to={`/mock-tests/${exam.id}`} className="text-[15px] md:text-[16px] font-bold text-gray-900 font-heading truncate hover:text-[#6336E5]">
                                 {exam.title}
-                              </h3>
+                              </Link>
                               {exam.is_free && (
                                 <span className="px-2.5 py-0.5 bg-sky-100 text-sky-700 text-[11px] font-semibold rounded-full whitespace-nowrap flex-shrink-0">
                                   Free
@@ -644,9 +644,9 @@ const Examinations = () => {
                           <div className="flex-1 min-w-0">
                             {/* Title Row with Free Badge */}
                             <div className="flex items-center gap-2 mb-2">
-                              <h3 className="text-[15px] md:text-[16px] font-bold text-gray-900 font-heading truncate">
+                              <Link to={`/mock-tests/${exam.id}`} className="text-[15px] md:text-[16px] font-bold text-gray-900 font-heading truncate hover:text-[#6336E5]">
                                 {exam.title}
-                              </h3>
+                              </Link>
                               {exam.is_free && (
                                 <span className="px-2.5 py-0.5 bg-sky-100 text-sky-700 text-[11px] font-semibold rounded-full whitespace-nowrap flex-shrink-0">
                                   Free
@@ -747,9 +747,9 @@ const Examinations = () => {
                         </span>
                       )}
                     </div>
-                    <h3 className="text-[16px] md:text-[17px] font-heading font-bold mt-2 leading-tight">
+                    <Link to={`/mock-tests/${exam.id}`} className="block text-[16px] md:text-[17px] font-heading font-bold mt-2 leading-tight hover:underline">
                       {exam.title}
-                    </h3>
+                    </Link>
                   </div>
 
                   <div className="p-4 md:p-5">

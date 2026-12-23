@@ -25,6 +25,9 @@ const CreateExamination = () => {
     subcategory_id: '',
     title: '',
     description: '',
+    what_you_learn: '',
+    target_audience: '',
+    includes: '',
     instructions: '',
     duration_minutes: 60,
     total_marks: 100,
@@ -99,7 +102,12 @@ const CreateExamination = () => {
         .single()
 
       if (error) throw error
-      setFormData(data)
+      setFormData({
+        ...data,
+        what_you_learn: Array.isArray(data.what_you_learn) ? data.what_you_learn.join('\n') : '',
+        target_audience: data.target_audience || '',
+        includes: Array.isArray(data.includes) ? data.includes.join('\n') : ''
+      })
 
       // Fetch imported files for this examination
       const { data: filesData, error: filesError } = await supabase
@@ -217,6 +225,8 @@ const CreateExamination = () => {
         // Clean up formData - convert empty strings to null for UUID fields
         const cleanedData = {
           ...formData,
+          what_you_learn: formData.what_you_learn.split('\n').map(item => item.trim()).filter(Boolean),
+          includes: formData.includes.split('\n').map(item => item.trim()).filter(Boolean),
           subcategory_id: formData.subcategory_id || null,
           category_id: formData.category_id || null
         }
@@ -239,6 +249,8 @@ const CreateExamination = () => {
         // Also convert empty strings to null for UUID fields
         const examData = {
           ...formData,
+          what_you_learn: formData.what_you_learn.split('\n').map(item => item.trim()).filter(Boolean),
+          includes: formData.includes.split('\n').map(item => item.trim()).filter(Boolean),
           created_by: user?.id || null,
           subcategory_id: formData.subcategory_id || null,
           category_id: formData.category_id || null
@@ -352,6 +364,37 @@ const CreateExamination = () => {
                 rows="3"
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder="Enter examination description"
+              />
+            </div>
+
+            <div>
+              <label className="block text-gray-700 font-medium mb-2">Benefits / What candidates will learn</label>
+              <textarea
+                value={formData.what_you_learn}
+                onChange={(e) => setFormData({ ...formData, what_you_learn: e.target.value })}
+                rows="4"
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="One benefit or learning outcome per line"
+              />
+            </div>
+            <div>
+              <label className="block text-gray-700 font-medium mb-2">Who is this mock test for?</label>
+              <textarea
+                value={formData.target_audience}
+                onChange={(e) => setFormData({ ...formData, target_audience: e.target.value })}
+                rows="4"
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="Describe the intended candidates"
+              />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-gray-700 font-medium mb-2">What this mock test includes</label>
+              <textarea
+                value={formData.includes}
+                onChange={(e) => setFormData({ ...formData, includes: e.target.value })}
+                rows="3"
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="One feature, test topic, or resource per line"
               />
             </div>
 

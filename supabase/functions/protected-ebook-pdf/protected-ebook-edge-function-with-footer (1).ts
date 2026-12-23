@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
-import { PDFDocument } from "npm:pdf-lib@1.17.1";
+import { PDFDocument, StandardFonts, rgb } from "npm:pdf-lib@1.17.1";
 import { encryptPDF } from "npm:@pdfsmaller/pdf-encrypt@1.2.0";
 
 const corsHeaders = {
@@ -46,10 +46,11 @@ function json(body: unknown, status = 200) {
 function parsePdfFiles(ebook: Ebook): PdfFile[] {
   let raw: unknown = ebook.pdf_urls || [];
   if (typeof raw === "string") {
+    const rawString = raw;
     try {
-      raw = JSON.parse(raw);
+      raw = JSON.parse(rawString);
     } catch {
-      raw = raw.startsWith("http") ? [{ url: raw }] : [];
+      raw = rawString.startsWith("http") ? [{ url: rawString }] : [];
     }
   }
   const entries = Array.isArray(raw) ? raw : [];
@@ -95,6 +96,49 @@ function safeFilename(value: string): string {
   return name.toLowerCase().endsWith(".pdf") ? name : `${name}.pdf`;
 }
 
+// Resolve the display name from the signed-in user's Supabase Auth metadata.
+function getAuthorizedName(user: NonNullable<Awaited<ReturnType<typeof getUser>>>): string {
+  const metadata = (user.user_metadata || {}) as Record<string, unknown>;
+  const candidate = metadata.full_name || metadata.name || metadata.display_name;
+  if (typeof candidate === "string" && candidate.trim()) return candidate.trim();
+  return user.email?.split("@")[0] || "Guest";
+}
+
+// Add a small, centered footer to every page before the PDF is encrypted.
+async function addAuthorizedFooter(
+  pdfBytes: Uint8Array,
+  authorizedName: string,
+  authorizedEmail: string,
+): Promise<Uint8Array> {
+  const pdfDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: false });
+  const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+  const footerText = `FSO Insider | Authorized User : ${authorizedName} | Email : ${authorizedEmail}`;
+
+  for (const page of pdfDoc.getPages()) {
+    const { width } = page.getSize();
+    const baseSize = 8.5;
+    const measuredWidth = font.widthOfTextAtSize(footerText, baseSize);
+    const fontSize = measuredWidth > width - 48 ? baseSize * (width - 48) / measuredWidth : baseSize;
+    const textWidth = font.widthOfTextAtSize(footerText, fontSize);
+
+    page.drawLine({
+      start: { x: 24, y: 28 },
+      end: { x: width - 24, y: 28 },
+      thickness: 0.6,
+      color: rgb(0.55, 0.55, 0.55),
+    });
+    page.drawText(footerText, {
+      x: (width - textWidth) / 2,
+      y: 12,
+      size: fontSize,
+      font,
+      color: rgb(0.32, 0.32, 0.32),
+    });
+  }
+
+  return await pdfDoc.save({ useObjectStreams: false });
+}
+
 function randomPassword(length = 20): string {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%";
   const bytes = crypto.getRandomValues(new Uint8Array(length));
@@ -125,16 +169,6 @@ async function getUser(req: Request, url: string, anonKey: string) {
   const { data, error } = await client.auth.getUser(token);
   if (error || !data.user) throw new HttpError(401, "Your session expired. Please sign in again.");
   return data.user;
-}
-
-async function getDisplayName(admin: ReturnType<typeof createClient>, user: NonNullable<Awaited<ReturnType<typeof getUser>>>) {
-  const email = user.email || "";
-  const metadata = user.user_metadata || {};
-  const { data: profile } = await admin.from("profiles").select("full_name").eq("id", user.id).maybeSingle();
-  const candidate = metadata.full_name || metadata.name || profile?.full_name;
-  return String(candidate && String(candidate).trim().toLowerCase() !== email.toLowerCase()
-    ? candidate
-    : email.split("@", 1)[0] || "User").trim().slice(0, 180);
 }
 
 async function userHasEbookAccess(admin: ReturnType<typeof createClient>, ebook: Ebook, userId: string | null) {
@@ -205,8 +239,8 @@ async function sendPasswordEmail(email: string, name: string, title: string, fil
       from,
       to: [email],
       subject: `Your password for ${title}`,
-      text: `Hello ${name},\n\nYour protected PDF is ready.\nBook: ${title}\nFile: ${filename}\n\nPDF password: ${password}\n\nEnter this password when your PDF reader asks to open the file. Each page includes an authorized-user watermark.`,
-      html: `<p>Hello ${safeName},</p><p>Your protected PDF is ready.</p><p><strong>Book:</strong> ${safeTitle}<br><strong>File:</strong> ${safeFilename}</p><p><strong>PDF password:</strong> <code>${password}</code></p><p>Enter this password when your PDF reader asks to open the file. Each page includes an authorized-user watermark.</p>`,
+      text: `Hello ${name},\n\nYour protected PDF is ready.\nBook: ${title}\nFile: ${filename}\n\nPDF password: ${password}\n\nEnter this password when your PDF reader asks to open the file. No account watermark is added to the PDF.`,
+      html: `<p>Hello ${safeName},</p><p>Your protected PDF is ready.</p><p><strong>Book:</strong> ${safeTitle}<br><strong>File:</strong> ${safeFilename}</p><p><strong>PDF password:</strong> <code>${password}</code></p><p>Enter this password when your PDF reader asks to open the file. No account watermark is added to the PDF.</p>`,
     }),
   });
   if (!response.ok) throw new HttpError(502, "Could not email the PDF password. No download link was issued.");
@@ -261,7 +295,7 @@ async function checkPreviewLimit(admin: ReturnType<typeof createClient>, userId:
   if ((recentPreviews || []).length >= 60) throw new HttpError(429, "Preview limit reached. Please try again later.");
 }
 
-async function handlePreview(admin: ReturnType<typeof createClient>, ebook: Ebook, file: PdfFile, pdfIndex: number, userId: string | null, email: string, requestHash: string) {
+async function handlePreview(admin: ReturnType<typeof createClient>, ebook: Ebook, file: PdfFile, pdfIndex: number, userId: string | null, authorizedName: string, email: string, requestHash: string) {
   if (!ebook.published && !await userHasEbookAccess(admin, ebook, userId)) {
     throw new HttpError(404, "Ebook not found.");
   }
@@ -282,6 +316,7 @@ async function handlePreview(admin: ReturnType<typeof createClient>, ebook: Eboo
     const pages = await output.copyPages(input, Array.from({ length: limit }, (_, index) => index));
     pages.forEach((page) => output.addPage(page));
     previewBytes = await output.save({ useObjectStreams: false });
+    previewBytes = await addAuthorizedFooter(previewBytes, authorizedName || "Guest", email || "Not available");
     const outputPath = `previews/${userId || "anonymous"}/${crypto.randomUUID()}.pdf`;
     const { error: uploadError } = await admin.storage.from(OUTPUT_BUCKET).upload(outputPath, previewBytes, {
       contentType: "application/pdf", cacheControl: "900", upsert: false,
@@ -320,13 +355,15 @@ async function handleDownload(admin: ReturnType<typeof createClient>, ebook: Ebo
   if (!email) throw new HttpError(403, "A registered email address is required to receive the PDF password.");
   await checkDownloadLimit(admin, user.id);
   const { bytes } = await getSource(admin, file);
+  const authorizedName = getAuthorizedName(user);
+  const footerBytes = await addAuthorizedFooter(bytes, authorizedName, email);
   
   // Use custom password from database if provided, otherwise generate random one
   const password = customPassword || randomPassword();
   
   let encrypted: Uint8Array;
   try {
-    encrypted = await encryptPDF(bytes, password, {
+    encrypted = await encryptPDF(footerBytes, password, {
       algorithm: "AES-256",
       ownerPassword: randomPassword(48),
       allowPrinting: true,
@@ -612,7 +649,16 @@ Deno.serve(async (req: Request) => {
 
     await cleanupExpired(admin);
     if (action === "preview") {
-      const result = await handlePreview(admin, ebook, file, pdfIndex, user?.id || null, user?.email || "", await hashPreviewRequester(req));
+      const result = await handlePreview(
+        admin,
+        ebook,
+        file,
+        pdfIndex,
+        user?.id || null,
+        user ? getAuthorizedName(user) : "Guest",
+        user?.email || "",
+        await hashPreviewRequester(req),
+      );
       return json(result);
     }
     if (action !== "download") throw new HttpError(400, "Unsupported request.");
@@ -639,3 +685,4 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Could not prepare this PDF. Please try again later." }, 500);
   }
 });
+

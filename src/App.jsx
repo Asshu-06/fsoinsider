@@ -43,6 +43,7 @@ import MyChatbot from './pages/public/MyChatbot'
 import MyChatbotSettings from './pages/public/MyChatbotSettings'
 import PublicFreeResources from './pages/public/FreeResources'
 import PublicExaminations from './pages/public/Examinations'
+import MockTestDetail from './pages/public/MockTestDetail'
 import PurchasedExams from './pages/public/PurchasedExams'
 import PublicExaminationBundles from './pages/public/ExaminationBundles'
 import ExaminationBundleDetail from './pages/public/ExaminationBundleDetail'
@@ -179,6 +180,7 @@ function App() {
           <Route path="my-chatbot-settings" element={<MyChatbotSettings />} />
           <Route path="free-resources" element={<PublicFreeResources />} />
           <Route path="examinations" element={<PublicExaminations />} />
+          <Route path="mock-tests/:examId" element={<MockTestDetail />} />
           <Route path="purchased-exams" element={<PurchasedExams />} />
           <Route path="examination-bundles" element={<PublicExaminationBundles />} />
           <Route path="examination-bundles/:bundleId" element={<ExaminationBundleDetail />} />

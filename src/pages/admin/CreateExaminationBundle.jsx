@@ -16,6 +16,9 @@ const CreateExaminationBundle = () => {
   const [formData, setFormData] = useState({
     title: '',
     description: '',
+    what_you_learn: '',
+    target_audience: '',
+    includes: '',
     thumbnail_url: '',
     category_id: '',
     subcategory_id: '',
@@ -84,7 +87,12 @@ const CreateExaminationBundle = () => {
 
       if (error) throw error
 
-      setFormData(data)
+      setFormData({
+        ...data,
+        what_you_learn: Array.isArray(data.what_you_learn) ? data.what_you_learn.join('\n') : '',
+        target_audience: data.target_audience || '',
+        includes: Array.isArray(data.includes) ? data.includes.join('\n') : ''
+      })
       if (data.thumbnail_url) {
         setThumbnailPreview(data.thumbnail_url)
       }
@@ -179,6 +187,9 @@ const CreateExaminationBundle = () => {
       const bundleData = {
         title: formData.title,
         description: formData.description,
+        what_you_learn: formData.what_you_learn.split('\n').map(item => item.trim()).filter(Boolean),
+        target_audience: formData.target_audience,
+        includes: formData.includes.split('\n').map(item => item.trim()).filter(Boolean),
         thumbnail_url: thumbnailUrl,
         category_id: formData.category_id || null,
         subcategory_id: formData.subcategory_id || null,
@@ -278,6 +289,39 @@ const CreateExaminationBundle = () => {
                 rows="4"
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder="Describe what's included in this bundle..."
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-gray-700 font-medium mb-2">Benefits / What learners will gain</label>
+                <textarea
+                  value={formData.what_you_learn}
+                  onChange={(e) => setFormData({ ...formData, what_you_learn: e.target.value })}
+                  rows="4"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  placeholder="One benefit or learning outcome per line"
+                />
+              </div>
+              <div>
+                <label className="block text-gray-700 font-medium mb-2">Who is this mock test series for?</label>
+                <textarea
+                  value={formData.target_audience}
+                  onChange={(e) => setFormData({ ...formData, target_audience: e.target.value })}
+                  rows="4"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  placeholder="Describe the intended candidates"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-gray-700 font-medium mb-2">What the series includes</label>
+              <textarea
+                value={formData.includes}
+                onChange={(e) => setFormData({ ...formData, includes: e.target.value })}
+                rows="3"
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="One included resource, test type, or feature per line"
               />
             </div>
 

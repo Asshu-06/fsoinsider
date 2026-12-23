@@ -5,10 +5,11 @@ import 'react-pdf/dist/Page/AnnotationLayer.css'
 import 'react-pdf/dist/Page/TextLayer.css'
 import { supabase } from '../lib/supabase'
 import { showToast } from '../utils/toast'
+import { reactPdfV6WorkerSrc } from '../utils/pdfjsWorker'
 
 // Set up PDF.js worker with error handling
 try {
-  pdfjs.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjs.version}/pdf.worker.min.js`
+  pdfjs.GlobalWorkerOptions.workerSrc = reactPdfV6WorkerSrc
 } catch (error) {
   console.error('Failed to set PDF worker:', error)
 }

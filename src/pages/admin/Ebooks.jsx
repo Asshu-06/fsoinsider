@@ -28,6 +28,9 @@ const Ebooks = ({ createOnly = false }) => {
     title: '',
     description: '',
     short_description: '',
+    what_you_learn: '',
+    target_audience: '',
+    includes: '',
     original_price: '',
     sale_price: '',
     cover_image_url: '',
@@ -420,6 +423,8 @@ const Ebooks = ({ createOnly = false }) => {
     try {
       const ebookData = {
         ...formData,
+        what_you_learn: formData.what_you_learn.split('\n').map(item => item.trim()).filter(Boolean),
+        includes: formData.includes.split('\n').map(item => item.trim()).filter(Boolean),
         original_price: parseFloat(formData.original_price) || 0,
         sale_price: parseFloat(formData.sale_price) || 0,
         pages: parseInt(formData.pages) || null,
@@ -478,6 +483,9 @@ const Ebooks = ({ createOnly = false }) => {
       title: '',
       description: '',
       short_description: '',
+      what_you_learn: '',
+      target_audience: '',
+      includes: '',
       original_price: '',
       sale_price: '',
       cover_image_url: '',
@@ -524,6 +532,9 @@ const Ebooks = ({ createOnly = false }) => {
       title: ebook.title,
       description: ebook.description || '',
       short_description: ebook.short_description || '',
+      what_you_learn: Array.isArray(ebook.what_you_learn) ? ebook.what_you_learn.join('\n') : '',
+      target_audience: ebook.target_audience || '',
+      includes: Array.isArray(ebook.includes) ? ebook.includes.join('\n') : '',
       original_price: ebook.original_price?.toString() || '',
       sale_price: ebook.sale_price?.toString() || ebook.price?.toString() || '',
       cover_image_url: ebook.cover_image_url || '',
@@ -1161,6 +1172,30 @@ const Ebooks = ({ createOnly = false }) => {
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
                   </div>
 
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-gray-700 font-medium mb-1 text-sm">Benefits / What readers will learn</label>
+                      <textarea value={formData.what_you_learn}
+                        onChange={(e) => setFormData({ ...formData, what_you_learn: e.target.value })}
+                        rows="4" placeholder="One benefit or learning outcome per line"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                    </div>
+                    <div>
+                      <label className="block text-gray-700 font-medium mb-1 text-sm">Who is this eBook for?</label>
+                      <textarea value={formData.target_audience}
+                        onChange={(e) => setFormData({ ...formData, target_audience: e.target.value })}
+                        rows="4" placeholder="Describe the intended readers"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-gray-700 font-medium mb-1 text-sm">What this eBook includes</label>
+                    <textarea value={formData.includes}
+                      onChange={(e) => setFormData({ ...formData, includes: e.target.value })}
+                      rows="3" placeholder="One included topic, resource, or feature per line"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+
                   {/* SEO */}
                   <div className="border-t pt-3">
                     <h3 className="font-semibold text-gray-800 mb-2 text-sm">SEO Meta</h3>
@@ -1243,4 +1278,3 @@ const Ebooks = ({ createOnly = false }) => {
 }
 
 export default Ebooks
-
