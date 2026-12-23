@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Award, CheckCircle, Clock, FileText, Play, Users } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 
 const MockTestDetail = () => {
   const { examId } = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
   const [exam, setExam] = useState(null)
   const [loading, setLoading] = useState(true)
 
@@ -120,7 +121,7 @@ const MockTestDetail = () => {
                 <div className="flex justify-between"><span>Total marks</span><strong>{exam.total_marks}</strong></div>
                 {exam.passing_marks != null && <div className="flex justify-between"><span>Passing marks</span><strong>{exam.passing_marks}</strong></div>}
               </div>
-              <button onClick={() => navigate(`/examinations/${exam.id}`)} className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-gradient-to-r from-purple-700 to-blue-700 text-white font-semibold hover:opacity-90 transition">
+              <button onClick={() => navigate(`/examinations/${exam.id}`, { state: location.state })} className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-gradient-to-r from-purple-700 to-blue-700 text-white font-semibold hover:opacity-90 transition">
                 <Play className="w-5 h-5" />View Access Options / Start Test
               </button>
               <p className="text-xs text-gray-500 text-center mt-3">Login and access eligibility are checked before the test begins.</p>

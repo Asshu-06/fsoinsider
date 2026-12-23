@@ -14,6 +14,8 @@ const ExaminationResults = () => {
   const searchParams = new URLSearchParams(location.search)
   const courseId = location.state?.courseId || searchParams.get('courseId')
   const returnToCourse = (location.state?.fromCourse === true || searchParams.get('fromCourse') === 'true') && Boolean(courseId)
+  const bundleId = location.state?.bundleId || searchParams.get('bundleId')
+  const returnToBundle = Boolean(bundleId)
   const { addToCart, isInCart } = useCart()
   
   const [examination, setExamination] = useState(null)
@@ -386,13 +388,13 @@ const ExaminationResults = () => {
         {/* Back Button */}
         <div className="mb-6">
           <Link
-            to={returnToCourse ? `/course-viewer/${courseId}` : '/examinations'}
+            to={returnToCourse ? `/course-viewer/${courseId}` : returnToBundle ? `/examination-bundles/${bundleId}` : '/examinations'}
             className="inline-flex items-center gap-2 px-6 py-3 bg-white border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition shadow-sm"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
             </svg>
-            {returnToCourse ? 'Go back to that Course' : 'Back to Examinations'}
+            {returnToCourse ? 'Go back to that Course' : returnToBundle ? 'Back to Test Series' : 'Back to Examinations'}
           </Link>
         </div>
 

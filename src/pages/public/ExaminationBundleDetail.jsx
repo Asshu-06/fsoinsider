@@ -504,7 +504,7 @@ const ExaminationBundleDetail = () => {
                               handlePurchase()
                             }
                           } else if (isFree || hasPurchased) {
-                            navigate(`/mock-tests/${exam.examinations.id}`)
+                            navigate(`/mock-tests/${exam.examinations.id}`, { state: { bundleId: bundle.id } })
                           }
                         }}
                         className={`p-4 border-2 rounded-lg transition cursor-pointer ${

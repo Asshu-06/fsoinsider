@@ -167,12 +167,13 @@ const MyExaminationPapers = () => {
   }
 
   const handleStartExam = (exam) => {
+    const bundleContext = { state: { bundleId: selectedBundle?.exam_bundles?.id } }
     if (['in_progress', 'paused'].includes(exam.latestAttempt?.status)) {
-      navigate(`/examinations/${exam.id}/attempt/${exam.latestAttempt.id}`)
+      navigate(`/examinations/${exam.id}/attempt/${exam.latestAttempt.id}`, bundleContext)
       return
     }
 
-    navigate(`/examinations/${exam.id}`)
+    navigate(`/examinations/${exam.id}`, bundleContext)
   }
 
   if (loading) {
