@@ -20,6 +20,7 @@ const ExaminationInstructions = () => {
   const [loading, setLoading] = useState(true)
   const [user, setUser] = useState(null)
   const [attemptCount, setAttemptCount] = useState(0)
+  const [activeAttempt, setActiveAttempt] = useState(null)
   const [canAttempt, setCanAttempt] = useState(true)
   const [agreedToTerms, setAgreedToTerms] = useState(false)
   const [bundleInfo, setBundleInfo] = useState(null)
@@ -181,6 +182,19 @@ const ExaminationInstructions = () => {
       const completedAttempts = attempts?.length || 0
       setAttemptCount(completedAttempts)
 
+      const { data: activeAttemptData, error: activeAttemptError } = await supabase
+        .from('exam_attempts')
+        .select('id, attempt_number, status')
+        .eq('examination_id', examId)
+        .eq('user_id', user.id)
+        .in('status', ['in_progress', 'paused'])
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+
+      if (activeAttemptError) throw activeAttemptError
+      setActiveAttempt(activeAttemptData || null)
+
       // Always allow attempts - unlimited
       setCanAttempt(true)
 
@@ -200,6 +214,21 @@ const ExaminationInstructions = () => {
   }
 
   const handleStartExam = async () => {
+    if (activeAttempt) {
+      try {
+        const { error } = await supabase
+          .from('exam_attempts')
+          .update({ status: 'in_progress', started_at: new Date().toISOString() })
+          .eq('id', activeAttempt.id)
+        if (error) throw error
+        navigate(`/examinations/${examId}/attempt/${activeAttempt.id}${courseContextQuery}`, { state: courseContextState })
+      } catch (error) {
+        console.error('Error resuming exam:', error)
+        alert('Unable to resume this examination. Please try again.')
+      }
+      return
+    }
+
     if (!agreedToTerms) {
       alert('Please agree to the terms and conditions')
       return
@@ -214,7 +243,9 @@ const ExaminationInstructions = () => {
         .select('id, attempt_number')
         .eq('examination_id', examId)
         .eq('user_id', user.id)
-        .eq('status', 'in_progress')
+        .in('status', ['in_progress', 'paused'])
+        .order('created_at', { ascending: false })
+        .limit(1)
         .maybeSingle()
 
       if (checkError && checkError.code !== 'PGRST116') {
@@ -230,7 +261,7 @@ const ExaminationInstructions = () => {
         console.log('Resuming existing attempt:', inProgressAttempts.id)
         const { error: resumeError } = await supabase
           .from('exam_attempts')
-          .update({ started_at: new Date().toISOString() })
+          .update({ status: 'in_progress', started_at: new Date().toISOString() })
           .eq('id', inProgressAttempts.id)
         if (resumeError) throw resumeError
         navigate(`/examinations/${examId}/attempt/${inProgressAttempts.id}${courseContextQuery}`, { state: courseContextState })
@@ -546,7 +577,7 @@ const ExaminationInstructions = () => {
         ) : (
         /* Terms and Start */
         <div className="bg-white rounded-2xl shadow-lg p-6">
-          <label className="flex items-start gap-3 mb-6 cursor-pointer">
+          {!activeAttempt && <label className="flex items-start gap-3 mb-6 cursor-pointer">
             <input
               type="checkbox"
               checked={agreedToTerms}
@@ -556,7 +587,7 @@ const ExaminationInstructions = () => {
             <span className="text-gray-700">
               I have read and understood all the instructions. I agree to follow the examination rules and guidelines.
             </span>
-          </label>
+          </label>}
 
           <div className="flex gap-4">
             <button
@@ -567,10 +598,10 @@ const ExaminationInstructions = () => {
             </button>
             <button
               onClick={handleStartExam}
-              disabled={!agreedToTerms}
+              disabled={!activeAttempt && !agreedToTerms}
               className="flex-1 px-6 py-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white font-medium rounded-lg hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Start Examination
+              {activeAttempt ? 'Resume Examination' : 'Start Examination'}
             </button>
           </div>
         </div>

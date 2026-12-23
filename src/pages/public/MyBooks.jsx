@@ -498,10 +498,11 @@ const MyBooks = () => {
                         ebook={purchase.ebook}
                         previewMode="full"
                         onPreview={(pdf) => handleViewPDF(purchase, pdf)}
+                        hidePreview={purchase.ebook.access_permission !== 'read_only'}
                       />
                       
                       {/* Download section for single PDF */}
-                      {purchase.ebook.access_permission === 'read_download' && pdfFiles.length === 1 && (
+                      {purchase.ebook.access_permission !== 'read_only' && pdfFiles.length === 1 && (
                         <div className="space-y-2">
                           {pdfFiles.map((pdfFile) => {
                             const passwordKey = `${purchase.ebook.id}-${pdfFile.index}`
@@ -583,7 +584,12 @@ const MyBooks = () => {
                       {/* Read Only Notice */}
                       {purchase.ebook.access_permission === 'read_only' && (
                         <div className="text-xs text-gray-500 text-center py-2 bg-gray-50 rounded-lg">
-                          📖 Read-only access • Download not available
+                          Read-only access • Download not available
+                        </div>
+                      )}
+                      {purchase.ebook.access_permission !== 'read_only' && (
+                        <div className="text-xs text-gray-500 text-center py-2 bg-gray-50 rounded-lg">
+                          Download-only access • Online reading is not available
                         </div>
                       )}
                     </div>

@@ -12,6 +12,7 @@ const EbookPdfButtons = ({
   previewType = 'pages',
   onPreview,
   compact = false,
+  hidePreview = false,
 }) => {
   const [selectedPdf, setSelectedPdf] = useState(null)
   const [isOpen, setIsOpen] = useState(false)
@@ -48,7 +49,7 @@ const EbookPdfButtons = ({
 
   return (
     <>
-      <div className={`rounded-xl border border-indigo-100 bg-indigo-50/70 ${compact ? 'p-2' : 'p-3'}`}>
+      {!hidePreview && <div className={`rounded-xl border border-indigo-100 bg-indigo-50/70 ${compact ? 'p-2' : 'p-3'}`}>
         <div className="flex items-center justify-between gap-2 mb-2">
           <div className="flex items-center gap-2 min-w-0">
             <FileText className="w-4 h-4 text-indigo-600 flex-shrink-0" />
@@ -71,7 +72,7 @@ const EbookPdfButtons = ({
             </button>
           ))}
         </div>
-      </div>
+      </div>}
 
       {!onPreview && selectedPdf && (
         <PDFPreview

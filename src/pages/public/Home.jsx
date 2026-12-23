@@ -603,9 +603,9 @@ const Home = () => {
                               event.stopPropagation()
                               handleBundleAction(bundle)
                             }}
-                            className={`mt-3 w-full flex items-center justify-center gap-2 px-3 py-2 text-white rounded-lg shadow-sm transition ${purchased ? 'bg-green-600 hover:bg-green-700' : 'bg-gradient-to-r from-blue-600 to-purple-600 group-hover:from-blue-700 group-hover:to-purple-700'}`}
+                            className={`mt-3 w-full flex items-center justify-center gap-2 px-3 py-2 text-white rounded-lg shadow-sm transition ${purchased ? 'bg-green-600 hover:bg-green-700' : 'bg-gradient-to-r from-red-500 to-orange-500 hover:from-red-600 hover:to-orange-600'}`}
                           >
-                            <span className="text-xs font-bold">{purchased ? 'Access' : 'View Details'}</span>
+                            <span className="text-xs font-bold">{purchased ? 'Access' : 'Buy Now'}</span>
                             <ArrowRight className="w-3.5 h-3.5" />
                           </button>
                         </div>

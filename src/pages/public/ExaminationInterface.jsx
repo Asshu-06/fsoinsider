@@ -133,14 +133,24 @@ const ExaminationInterface = () => {
       if (attemptError) throw attemptError
 
       // Check if attempt is still in progress
-      if (attemptData.status !== 'in_progress') {
+      if (!['in_progress', 'paused'].includes(attemptData.status)) {
         alert('This attempt has already been completed')
         navigate(`/examinations/${examId}/results/${attemptId}${courseContextQuery}`, { state: courseContextState })
         return
       }
 
+      if (attemptData.status === 'paused') {
+        const { error: resumeError } = await supabase
+          .from('exam_attempts')
+          .update({ status: 'in_progress', started_at: new Date().toISOString() })
+          .eq('id', attemptId)
+        if (resumeError) throw resumeError
+      }
+
       // Calculate time remaining, including time already spent before a pause
-      const startedAt = new Date(attemptData.started_at)
+      const startedAt = attemptData.status === 'paused'
+        ? new Date()
+        : new Date(attemptData.started_at)
       const savedTimeSpent = Number(attemptData.time_spent_seconds || 0)
       attemptStartedAtRef.current = startedAt
       setAccumulatedTime(savedTimeSpent)
@@ -252,7 +262,7 @@ const ExaminationInterface = () => {
       const elapsed = Math.min(examination.duration_minutes * 60, getElapsedTime())
       const { error } = await supabase
         .from('exam_attempts')
-        .update({ time_spent_seconds: elapsed, started_at: new Date().toISOString() })
+        .update({ status: 'paused', time_spent_seconds: elapsed })
         .eq('id', attemptId)
       if (error) throw error
       leavingRef.current = true

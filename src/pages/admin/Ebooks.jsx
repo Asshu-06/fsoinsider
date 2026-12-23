@@ -47,7 +47,7 @@ const Ebooks = ({ createOnly = false }) => {
     published: Boolean(createOnly && courseId),
     preview_pages: '',
     preview_type: 'pages',
-    access_permission: 'read_download',
+    access_permission: 'download_only',
     is_free: false
   })
   const [faqInput, setFaqInput] = useState({ title: '', description: '' })
@@ -502,7 +502,7 @@ const Ebooks = ({ createOnly = false }) => {
       published: Boolean(createOnly && courseId),
       preview_pages: '',
       preview_type: 'pages',
-      access_permission: 'read_download',
+      access_permission: 'download_only',
       is_free: false
     })
     setFaqInput({ title: '', description: '' })
@@ -551,7 +551,7 @@ const Ebooks = ({ createOnly = false }) => {
       published: ebook.published,
       preview_pages: ebook.preview_pages?.toString() || '',
       preview_type: ebook.preview_type || 'pages',
-      access_permission: ebook.access_permission || 'read_download',
+      access_permission: ebook.access_permission === 'read_download' ? 'download_only' : (ebook.access_permission || 'download_only'),
       is_free: ebook.is_free || false
     })
     setShowModal(true)
@@ -1042,7 +1042,7 @@ const Ebooks = ({ createOnly = false }) => {
                       </select>
                     </div>
                     <div>
-                      <label className="block text-gray-700 font-medium mb-1 text-sm">Original Price (â‚¹) *</label>
+                      <label className="block text-gray-700 font-medium mb-1 text-sm">Original Price (₹) *</label>
                       <input type="number" value={formData.original_price}
                         onChange={(e) => setFormData({ ...formData, original_price: e.target.value })}
                         required={!formData.is_free} min="0" step="0.01" placeholder="999"
@@ -1050,7 +1050,7 @@ const Ebooks = ({ createOnly = false }) => {
                         className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed" />
                     </div>
                     <div>
-                      <label className="block text-gray-700 font-medium mb-1 text-sm">Sale Price (â‚¹) *</label>
+                      <label className="block text-gray-700 font-medium mb-1 text-sm">Sale Price (₹) *</label>
                       <input type="number" value={formData.sale_price}
                         onChange={(e) => setFormData({ ...formData, sale_price: e.target.value })}
                         required={!formData.is_free} min="0" step="0.01" placeholder="499"
@@ -1123,18 +1123,18 @@ const Ebooks = ({ createOnly = false }) => {
                     <p className="text-xs text-gray-500 mb-3">Control what users can do with this eBook after purchase</p>
                     <div className="space-y-2">
                       <label className="flex items-start gap-3 p-3 border-2 rounded-lg cursor-pointer hover:bg-gray-50 transition"
-                        style={{ borderColor: formData.access_permission === 'read_download' ? '#3b82f6' : '#e5e7eb' }}>
+                        style={{ borderColor: ['download_only', 'read_download'].includes(formData.access_permission) ? '#3b82f6' : '#e5e7eb' }}>
                         <input
                           type="radio"
                           name="access_permission"
-                          value="read_download"
-                          checked={formData.access_permission === 'read_download'}
+                          value="download_only"
+                          checked={['download_only', 'read_download'].includes(formData.access_permission)}
                           onChange={(e) => setFormData({ ...formData, access_permission: e.target.value })}
                           className="mt-0.5 w-4 h-4 text-blue-600"
                         />
                         <div className="flex-1">
-                          <div className="font-medium text-gray-900 text-sm">Read & Download</div>
-                          <div className="text-xs text-gray-500">Users can read online and download the eBook PDF</div>
+                          <div className="font-medium text-gray-900 text-sm">Download only</div>
+                          <div className="text-xs text-gray-500">Users can download the eBook PDF; online reading is disabled after purchase</div>
                         </div>
                       </label>
                       
@@ -1149,7 +1149,7 @@ const Ebooks = ({ createOnly = false }) => {
                           className="mt-0.5 w-4 h-4 text-blue-600"
                         />
                         <div className="flex-1">
-                          <div className="font-medium text-gray-900 text-sm">Read Only</div>
+                          <div className="font-medium text-gray-900 text-sm">Read-only</div>
                           <div className="text-xs text-gray-500">Users can only read online, download is disabled</div>
                         </div>
                       </label>

@@ -467,9 +467,9 @@ const EbookBundleDetail = () => {
                   </div>
 
                   {/* Action Buttons Row */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+                  <div className={`grid grid-cols-1 ${purchase.ebook.access_permission === 'read_only' ? 'sm:grid-cols-2' : ''} gap-3 mb-5`}>
                     {/* Preview Button */}
-                    <button
+                    {purchase.ebook.access_permission === 'read_only' && <button
                       onClick={() => handleViewPDF(pdfFile)}
                       disabled={isLoadingPreview}
                       className="px-5 py-3 bg-indigo-600 text-white font-semibold rounded-lg hover:bg-indigo-700 transition-colors flex items-center justify-center gap-2 shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
@@ -485,10 +485,10 @@ const EbookBundleDetail = () => {
                           Preview PDF
                         </>
                       )}
-                    </button>
+                    </button>}
 
                     {/* Download Button */}
-                    {purchase.ebook.access_permission === 'read_download' ? (
+                    {purchase.ebook.access_permission !== 'read_only' ? (
                       <button
                         onClick={() => {
                           if (!hasPassword) {
@@ -515,7 +515,7 @@ const EbookBundleDetail = () => {
                   </div>
 
                   {/* Password Section */}
-                  {purchase.ebook.access_permission === 'read_download' && (
+                  {purchase.ebook.access_permission !== 'read_only' && (
                     <div className="space-y-3">
                       {/* Password Display */}
                       {hasPassword ? (

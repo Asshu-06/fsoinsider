@@ -356,19 +356,19 @@ const EbookDetail = () => {
               {ebook.access_permission && (
                 <div className="mb-6 p-3 rounded-lg bg-gradient-to-r from-blue-50 to-purple-50 border border-blue-200">
                   <div className="flex items-center gap-2">
-                    {ebook.access_permission === 'read_download' ? (
+                    {ebook.access_permission !== 'read_only' ? (
                       <>
                         <Download className="w-5 h-5 text-blue-600" />
                         <div>
-                          <div className="font-semibold text-blue-900 text-sm">Full Access</div>
-                          <div className="text-xs text-blue-700">Read online & download PDF</div>
+                          <div className="font-semibold text-blue-900 text-sm">Download-only Access</div>
+                          <div className="text-xs text-blue-700">Download the PDF; online reading is not available after purchase</div>
                         </div>
                       </>
                     ) : (
                       <>
                         <Eye className="w-5 h-5 text-purple-600" />
                         <div>
-                          <div className="font-semibold text-purple-900 text-sm">Read-Only Access</div>
+                          <div className="font-semibold text-purple-900 text-sm">Read-only Access</div>
                           <div className="text-xs text-purple-700">Online reading only, download not available</div>
                         </div>
                       </>

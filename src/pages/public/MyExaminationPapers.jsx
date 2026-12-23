@@ -167,7 +167,7 @@ const MyExaminationPapers = () => {
   }
 
   const handleStartExam = (exam) => {
-    if (exam.latestAttempt?.status === 'in_progress') {
+    if (['in_progress', 'paused'].includes(exam.latestAttempt?.status)) {
       navigate(`/examinations/${exam.id}/attempt/${exam.latestAttempt.id}`)
       return
     }
@@ -411,7 +411,7 @@ const MyExaminationPapers = () => {
                                     className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition text-sm"
                                   >
                                     <Play className="w-4 h-4" />
-                                    {exam.latestAttempt?.status === 'in_progress'
+                                    {['in_progress', 'paused'].includes(exam.latestAttempt?.status)
                                       ? 'Resume Exam'
                                       : exam.attemptCount > 0
                                         ? 'Reattempt'
