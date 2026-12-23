@@ -242,6 +242,41 @@ const EbookDetail = () => {
                 ))}
               </div>
             )}
+
+            {Array.isArray(ebook.what_you_learn) && ebook.what_you_learn.length > 0 && (
+              <div className="mt-6 min-w-0 bg-white rounded-2xl shadow-lg p-6">
+                <h2 className="text-xl font-bold text-gray-900 mb-4">Benefits and What You'll Learn</h2>
+                <ul className="space-y-3">
+                  {ebook.what_you_learn.map((item, index) => (
+                    <li key={`${index}-${item}`} className="flex items-start gap-3 text-gray-700">
+                      <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {ebook.target_audience && (
+              <div className="mt-6 min-w-0 bg-white rounded-2xl shadow-lg p-6">
+                <h2 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2"><Users className="w-5 h-5 text-purple-600" />Who Should Read This eBook?</h2>
+                <div className="break-words text-gray-700 whitespace-pre-line [overflow-wrap:anywhere]">{ebook.target_audience}</div>
+              </div>
+            )}
+
+            {Array.isArray(ebook.includes) && ebook.includes.length > 0 && (
+              <div className="mt-6 min-w-0 bg-white rounded-2xl shadow-lg p-6">
+                <h2 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2"><PackageCheck className="w-5 h-5 text-purple-600" />What This eBook Includes</h2>
+                <ul className="space-y-3">
+                  {ebook.includes.map((item, index) => (
+                    <li key={`${index}-${item}`} className="flex items-start gap-3 text-gray-700">
+                      <CheckCircle className="w-5 h-5 text-purple-600 flex-shrink-0 mt-0.5" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
 
           {/* Right: Details */}
@@ -388,40 +423,6 @@ const EbookDetail = () => {
             </div>
           </div>
         </div>
-
-        {/* Reader decision details */}
-        {Array.isArray(ebook.what_you_learn) && ebook.what_you_learn.length > 0 && (
-          <div className="mt-8 min-w-0 bg-white rounded-2xl shadow-lg p-6">
-            <h2 className="text-2xl font-bold text-gray-900 mb-4">Benefits and What You'll Learn</h2>
-            <ul className="grid sm:grid-cols-2 gap-3">
-              {ebook.what_you_learn.map((item, index) => (
-                <li key={`${index}-${item}`} className="flex items-start gap-3 text-gray-700">
-                  <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        {ebook.target_audience && (
-          <div className="mt-6 min-w-0 bg-white rounded-2xl shadow-lg p-6">
-            <h2 className="text-2xl font-bold text-gray-900 mb-4 flex items-center gap-2"><Users className="w-6 h-6 text-purple-600" />Who Should Read This eBook?</h2>
-            <div className="break-words text-gray-700 whitespace-pre-line [overflow-wrap:anywhere]">{ebook.target_audience}</div>
-          </div>
-        )}
-        {Array.isArray(ebook.includes) && ebook.includes.length > 0 && (
-          <div className="mt-6 min-w-0 bg-white rounded-2xl shadow-lg p-6">
-            <h2 className="text-2xl font-bold text-gray-900 mb-4 flex items-center gap-2"><PackageCheck className="w-6 h-6 text-purple-600" />What This eBook Includes</h2>
-            <ul className="space-y-3">
-              {ebook.includes.map((item, index) => (
-                <li key={`${index}-${item}`} className="flex items-start gap-3 text-gray-700">
-                  <CheckCircle className="w-5 h-5 text-purple-600 flex-shrink-0 mt-0.5" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
 
         {/* Description */}
         {ebook.description && (

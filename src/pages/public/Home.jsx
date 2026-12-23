@@ -6,14 +6,12 @@ import EbookCourseTag from '../../components/public/EbookCourseTag'
 import { enrichEbooksWithCourses } from '../../utils/ebookCourses'
 import { useSettings } from '../../context/SettingsContext'
 import { useAuth } from '../../context/AuthContext'
-import { useCart } from '../../context/CartContext'
 
 const CATEGORY_ICONS = [Beaker, BookOpen, FileText, ClipboardCheck, Briefcase, Folder, Video]
 
 const Home = () => {
   const { settings } = useSettings()
   const { user } = useAuth()
-  const { addToCart } = useCart()
   const navigate = useNavigate()
   const [courseCategories, setCourseCategories] = useState([])
   const [ebooks, setEbooks] = useState([])
@@ -105,20 +103,7 @@ const Home = () => {
       navigate('/my-examination-papers')
       return
     }
-
-    const added = addToCart({
-      id: bundle.id,
-      title: bundle.title,
-      description: bundle.description,
-      price: bundle.price,
-      sale_price: bundle.price,
-      original_price: bundle.original_price,
-      image_url: bundle.thumbnail_url || null,
-      type: 'bundle',
-      access_duration_days: bundle.validity_days,
-    })
-
-    if (added) navigate('/checkout')
+    navigate(`/examination-bundles/${bundle.id}`)
   }
 
   if (!settings) return null
@@ -578,7 +563,16 @@ const Home = () => {
                     
                     return (
                       <div key={bundle.id}
-                        className="group bg-white rounded-xl shadow-sm hover:shadow-md transition border border-[#E2E8F0] overflow-hidden">
+                        onClick={() => navigate(`/examination-bundles/${bundle.id}`)}
+                        onKeyDown={(event) => {
+                          if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
+                            event.preventDefault()
+                            navigate(`/examination-bundles/${bundle.id}`)
+                          }
+                        }}
+                        role="link"
+                        tabIndex={0}
+                        className="group cursor-pointer bg-white rounded-xl shadow-sm hover:shadow-md transition border border-[#E2E8F0] overflow-hidden focus:outline-none focus:ring-2 focus:ring-purple-500">
                         <div className="aspect-video bg-gradient-to-br from-purple-100 to-blue-100 overflow-hidden flex items-center justify-center relative">
                           {bundle.thumbnail_url ? (
                             <img src={bundle.thumbnail_url} alt={bundle.title}
@@ -605,10 +599,13 @@ const Home = () => {
                           </div>
                           <button
                             type="button"
-                            onClick={() => handleBundleAction(bundle)}
+                            onClick={(event) => {
+                              event.stopPropagation()
+                              handleBundleAction(bundle)
+                            }}
                             className={`mt-3 w-full flex items-center justify-center gap-2 px-3 py-2 text-white rounded-lg shadow-sm transition ${purchased ? 'bg-green-600 hover:bg-green-700' : 'bg-gradient-to-r from-blue-600 to-purple-600 group-hover:from-blue-700 group-hover:to-purple-700'}`}
                           >
-                            <span className="text-xs font-bold">{purchased ? 'Access' : 'Buy Now'}</span>
+                            <span className="text-xs font-bold">{purchased ? 'Access' : 'View Details'}</span>
                             <ArrowRight className="w-3.5 h-3.5" />
                           </button>
                         </div>
