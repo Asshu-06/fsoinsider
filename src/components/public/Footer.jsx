@@ -34,7 +34,6 @@ const Footer = () => {
             <ul className="space-y-2">
               <li><Link to="/free-resources" className="text-gray-300 hover:text-white text-sm">Free Resources</Link></li>
               <li><Link to="/fssai-updates" className="text-gray-300 hover:text-white text-sm">FSSAI Updates</Link></li>
-              <li><Link to="/book-session" className="text-gray-300 hover:text-white text-sm">Book 1:1 Session</Link></li>
               <li><Link to="/contact" className="text-gray-300 hover:text-white text-sm">Contact Us</Link></li>
               <li><Link to="/about" className="text-gray-300 hover:text-white text-sm">About Us</Link></li>
             </ul>
@@ -83,6 +82,22 @@ const Footer = () => {
             </div>
           </div>
         </div>
+
+        <section className="mt-10 flex flex-col items-start justify-between gap-6 rounded-2xl border border-white/15 bg-white/10 p-6 shadow-lg sm:p-8 md:flex-row md:items-center">
+          <div className="max-w-3xl">
+            <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-orange-300">Premium Support</p>
+            <h2 className="mb-2 text-xl font-bold text-white sm:text-2xl">Need a one-on-one session?</h2>
+            <p className="text-sm leading-relaxed text-gray-200 sm:text-base">
+              Click below to open the booking form, share your topic, preferred date and time, and we’ll handle the rest.
+            </p>
+          </div>
+          <Link
+            to="/book-session"
+            className="inline-flex shrink-0 items-center justify-center rounded-lg bg-[#FF6B35] px-6 py-3 text-sm font-bold text-white shadow-md transition hover:bg-[#e95a28] focus:outline-none focus:ring-2 focus:ring-orange-300 focus:ring-offset-2 focus:ring-offset-navy"
+          >
+            Book One-on-One Session
+          </Link>
+        </section>
 
         {/* Bottom Bar */}
         <div className="border-t border-gray-700 mt-8 pt-6 text-center text-gray-400 text-sm">
