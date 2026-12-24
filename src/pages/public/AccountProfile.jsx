@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { BookOpen, GraduationCap, ClipboardList, ShoppingBag, ArrowRight, UserRound, RefreshCw } from 'lucide-react'
+import { BookOpen, GraduationCap, ClipboardList, ShoppingBag, ArrowRight, UserRound, RefreshCw, Pencil } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 
 const formatDate = (value) => {
@@ -19,6 +19,7 @@ const AccountProfile = () => {
   const [user, setUser] = useState(null)
   const [fullName, setFullName] = useState('')
   const [phone, setPhone] = useState('')
+  const [editingProfile, setEditingProfile] = useState(false)
   const [purchases, setPurchases] = useState([])
   const [ebooks, setEbooks] = useState([])
   const [courses, setCourses] = useState([])
@@ -42,6 +43,7 @@ const AccountProfile = () => {
       setUser(currentUser)
       setFullName(currentUser.user_metadata?.full_name || '')
       setPhone(currentUser.user_metadata?.phone || '')
+      setEditingProfile(!currentUser.user_metadata?.full_name && !currentUser.user_metadata?.phone)
 
       try {
         const [{ data: purchaseRows, error: purchaseError }, { data: freeBooks, error: freeBooksError }, { data: examAccess, error: examAccessError }] = await Promise.all([
@@ -115,7 +117,10 @@ const AccountProfile = () => {
     if (updateError) setError(updateError.message)
     else {
       setUser(data.user)
+      setFullName(data.user.user_metadata?.full_name || fullName.trim())
+      setPhone(data.user.user_metadata?.phone || phone.trim())
       setMessage('Your profile was updated.')
+      setEditingProfile(false)
     }
     setSaving(false)
   }
@@ -156,25 +161,33 @@ const AccountProfile = () => {
             </div>
           </div>
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-            <h2 className="mb-5 text-lg font-bold text-slate-900">Profile details</h2>
+            <div className="mb-5 flex items-center justify-between gap-3"><h2 className="text-lg font-bold text-slate-900">Profile details</h2>{!editingProfile && <button type="button" onClick={() => { setMessage(''); setError(''); setEditingProfile(true) }} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:border-[#6246EA] hover:text-[#6246EA]"><Pencil className="h-4 w-4" /> Edit details</button>}</div>
             {message && <div role="status" className="mb-4 rounded-lg bg-green-50 px-4 py-3 text-sm text-green-700">{message}</div>}
             {error && <div role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
-            <form onSubmit={saveProfile} className="grid gap-4 sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <label className="mb-1 block text-sm font-medium text-gray-700" htmlFor="profile-email">Email address</label>
-                <input id="profile-email" type="email" value={user?.email || ''} readOnly className="w-full rounded-lg border border-gray-300 bg-gray-50 px-3 py-2.5 text-gray-600" />
-                <p className="mt-1 text-xs text-gray-500">Email changes are not available here.</p>
-              </div>
-              <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700" htmlFor="profile-name">Full name</label>
-                <input id="profile-name" type="text" value={fullName} onChange={event => setFullName(event.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2.5" autoComplete="name" />
-              </div>
-              <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700" htmlFor="profile-phone">Phone</label>
-                <input id="profile-phone" type="tel" value={phone} onChange={event => setPhone(event.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2.5" autoComplete="tel" />
-              </div>
-              <div className="sm:col-span-2"><button type="submit" disabled={saving} className="rounded-lg bg-[#6246EA] px-5 py-2.5 font-semibold text-white transition hover:bg-[#5235D8] disabled:cursor-not-allowed disabled:opacity-60">{saving ? 'Saving…' : 'Save profile'}</button></div>
-            </form>
+            {editingProfile ? (
+              <form onSubmit={saveProfile} className="grid gap-4 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-sm font-medium text-gray-700" htmlFor="profile-email">Email address</label>
+                  <input id="profile-email" type="email" value={user?.email || ''} readOnly className="w-full rounded-lg border border-gray-300 bg-gray-50 px-3 py-2.5 text-gray-600" />
+                  <p className="mt-1 text-xs text-gray-500">Email changes are not available here.</p>
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-gray-700" htmlFor="profile-name">Full name</label>
+                  <input id="profile-name" type="text" value={fullName} onChange={event => setFullName(event.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2.5" autoComplete="name" />
+                </div>
+                <div>
+                  <label className="mb-1 block text-sm font-medium text-gray-700" htmlFor="profile-phone">Phone</label>
+                  <input id="profile-phone" type="tel" value={phone} onChange={event => setPhone(event.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2.5" autoComplete="tel" />
+                </div>
+                <div className="flex gap-2 sm:col-span-2"><button type="submit" disabled={saving} className="rounded-lg bg-[#6246EA] px-5 py-2.5 font-semibold text-white transition hover:bg-[#5235D8] disabled:cursor-not-allowed disabled:opacity-60">{saving ? 'Saving…' : 'Save profile'}</button>{user?.user_metadata?.full_name || user?.user_metadata?.phone ? <button type="button" onClick={() => { setFullName(user.user_metadata?.full_name || ''); setPhone(user.user_metadata?.phone || ''); setEditingProfile(false); setError('') }} className="rounded-lg border border-slate-200 px-5 py-2.5 font-semibold text-slate-700 hover:bg-slate-50">Cancel</button> : null}</div>
+              </form>
+            ) : (
+              <dl className="grid gap-4 sm:grid-cols-2">
+                <div className="rounded-xl bg-slate-50 p-4"><dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Full name</dt><dd className="mt-1 break-words font-medium text-slate-900">{fullName || 'Not provided'}</dd></div>
+                <div className="rounded-xl bg-slate-50 p-4"><dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Phone</dt><dd className="mt-1 break-words font-medium text-slate-900">{phone || 'Not provided'}</dd></div>
+                <div className="rounded-xl bg-slate-50 p-4 sm:col-span-2"><dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">Email address</dt><dd className="mt-1 break-all font-medium text-slate-900">{user?.email || '—'}</dd></div>
+              </dl>
+            )}
           </div>
         </section>
 
