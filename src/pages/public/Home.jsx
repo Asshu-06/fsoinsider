@@ -20,6 +20,9 @@ const Home = () => {
   const [freeResources, setFreeResources] = useState([])
   const [purchasedBundleIds, setPurchasedBundleIds] = useState(new Set())
   const [testimonials, setTestimonials] = useState([])
+  const [feedbackForm, setFeedbackForm] = useState({ name: '', role: '', content: '', rating: 5 })
+  const [feedbackMessage, setFeedbackMessage] = useState(null)
+  const [submittingFeedback, setSubmittingFeedback] = useState(false)
   
   // Calculate discount percentage
   const getDiscountPercentage = (original, selling) => {
@@ -109,6 +112,31 @@ const Home = () => {
       return
     }
     navigate(`/examination-bundles/${bundle.id}`)
+  }
+
+  const handleFeedbackSubmit = async (event) => {
+    event.preventDefault()
+    setSubmittingFeedback(true)
+    setFeedbackMessage(null)
+
+    try {
+      const { error } = await supabase.from('testimonials').insert([{
+        name: feedbackForm.name.trim(),
+        role: feedbackForm.role.trim(),
+        content: feedbackForm.content.trim(),
+        rating: Number(feedbackForm.rating),
+        published: false,
+      }])
+
+      if (error) throw error
+      setFeedbackForm({ name: '', role: '', content: '', rating: 5 })
+      setFeedbackMessage({ type: 'success', text: 'Thank you! Your feedback has been sent for review and will appear here after approval.' })
+    } catch (error) {
+      console.error('Error submitting homepage feedback:', error)
+      setFeedbackMessage({ type: 'error', text: 'We could not submit your feedback. Please try again in a moment.' })
+    } finally {
+      setSubmittingFeedback(false)
+    }
   }
 
   if (!settings) return null
@@ -755,33 +783,86 @@ const Home = () => {
         </section>
       )}
 
-      {testimonials.length > 0 && (
-        <section className="bg-gradient-to-br from-blue-50 via-white to-orange-50 py-10 md:py-14">
-          <div className="container mx-auto max-w-[1280px] px-4 md:px-6 lg:px-8">
-            <div className="mb-7 text-center">
-              <p className="mb-2 text-sm font-bold uppercase tracking-wider text-orange-600">Student stories</p>
-              <h2 className="text-2xl font-heading font-bold text-navy md:text-3xl">What our learners say</h2>
-              <p className="mx-auto mt-2 max-w-2xl text-gray-600">Hear from students preparing for their Food Safety Officer goals with FSO Insider.</p>
-            </div>
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {testimonials.map((testimonial) => (
-                <article key={testimonial.id} className="flex h-full flex-col rounded-2xl border border-blue-100 bg-white p-6 shadow-sm">
-                  <div className="mb-4 flex items-center gap-1" aria-label={`${testimonial.rating || 5} out of 5 stars`}>
-                    {[...Array(5)].map((_, index) => (
-                      <Star key={index} className={`h-4 w-4 ${index < (testimonial.rating || 5) ? 'fill-amber-400 text-amber-400' : 'text-gray-300'}`} />
-                    ))}
-                  </div>
-                  <p className="flex-1 whitespace-pre-line text-gray-700">“{testimonial.content}”</p>
-                  <div className="mt-5 border-t border-gray-100 pt-4">
-                    <p className="font-semibold text-navy">{testimonial.name}</p>
-                    {testimonial.role && <p className="mt-1 text-sm text-gray-500">{testimonial.role}</p>}
-                  </div>
-                </article>
-              ))}
-            </div>
+      <section className="bg-gradient-to-br from-blue-50 via-white to-orange-50 py-10 md:py-14">
+        <div className="container mx-auto max-w-[1280px] px-4 md:px-6 lg:px-8">
+          <div className="mb-8 text-center">
+            <p className="mb-2 text-sm font-bold uppercase tracking-wider text-orange-600">Student stories & feedback</p>
+            <h2 className="text-2xl font-heading font-bold text-navy md:text-3xl">What our learners say</h2>
+            <p className="mx-auto mt-2 max-w-2xl text-gray-600">Share your experience with FSO Insider. Feedback is reviewed before it appears publicly.</p>
           </div>
-        </section>
-      )}
+
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+            <div>
+              {testimonials.length > 0 ? (
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  {testimonials.map((testimonial) => (
+                    <article key={testimonial.id} className="flex h-full flex-col rounded-2xl border border-blue-100 bg-white p-6 shadow-sm">
+                      <div className="mb-4 flex items-center gap-1" aria-label={`${testimonial.rating || 5} out of 5 stars`}>
+                        {[...Array(5)].map((_, index) => (
+                          <Star key={index} className={`h-4 w-4 ${index < (testimonial.rating || 5) ? 'fill-amber-400 text-amber-400' : 'text-gray-300'}`} />
+                        ))}
+                      </div>
+                      <p className="flex-1 whitespace-pre-line text-gray-700">“{testimonial.content}”</p>
+                      <div className="mt-5 border-t border-gray-100 pt-4">
+                        <p className="font-semibold text-navy">{testimonial.name}</p>
+                        {testimonial.role && <p className="mt-1 text-sm text-gray-500">{testimonial.role}</p>}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <div className="flex h-full min-h-48 items-center justify-center rounded-2xl border border-dashed border-blue-200 bg-white/70 p-8 text-center text-gray-600">
+                  Be the first to share your experience. Approved feedback will appear here.
+                </div>
+              )}
+            </div>
+
+            <form onSubmit={handleFeedbackSubmit} className="rounded-2xl border border-blue-100 bg-white p-6 shadow-sm sm:p-8">
+              <h3 className="mb-1 text-xl font-bold text-navy">Share your feedback</h3>
+              <p className="mb-5 text-sm text-gray-600">Your feedback is sent to our team for approval before it is displayed.</p>
+
+              <div className="space-y-4">
+                <div>
+                  <label htmlFor="feedback-name" className="mb-1.5 block text-sm font-medium text-gray-700">Your name</label>
+                  <input id="feedback-name" type="text" required maxLength={100} value={feedbackForm.name}
+                    onChange={(event) => setFeedbackForm({ ...feedbackForm, name: event.target.value })}
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100" />
+                </div>
+                <div>
+                  <label htmlFor="feedback-role" className="mb-1.5 block text-sm font-medium text-gray-700">Role or designation</label>
+                  <input id="feedback-role" type="text" required maxLength={120} placeholder="e.g. FSO aspirant, FSO Qualified"
+                    value={feedbackForm.role} onChange={(event) => setFeedbackForm({ ...feedbackForm, role: event.target.value })}
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100" />
+                </div>
+                <div>
+                  <label htmlFor="feedback-rating" className="mb-1.5 block text-sm font-medium text-gray-700">Rating</label>
+                  <select id="feedback-rating" value={feedbackForm.rating} onChange={(event) => setFeedbackForm({ ...feedbackForm, rating: Number(event.target.value) })}
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100">
+                    {[5, 4, 3, 2, 1].map((rating) => <option key={rating} value={rating}>{rating} {rating === 1 ? 'star' : 'stars'}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="feedback-content" className="mb-1.5 block text-sm font-medium text-gray-700">Your feedback</label>
+                  <textarea id="feedback-content" required rows={4} maxLength={1500} value={feedbackForm.content}
+                    onChange={(event) => setFeedbackForm({ ...feedbackForm, content: event.target.value })}
+                    placeholder="Tell us how FSO Insider has helped with your preparation..."
+                    className="w-full resize-y rounded-lg border border-gray-300 px-3 py-2.5 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100" />
+                </div>
+              </div>
+
+              {feedbackMessage && (
+                <p role="status" className={`mt-4 rounded-lg px-3 py-2 text-sm ${feedbackMessage.type === 'success' ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-700'}`}>
+                  {feedbackMessage.text}
+                </p>
+              )}
+              <button type="submit" disabled={submittingFeedback}
+                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#FF6B35] px-5 py-3 font-semibold text-white transition hover:bg-[#e95a28] disabled:cursor-not-allowed disabled:opacity-60">
+                {submittingFeedback ? 'Submitting…' : 'Send Feedback for Review'}
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
     </div>
   )
 }

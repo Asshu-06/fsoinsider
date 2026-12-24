@@ -16,6 +16,7 @@ const AdminLayout = () => {
   const [expandedMenus, setExpandedMenus] = useState(['course', 'examinations', 'examination-bundles', 'ebooks'])
   const [showProfileMenu, setShowProfileMenu] = useState(false)
   const [user, setUser] = useState(null)
+  const [pendingFeedbackCount, setPendingFeedbackCount] = useState(0)
 
   const isActive = (path) => location.pathname === path
 
@@ -44,6 +45,36 @@ const AdminLayout = () => {
     })
     return () => subscription.unsubscribe()
   }, [])
+
+  useEffect(() => {
+    if (!user) {
+      setPendingFeedbackCount(0)
+      return undefined
+    }
+
+    let isMounted = true
+    const refreshPendingFeedbackCount = async () => {
+      const { count, error } = await supabase
+        .from('testimonials')
+        .select('id', { count: 'exact', head: true })
+        .eq('published', false)
+
+      if (!error && isMounted) setPendingFeedbackCount(count || 0)
+    }
+
+    const handleTestimonialsUpdated = () => refreshPendingFeedbackCount()
+    refreshPendingFeedbackCount()
+    const refreshInterval = window.setInterval(refreshPendingFeedbackCount, 60000)
+    window.addEventListener('focus', refreshPendingFeedbackCount)
+    window.addEventListener('admin:testimonials-updated', handleTestimonialsUpdated)
+
+    return () => {
+      isMounted = false
+      window.clearInterval(refreshInterval)
+      window.removeEventListener('focus', refreshPendingFeedbackCount)
+      window.removeEventListener('admin:testimonials-updated', handleTestimonialsUpdated)
+    }
+  }, [user])
 
   // Prevent body scroll when sidebar is open on mobile
   useEffect(() => {
@@ -332,7 +363,7 @@ const AdminLayout = () => {
               ) : (
                 <Link
                   to={item.path}
-                  className={`flex items-center gap-3 px-3 py-3 rounded-lg transition-colors mb-1 ${
+                  className={`relative flex items-center gap-3 px-3 py-3 rounded-lg transition-colors mb-1 ${
                     isActive(item.path)
                       ? 'bg-[#6246EA] text-white'
                       : 'hover:bg-[#2A3650] text-white'
@@ -342,6 +373,15 @@ const AdminLayout = () => {
                   <item.icon className="w-5 h-5 flex-shrink-0" />
                   {!sidebarCollapsed && (
                     <span className="font-medium font-['DM_Sans']">{item.name}</span>
+                  )}
+                  {item.path === '/admin/testimonials' && pendingFeedbackCount > 0 && (
+                    <span
+                      aria-label={`${pendingFeedbackCount} feedback submissions awaiting review`}
+                      title={`${pendingFeedbackCount} pending feedback submissions`}
+                      className={`flex min-w-5 items-center justify-center rounded-full bg-amber-500 px-1.5 py-0.5 text-xs font-bold leading-none text-white ${sidebarCollapsed ? 'absolute -right-1 -top-1' : 'ml-auto'}`}
+                    >
+                      {pendingFeedbackCount > 99 ? '99+' : pendingFeedbackCount}
+                    </span>
                   )}
                 </Link>
               )}
