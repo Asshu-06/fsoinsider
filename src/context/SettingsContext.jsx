@@ -22,7 +22,7 @@ const DEFAULTS = {
   founder_image_url: '',
   whatsapp_link: 'https://wa.me/YOUR_WHATSAPP_NUMBER',
   telegram_link: 'https://t.me/YOUR_TELEGRAM',
-  contact_email: 'info@fsoinsider.com',
+  contact_email: 'kfst986@gmail.com',
   contact_phone: '+91 1234567890',
   about_content: '',
   footer_content: '',
@@ -64,6 +64,24 @@ export const SettingsProvider = ({ children }) => {
     }
 
     fetchSettings()
+
+    const channel = supabase
+      .channel('website-settings-live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'website_settings' }, (payload) => {
+        const next = payload.new
+        if (!next) return
+        let features = next.hero_features
+        if (typeof features === 'string') {
+          try { features = JSON.parse(features) } catch { features = DEFAULTS.hero_features }
+        }
+        if (!Array.isArray(features)) features = DEFAULTS.hero_features
+        setSettings({ ...DEFAULTS, ...next, hero_features: features })
+      })
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
   }, [])
 
   return (

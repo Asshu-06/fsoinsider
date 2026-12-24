@@ -1,161 +1,99 @@
 import { Link } from 'react-router-dom'
-import { Users, Target, Award, Heart, GraduationCap, Briefcase } from 'lucide-react'
+import { BookOpen, CheckCircle2, ExternalLink, GraduationCap, Lightbulb, Target, Users } from 'lucide-react'
 import { useSettings } from '../../context/SettingsContext'
+
+const FALLBACK_ABOUT = {
+  intro: 'I’m Kalpana, a Food Technology professional, educator, and mentor. I hold a B.Tech in Food Technology and M.Tech in Food Engineering, and I’ve also qualified GATE (XL). I began my career as a Food Safety Officer with the Government of West Bengal, where I spent years on the ground conducting inspections, enforcing FSSAI regulations, and navigating the real-world administration of food safety laws.',
+  experience: 'That experience is the foundation of everything I teach.',
+  story: 'Through FSO Insider, I bring together reliable study resources, exam-focused mentorship, and regulatory updates for aspirants preparing to become Food Safety Officers, Food Analysts, and other Food Technology related exams. For Food Business Operators, I break down complex regulations and compliance requirements into guidance you can actually act on.',
+  closing: 'Whether you’re here to crack an exam or simply want to understand the laws shaping the food industry, I hope FSO Insider becomes the place you come back to, again and again.',
+  cta_label: 'Let’s Connect',
+  cta_url: '/contact',
+  primary_image_url: '',
+  secondary_image_url: '',
+  cards: [
+    { icon: 'book', label: 'MY EXPERTISE', text: 'My expertise lies in Food Safety, FSSAI regulations, Food Laws, and Food Technology, backed by academic training and hands-on experience as a Government Food Safety Officer. I specialise in simplifying complex food regulations, exam-oriented learning, regulatory updates, and guidance for FSO, Food Analyst, and other Food Technology examinations. I also help food business Operators better understand applicable food safety and compliance requirements.' },
+    { icon: 'target', label: 'VISION', text: 'To become the most trusted knowledge platform for Food Technology, Food Safety, and Food Regulatory Compliance.' },
+    { icon: 'users', label: 'MISSION', text: 'To empower students to achieve their academic and career goals, while helping food business operators navigate regulatory requirements, achieve compliance, and grow their businesses with confidence.' },
+  ],
+}
+
+const iconMap = { book: BookOpen, target: Target, users: Users, lightbulb: Lightbulb, graduation: GraduationCap }
+
+const parseAboutContent = (value, founderImageUrl) => {
+  if (!value) return { ...FALLBACK_ABOUT, primary_image_url: founderImageUrl || '' }
+  try {
+    const parsed = typeof value === 'string' ? JSON.parse(value) : value
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('legacy content')
+    return {
+      ...FALLBACK_ABOUT,
+      ...parsed,
+      primary_image_url: parsed.primary_image_url || founderImageUrl || '',
+      cards: Array.isArray(parsed.cards) && parsed.cards.length ? parsed.cards : FALLBACK_ABOUT.cards,
+    }
+  } catch {
+    return { ...FALLBACK_ABOUT, intro: value, primary_image_url: founderImageUrl || '' }
+  }
+}
 
 const About = () => {
   const { settings } = useSettings()
+  const content = parseAboutContent(settings.about_content, settings.founder_image_url)
+  const primaryImage = content.primary_image_url || '/images/founder.png'
+  const secondaryImage = content.secondary_image_url || primaryImage
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <section className="bg-gradient-to-r from-purple-100 via-blue-100 to-pink-100 py-16">
-        <div className="container mx-auto px-4">
-          <div className="text-center">
-            <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">About Us</h1>
-            <p className="text-gray-600">
-              <Link to="/" className="hover:text-purple-600">HOME</Link>
-              <span className="mx-2">/</span>
-              <span className="text-purple-600 font-medium">ABOUT</span>
-            </p>
-          </div>
-        </div>
+    <main className="about-page min-h-screen bg-[#fbfbfd] text-[#526071]">
+      <section className="border-b border-[#eef0f5] bg-white px-4 pb-8 pt-7 text-center sm:pb-10 sm:pt-10">
+        <h1 className="font-[Merriweather] text-[25px] font-bold tracking-[-0.03em] text-[#111827] sm:text-[30px]">About Me</h1>
+        <p className="mt-2 text-[9px] font-semibold tracking-[0.12em] text-[#c3c7cf]">
+          <Link to="/" className="text-[#d16d82] transition hover:text-[#6246EA]">HOME</Link>
+          <span className="mx-2 text-[#d7d9df]">/</span>
+          <span>ABOUT ME</span>
+        </p>
       </section>
 
-      <section className="container mx-auto px-4 py-12">
-        <div className="max-w-4xl mx-auto space-y-8">
-
-          {/* About Content from settings OR default */}
-          <div className="min-w-0 bg-white rounded-2xl shadow-lg p-6 sm:p-8">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">Welcome to FSO Insider</h2>
-            {settings.about_content ? (
-              <p className="min-w-0 text-gray-600 leading-relaxed whitespace-pre-line break-words [overflow-wrap:anywhere]">{settings.about_content}</p>
-            ) : (
-              <>
-                <p className="min-w-0 text-gray-600 mb-4 leading-relaxed break-words [overflow-wrap:anywhere]">
-                  FSO Insider is your comprehensive platform for Food Safety Officer exam preparation and career development.
-                  We provide top-quality educational resources, study materials, and expert guidance to help you achieve your
-                  career goals in food safety.
-                </p>
-                <p className="min-w-0 text-gray-600 leading-relaxed break-words [overflow-wrap:anywhere]">
-                  Our mission is to empower aspiring food safety professionals with the knowledge, skills, and confidence
-                  they need to excel in their examinations and build successful careers.
-                </p>
-              </>
-            )}
+      <section className="mx-auto max-w-[980px] px-5 py-9 sm:px-8 sm:py-12 lg:px-12">
+        <div className="grid items-center gap-7 md:grid-cols-[minmax(240px,0.82fr)_minmax(0,1.18fr)] md:gap-9">
+          <div className="overflow-hidden rounded-[14px] border-[5px] border-white bg-white shadow-[0_13px_30px_rgba(73,91,135,0.15)]">
+            <img src={primaryImage} alt="Kalpana, founder of FSO Insider" className="aspect-[0.78] w-full object-cover" />
           </div>
-
-          {/* Founder Section — only shown if founder data is set */}
-          {(settings.founder_name || settings.founder_description) && (
-            <div className="min-w-0 bg-white rounded-2xl shadow-lg p-6 sm:p-8">
-              <h2 className="text-2xl font-bold text-gray-900 mb-6">Meet Our Founder</h2>
-              <div className="flex flex-col md:flex-row gap-8 items-start">
-                {settings.founder_image_url && (
-                  <div className="flex-shrink-0">
-                    <img
-                      src={settings.founder_image_url}
-                      alt={settings.founder_name || 'Founder'}
-                      className="w-40 h-40 object-cover rounded-2xl shadow-md"
-                    />
-                  </div>
-                )}
-                <div className="min-w-0 flex-1">
-                  {settings.founder_name && (
-                    <h3 className="text-2xl font-bold text-gray-900 mb-1">{settings.founder_name}</h3>
-                  )}
-                  <div className="flex flex-wrap gap-3 mb-4">
-                    {settings.founder_experience && (
-                      <span className="inline-flex items-center gap-1.5 text-sm text-purple-700 bg-purple-50 px-3 py-1 rounded-full font-medium">
-                        <Briefcase className="w-4 h-4" />
-                        {settings.founder_experience}
-                      </span>
-                    )}
-                    {settings.founder_education && (
-                      <span className="inline-flex items-center gap-1.5 text-sm text-blue-700 bg-blue-50 px-3 py-1 rounded-full font-medium">
-                        <GraduationCap className="w-4 h-4" />
-                        {settings.founder_education}
-                      </span>
-                    )}
-                  </div>
-                  {settings.founder_description && (
-                    <p className="min-w-0 text-gray-600 leading-relaxed whitespace-pre-line break-words [overflow-wrap:anywhere]">{settings.founder_description}</p>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Core Values */}
-          <div className="grid md:grid-cols-2 gap-6">
-            <div className="bg-white rounded-2xl shadow-lg p-6">
-              <div className="w-12 h-12 bg-gradient-to-r from-purple-600 to-blue-600 rounded-lg flex items-center justify-center mb-4">
-                <Target className="w-6 h-6 text-white" />
-              </div>
-              <h3 className="text-xl font-bold text-gray-900 mb-2">Our Mission</h3>
-              <p className="text-gray-600">
-                To provide comprehensive, accessible, and high-quality educational resources
-                for FSO exam preparation and professional development.
-              </p>
-            </div>
-
-            <div className="bg-white rounded-2xl shadow-lg p-6">
-              <div className="w-12 h-12 bg-gradient-to-r from-green-600 to-teal-600 rounded-lg flex items-center justify-center mb-4">
-                <Award className="w-6 h-6 text-white" />
-              </div>
-              <h3 className="text-xl font-bold text-gray-900 mb-2">Our Vision</h3>
-              <p className="text-gray-600">
-                To become the leading platform for food safety education, empowering professionals
-                to make a positive impact on public health and safety.
-              </p>
-            </div>
-
-            <div className="bg-white rounded-2xl shadow-lg p-6">
-              <div className="w-12 h-12 bg-gradient-to-r from-pink-600 to-rose-600 rounded-lg flex items-center justify-center mb-4">
-                <Heart className="w-6 h-6 text-white" />
-              </div>
-              <h3 className="text-xl font-bold text-gray-900 mb-2">Our Values</h3>
-              <p className="text-gray-600">
-                Excellence, integrity, innovation, and student success are at the core of everything we do.
-                We believe in continuous improvement and personalized learning.
-              </p>
-            </div>
-
-            <div className="bg-white rounded-2xl shadow-lg p-6">
-              <div className="w-12 h-12 bg-gradient-to-r from-orange-600 to-yellow-600 rounded-lg flex items-center justify-center mb-4">
-                <Users className="w-6 h-6 text-white" />
-              </div>
-              <h3 className="text-xl font-bold text-gray-900 mb-2">Our Community</h3>
-              <p className="text-gray-600">
-                Join thousands of students and professionals who trust FSO Insider for their
-                exam preparation and career advancement needs.
-              </p>
-            </div>
+          <div className="text-[11px] leading-[1.65] text-[#667085] sm:text-[12px]">
+            <span className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-[#d9e0f0] bg-[#f2f4fb] px-3 py-1 text-[8px] font-bold tracking-[0.12em] text-[#5d5b9d]">
+              <GraduationCap className="h-3 w-3" /> ABOUT ME
+            </span>
+            <p>{content.intro}</p>
+            <p className="mt-3">{content.experience}</p>
+            <p className="mt-3">{content.story}</p>
+            <p className="mt-3">{content.closing}</p>
+            <Link to={content.cta_url || '/contact'} className="mt-3 inline-flex items-center gap-1 rounded-md bg-gradient-to-r from-[#4e43df] to-[#f07b8b] px-3 py-2 text-[9px] font-bold text-white shadow-[0_5px_12px_rgba(98,70,234,0.2)] transition hover:-translate-y-0.5">
+              {content.cta_label || 'Let’s Connect'} <ExternalLink className="h-3 w-3" />
+            </Link>
           </div>
+        </div>
 
-          {/* Contact CTA */}
-          {(settings.contact_email || settings.contact_phone) && (
-            <div className="bg-gradient-to-r from-[#062C45] to-[#10445C] rounded-2xl shadow-lg p-8 text-center text-white">
-              <h2 className="text-2xl font-bold mb-2">Get in Touch</h2>
-              <p className="text-gray-300 mb-4">Have questions? We'd love to hear from you.</p>
-              <div className="flex flex-wrap justify-center gap-4">
-                {settings.contact_email && (
-                  <a href={`mailto:${settings.contact_email}`}
-                    className="px-5 py-2.5 bg-white text-navy font-semibold rounded-lg hover:bg-gray-100 transition text-sm">
-                    ✉ {settings.contact_email}
-                  </a>
-                )}
-                {settings.contact_phone && (
-                  <a href={`tel:${settings.contact_phone}`}
-                    className="px-5 py-2.5 bg-golden text-navy font-semibold rounded-lg hover:bg-yellow-400 transition text-sm">
-                    📞 {settings.contact_phone}
-                  </a>
-                )}
-              </div>
-            </div>
-          )}
-
+        <div className="mt-8 grid gap-7 md:grid-cols-2 md:gap-8">
+          <AboutCard card={content.cards[0]} />
+          <div className="overflow-hidden rounded-[14px] border-[5px] border-white bg-white shadow-[0_13px_30px_rgba(73,91,135,0.12)]">
+            <img src={secondaryImage} alt="Founder of FSO Insider" className="aspect-[1.7] w-full object-cover" />
+          </div>
+          <AboutCard card={content.cards[1]} />
+          <AboutCard card={content.cards[2]} />
         </div>
       </section>
-    </div>
+    </main>
+  )
+}
+
+const AboutCard = ({ card }) => {
+  const Icon = iconMap[card?.icon] || CheckCircle2
+  return (
+    <article className="rounded-[14px] border border-[#edf0f5] bg-white p-5 shadow-[0_11px_28px_rgba(73,91,135,0.08)] sm:p-6">
+      <div className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-[#d9e0f0] bg-[#f2f4fb] px-3 py-1 text-[8px] font-bold tracking-[0.1em] text-[#5d5b9d]">
+        <Icon className="h-3 w-3" /> {card?.label || 'ABOUT FSO INSIDER'}
+      </div>
+      <p className="text-[10px] leading-[1.65] text-[#667085] sm:text-[11px]">{card?.text || ''}</p>
+    </article>
   )
 }
 

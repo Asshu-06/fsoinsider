@@ -1,12 +1,45 @@
 import { useState, useEffect } from 'react'
-import { Save, Upload } from 'lucide-react'
+import { Save } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
+
+const DEFAULT_ABOUT_EDITOR = {
+  intro: '',
+  experience: '',
+  story: '',
+  closing: '',
+  cta_label: 'Let’s Connect',
+  cta_url: '/contact',
+  primary_image_url: '',
+  secondary_image_url: '',
+  cards: [
+    { icon: 'book', label: 'MY EXPERTISE', text: '' },
+    { icon: 'target', label: 'VISION', text: '' },
+    { icon: 'users', label: 'MISSION', text: '' },
+  ],
+}
+
+const parseAboutEditor = (value) => {
+  if (!value) return DEFAULT_ABOUT_EDITOR
+  try {
+    const parsed = typeof value === 'string' ? JSON.parse(value) : value
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('legacy content')
+    return {
+      ...DEFAULT_ABOUT_EDITOR,
+      ...parsed,
+      cards: Array.isArray(parsed.cards) && parsed.cards.length ? parsed.cards : DEFAULT_ABOUT_EDITOR.cards,
+    }
+  } catch {
+    return { ...DEFAULT_ABOUT_EDITOR, intro: value }
+  }
+}
 
 const WebsiteSettings = () => {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [uploadingLogo, setUploadingLogo] = useState(false)
   const [uploadingFounderImage, setUploadingFounderImage] = useState(false)
+  const [uploadingAboutImage, setUploadingAboutImage] = useState(false)
+  const [aboutEditor, setAboutEditor] = useState(DEFAULT_ABOUT_EDITOR)
   const [formData, setFormData] = useState({
     logo_url: '',
     hero_badge: '',
@@ -70,6 +103,7 @@ const WebsiteSettings = () => {
           razorpay_key_secret: data.razorpay_key_secret || '',
           razorpay_enabled: data.razorpay_enabled !== undefined ? data.razorpay_enabled : true
         })
+        setAboutEditor(parseAboutEditor(data.about_content))
       }
     } catch (error) {
       console.error('Error fetching settings:', error)
@@ -192,6 +226,37 @@ const WebsiteSettings = () => {
     setFormData({ ...formData, hero_features: newFeatures })
   }
 
+  const updateAboutField = (field, value) => {
+    setAboutEditor(prev => ({ ...prev, [field]: value }))
+  }
+
+  const updateAboutCard = (index, field, value) => {
+    setAboutEditor(prev => ({
+      ...prev,
+      cards: prev.cards.map((card, cardIndex) => cardIndex === index ? { ...card, [field]: value } : card),
+    }))
+  }
+
+  const handleAboutImageUpload = async (e, field) => {
+    const file = e.target.files[0]
+    if (!file) return
+    setUploadingAboutImage(true)
+    try {
+      const fileExt = file.name.split('.').pop()
+      const filePath = `about-${field}-${Date.now()}.${fileExt}`
+      const { error: uploadError } = await supabase.storage.from('settings').upload(filePath, file, { upsert: true })
+      if (uploadError) throw uploadError
+      const { data: { publicUrl } } = supabase.storage.from('settings').getPublicUrl(filePath)
+      updateAboutField(field, publicUrl)
+      alert('About image uploaded. Save Settings to publish it.')
+    } catch (error) {
+      console.error('Error uploading About image:', error)
+      alert(`Error uploading About image: ${error.message}`)
+    } finally {
+      setUploadingAboutImage(false)
+    }
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     setSaving(true)
@@ -199,7 +264,8 @@ const WebsiteSettings = () => {
     try {
       const settingsData = {
         ...formData,
-        hero_features: JSON.stringify(formData.hero_features.filter(f => f.trim()))
+        hero_features: JSON.stringify(formData.hero_features.filter(f => f.trim())),
+        about_content: JSON.stringify(aboutEditor),
       }
 
       // Check if settings exist
@@ -495,21 +561,72 @@ const WebsiteSettings = () => {
           </div>
         </div>
 
-        {/* About & Footer Section */}
+        {/* About Page Section */}
         <div className="bg-white rounded-lg shadow p-6">
-          <h2 className="text-xl font-bold text-gray-900 mb-4">About & Footer</h2>
+          <h2 className="text-xl font-bold text-gray-900 mb-1">About Page</h2>
+          <p className="text-sm text-gray-500 mb-5">Edit the content shown on the redesigned About Me page. Changes publish to the website when you save.</p>
           <div className="space-y-4">
-            <div>
-              <label className="block text-gray-700 font-medium mb-2">
-                About Page Content
-              </label>
-              <textarea
-                value={formData.about_content}
-                onChange={(e) => setFormData({ ...formData, about_content: e.target.value })}
-                rows="6"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="About us content..."
-              />
+            {[
+              ['intro', 'Introduction', 'Short biography shown beside the main image.'],
+              ['experience', 'Experience statement', 'One-sentence statement below the introduction.'],
+              ['story', 'FSO Insider story', 'Explain what you teach and who the platform helps.'],
+              ['closing', 'Closing paragraph', 'The final paragraph before the CTA button.'],
+            ].map(([field, label, placeholder]) => (
+              <div key={field}>
+                <label className="block text-gray-700 font-medium mb-2">{label}</label>
+                <textarea
+                  value={aboutEditor[field]}
+                  onChange={(e) => updateAboutField(field, e.target.value)}
+                  rows={field === 'intro' || field === 'story' ? 4 : 2}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  placeholder={placeholder}
+                />
+              </div>
+            ))}
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <div>
+                <label className="block text-gray-700 font-medium mb-2">CTA button label</label>
+                <input type="text" value={aboutEditor.cta_label} onChange={(e) => updateAboutField('cta_label', e.target.value)} className="w-full px-4 py-2 border border-gray-300 rounded-lg" placeholder="Let’s Connect" />
+              </div>
+              <div>
+                <label className="block text-gray-700 font-medium mb-2">CTA link</label>
+                <input type="text" value={aboutEditor.cta_url} onChange={(e) => updateAboutField('cta_url', e.target.value)} className="w-full px-4 py-2 border border-gray-300 rounded-lg" placeholder="/contact" />
+              </div>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              {[
+                ['primary_image_url', 'Main portrait'],
+                ['secondary_image_url', 'Secondary portrait'],
+              ].map(([field, label]) => (
+                <div key={field}>
+                  <label className="block text-gray-700 font-medium mb-2">{label}</label>
+                  <input type="url" value={aboutEditor[field]} onChange={(e) => updateAboutField(field, e.target.value)} className="w-full px-4 py-2 border border-gray-300 rounded-lg mb-2" placeholder="Image URL or upload below" />
+                  <input type="file" accept="image/*" onChange={(e) => handleAboutImageUpload(e, field)} disabled={uploadingAboutImage} className="w-full text-sm" />
+                  {aboutEditor[field] && <img src={aboutEditor[field]} alt={label} className="mt-2 h-24 w-full rounded-lg object-cover" />}
+                </div>
+              ))}
+            </div>
+
+            <div className="border-t border-gray-100 pt-5">
+              <h3 className="text-lg font-bold text-gray-900 mb-3">About cards</h3>
+              <div className="space-y-4">
+                {aboutEditor.cards.map((card, index) => (
+                  <div key={index} className="rounded-lg border border-gray-200 p-4">
+                    <div className="grid gap-3 md:grid-cols-[140px_1fr]">
+                      <div>
+                        <label className="block text-sm text-gray-600 mb-1">Label</label>
+                        <input type="text" value={card.label || ''} onChange={(e) => updateAboutCard(index, 'label', e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+                      </div>
+                      <div>
+                        <label className="block text-sm text-gray-600 mb-1">Card copy</label>
+                        <textarea value={card.text || ''} onChange={(e) => updateAboutCard(index, 'text', e.target.value)} rows="3" className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
 
             <div>

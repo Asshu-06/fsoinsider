@@ -791,12 +791,14 @@ const Home = () => {
             <p className="mx-auto mt-2 max-w-2xl text-gray-600">Share your experience with FSO Insider. Feedback is reviewed before it appears publicly.</p>
           </div>
 
-          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
             <div>
               {testimonials.length > 0 ? (
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div>
+                  <p className="mb-2 text-xs font-medium text-gray-500">Swipe left or right to read more stories</p>
+                  <div className="scrollbar-hide flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3 pr-2">
                   {testimonials.map((testimonial) => (
-                    <article key={testimonial.id} className="flex h-full flex-col rounded-2xl border border-blue-100 bg-white p-6 shadow-sm">
+                    <article key={testimonial.id} className="flex min-h-[235px] w-[min(86vw,340px)] flex-shrink-0 snap-start flex-col rounded-2xl border border-blue-100 bg-white p-5 shadow-sm md:w-[340px]">
                       <div className="mb-4 flex items-center gap-1" aria-label={`${testimonial.rating || 5} out of 5 stars`}>
                         {[...Array(5)].map((_, index) => (
                           <Star key={index} className={`h-4 w-4 ${index < (testimonial.rating || 5) ? 'fill-amber-400 text-amber-400' : 'text-gray-300'}`} />
@@ -809,6 +811,7 @@ const Home = () => {
                       </div>
                     </article>
                   ))}
+                  </div>
                 </div>
               ) : (
                 <div className="flex h-full min-h-48 items-center justify-center rounded-2xl border border-dashed border-blue-200 bg-white/70 p-8 text-center text-gray-600">
@@ -817,46 +820,48 @@ const Home = () => {
               )}
             </div>
 
-            <form onSubmit={handleFeedbackSubmit} className="rounded-2xl border border-blue-100 bg-white p-6 shadow-sm sm:p-8">
-              <h3 className="mb-1 text-xl font-bold text-navy">Share your feedback</h3>
-              <p className="mb-5 text-sm text-gray-600">Your feedback is sent to our team for approval before it is displayed.</p>
+            <form onSubmit={handleFeedbackSubmit} className="rounded-2xl border border-blue-100 bg-white p-5 shadow-sm sm:p-6">
+              <h3 className="mb-1 text-lg font-bold text-navy">Share Your Feedback</h3>
+              <p className="mb-4 text-xs text-gray-600">Feedback is reviewed before it is displayed.</p>
 
-              <div className="space-y-4">
-                <div>
-                  <label htmlFor="feedback-name" className="mb-1.5 block text-sm font-medium text-gray-700">Your name</label>
-                  <input id="feedback-name" type="text" required maxLength={100} value={feedbackForm.name}
+              <div className="space-y-3">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="feedback-name" className="mb-1 block text-xs font-medium text-gray-700">Your name</label>
+                    <input id="feedback-name" type="text" required maxLength={100} value={feedbackForm.name}
                     onChange={(event) => setFeedbackForm({ ...feedbackForm, name: event.target.value })}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100" />
-                </div>
-                <div>
-                  <label htmlFor="feedback-role" className="mb-1.5 block text-sm font-medium text-gray-700">Role or designation</label>
-                  <input id="feedback-role" type="text" required maxLength={120} placeholder="e.g. FSO aspirant, FSO Qualified"
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100" />
+                  </div>
+                  <div>
+                    <label htmlFor="feedback-role" className="mb-1 block text-xs font-medium text-gray-700">Role or designation</label>
+                    <input id="feedback-role" type="text" required maxLength={120} placeholder="e.g. FSO aspirant"
                     value={feedbackForm.role} onChange={(event) => setFeedbackForm({ ...feedbackForm, role: event.target.value })}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100" />
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100" />
+                  </div>
                 </div>
                 <div>
-                  <label htmlFor="feedback-rating" className="mb-1.5 block text-sm font-medium text-gray-700">Rating</label>
+                  <label htmlFor="feedback-rating" className="mb-1 block text-xs font-medium text-gray-700">Rating</label>
                   <select id="feedback-rating" value={feedbackForm.rating} onChange={(event) => setFeedbackForm({ ...feedbackForm, rating: Number(event.target.value) })}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100">
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100">
                     {[5, 4, 3, 2, 1].map((rating) => <option key={rating} value={rating}>{rating} {rating === 1 ? 'star' : 'stars'}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="feedback-content" className="mb-1.5 block text-sm font-medium text-gray-700">Your feedback</label>
-                  <textarea id="feedback-content" required rows={4} maxLength={1500} value={feedbackForm.content}
+                  <label htmlFor="feedback-content" className="mb-1 block text-xs font-medium text-gray-700">Your feedback</label>
+                  <textarea id="feedback-content" required rows={3} maxLength={1500} value={feedbackForm.content}
                     onChange={(event) => setFeedbackForm({ ...feedbackForm, content: event.target.value })}
                     placeholder="Tell us how FSO Insider has helped with your preparation..."
-                    className="w-full resize-y rounded-lg border border-gray-300 px-3 py-2.5 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100" />
+                    className="w-full resize-y rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100" />
                 </div>
               </div>
 
               {feedbackMessage && (
-                <p role="status" className={`mt-4 rounded-lg px-3 py-2 text-sm ${feedbackMessage.type === 'success' ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-700'}`}>
+                <p role="status" className={`mt-3 rounded-lg px-3 py-2 text-xs ${feedbackMessage.type === 'success' ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-700'}`}>
                   {feedbackMessage.text}
                 </p>
               )}
               <button type="submit" disabled={submittingFeedback}
-                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#FF6B35] px-5 py-3 font-semibold text-white transition hover:bg-[#e95a28] disabled:cursor-not-allowed disabled:opacity-60">
+                className="mt-3 inline-flex items-center justify-center gap-2 rounded-lg bg-[#FF6B35] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#e95a28] disabled:cursor-not-allowed disabled:opacity-60">
                 {submittingFeedback ? 'Submitting…' : 'Send Feedback for Review'}
               </button>
             </form>
