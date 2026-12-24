@@ -24,6 +24,7 @@ migration-backup.json
 users.sql
 users*.sql
 *.sql
+!supabase/migrations/20261224190500_add_student_phone_to_sessions.sql
 decode-passwords.js
 decode-user-passwords.sql
 verify-decode.js

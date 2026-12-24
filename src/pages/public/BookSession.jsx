@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Calendar, Clock, User, Mail, Phone, MessageSquare, CheckCircle } from 'lucide-react'
+import { Calendar, User, MessageSquare, CheckCircle } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 
 const BookSession = () => {
@@ -24,9 +24,14 @@ const BookSession = () => {
       const { error } = await supabase
         .from('sessions')
         .insert([{
-          ...formData,
-          status: 'pending',
-          created_at: new Date().toISOString()
+          student_name: formData.name.trim(),
+          student_email: formData.email.trim(),
+          student_phone: formData.phone.trim(),
+          date: formData.preferred_date,
+          time: formData.preferred_time,
+          duration: 60,
+          topic: [formData.subject.trim(), formData.message.trim()].filter(Boolean).join('\n\n'),
+          status: 'scheduled'
         }])
 
       if (error) throw error
@@ -43,7 +48,7 @@ const BookSession = () => {
       })
     } catch (error) {
       console.error('Error booking session:', error)
-      alert('Error booking session. Please try again or contact us directly.')
+      alert(`Could not submit your booking: ${error.message || 'Please try again or contact us directly.'}`)
     } finally {
       setLoading(false)
     }

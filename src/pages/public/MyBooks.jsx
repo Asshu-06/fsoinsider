@@ -230,8 +230,9 @@ const MyBooks = () => {
       const downloadKey = `${purchase.id}-${pdfFile.index}`
       setDownloading(prev => ({ ...prev, [downloadKey]: true }))
       
-      // Get or create password first  
-      const password = await fetchPassword(purchase.ebook.id, pdfFile.index)
+      // Reuse a displayed password; generate one only when none is cached.
+      const passwordKey = `${purchase.ebook.id}-${pdfFile.index}`
+      const password = passwords[passwordKey] || await fetchPassword(purchase.ebook.id, pdfFile.index)
       
       if (!password) {
         throw new Error('Failed to generate download password')
@@ -546,12 +547,7 @@ const MyBooks = () => {
                                 
                                 {/* Download Button */}
                                 <button
-                                  onClick={() => {
-                                    if (!hasPassword) {
-                                      fetchPassword(purchase.ebook.id, pdfFile.index)
-                                    }
-                                    handleDownloadPDF(purchase, pdfFile)
-                                  }}
+                                  onClick={() => handleDownloadPDF(purchase, pdfFile)}
                                   disabled={downloading[`${purchase.id}-${pdfFile.index}`] || loadingPasswords[passwordKey]}
                                   className="w-full px-4 py-2.5 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                                 >

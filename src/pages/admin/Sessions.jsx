@@ -188,6 +188,7 @@ const Sessions = () => {
                     {session.student_name}
                   </h3>
                   <p className="text-sm text-gray-600">{session.student_email}</p>
+                  {session.student_phone && <p className="text-sm text-gray-600">{session.student_phone}</p>}
                 </div>
                 <span className={`px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(session.status)}`}>
                   {session.status}
