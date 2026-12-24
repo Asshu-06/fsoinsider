@@ -14,6 +14,9 @@ const formatAmount = (value) => {
   return Number.isFinite(amount) ? `₹${amount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}` : '—'
 }
 
+const isCompletedPurchase = (purchase) => ['completed', 'success', 'successful', 'paid']
+  .includes(String(purchase?.payment_status || '').trim().toLowerCase())
+
 const AccountProfile = () => {
   const navigate = useNavigate()
   const [user, setUser] = useState(null)
@@ -52,8 +55,8 @@ const AccountProfile = () => {
           supabase.from('user_exam_access').select('*, examinations(id, title)').eq('user_id', currentUser.id).order('access_granted_at', { ascending: false })
         ])
         if (purchaseError) throw purchaseError
-        if (freeBooksError) throw freeBooksError
-        if (examAccessError) throw examAccessError
+        if (freeBooksError) console.error('Error loading free ebooks for account library:', freeBooksError)
+        if (examAccessError) console.error('Error loading examination access for account library:', examAccessError)
         const rows = purchaseRows || []
         const ebookIds = [...new Set(rows.map(row => row.ebook_id).filter(Boolean))]
         const courseIds = [...new Set(rows.map(row => row.course_id).filter(Boolean))]
@@ -63,9 +66,9 @@ const AccountProfile = () => {
           courseIds.length ? supabase.from('courses').select('id, title, published').in('id', courseIds) : Promise.resolve({ data: [], error: null }),
           bundleIds.length ? supabase.from('exam_bundles').select('id, title').in('id', bundleIds) : Promise.resolve({ data: [], error: null })
         ])
-        if (ebookResult.error) throw ebookResult.error
-        if (courseResult.error) throw courseResult.error
-        if (bundleResult.error) throw bundleResult.error
+        if (ebookResult.error) console.error('Error loading ebook details for account library:', ebookResult.error)
+        if (courseResult.error) console.error('Error loading course details for account library:', courseResult.error)
+        if (bundleResult.error) console.error('Error loading bundle details for account library:', bundleResult.error)
         if (!active) return
 
         const ebookById = new Map((ebookResult.data || []).map(item => [item.id, item]))
@@ -75,16 +78,17 @@ const AccountProfile = () => {
           ...row,
           itemTitle: (row.ebook_id && ebookById.get(row.ebook_id)?.title) ||
             (row.course_id && courseById.get(row.course_id)?.title) ||
-            (row.bundle_id && bundleById.get(row.bundle_id)?.title) || 'Purchase'
+            (row.bundle_id && bundleById.get(row.bundle_id)?.title) ||
+            (row.ebook_id ? 'E-book' : row.course_id ? 'Course' : row.bundle_id ? 'Examination bundle' : 'Purchase')
         }))
         setPurchases(purchaseItems)
-        const ownedBooks = purchaseItems.filter(row => row.ebook_id && row.payment_status === 'completed' && ebookById.has(row.ebook_id))
+        const ownedBooks = purchaseItems.filter(row => row.ebook_id && isCompletedPurchase(row) && ebookById.has(row.ebook_id))
           .map(row => ebookById.get(row.ebook_id))
         const allBooks = [...ownedBooks, ...(freeBooks || [])]
         setEbooks([...new Map(allBooks.map(item => [item.id, item])).values()])
-        setCourses([...new Map(purchaseItems.filter(row => row.course_id && row.payment_status === 'completed' && courseById.has(row.course_id))
+        setCourses([...new Map(purchaseItems.filter(row => row.course_id && isCompletedPurchase(row) && courseById.has(row.course_id))
           .map(row => courseById.get(row.course_id)).filter(item => item.published !== false).map(item => [item.id, item])).values()])
-        const bundleSeries = purchaseItems.filter(row => row.bundle_id && row.payment_status === 'completed' && bundleById.has(row.bundle_id))
+        const bundleSeries = purchaseItems.filter(row => row.bundle_id && isCompletedPurchase(row) && bundleById.has(row.bundle_id))
           .map(row => ({ ...bundleById.get(row.bundle_id), itemHref: '/my-examination-papers', itemType: 'bundle' }))
         const individualExams = (examAccess || []).filter(row => row.examinations?.id).map(row => ({
           id: row.examinations.id,
@@ -104,7 +108,9 @@ const AccountProfile = () => {
     return () => { active = false }
   }, [navigate])
 
-  const completedPurchases = useMemo(() => purchases.filter(purchase => purchase.payment_status === 'completed'), [purchases])
+  const completedPurchases = useMemo(() => purchases.filter(isCompletedPurchase), [purchases])
+  const purchasedEbookCount = useMemo(() => new Set(completedPurchases.map(purchase => purchase.ebook_id).filter(Boolean)).size, [completedPurchases])
+  const purchasedCourseCount = useMemo(() => new Set(completedPurchases.map(purchase => purchase.course_id).filter(Boolean)).size, [completedPurchases])
 
   const saveProfile = async (event) => {
     event.preventDefault()
@@ -156,8 +162,8 @@ const AccountProfile = () => {
             <h2 className="text-xl font-bold">Your profile</h2>
             <p className="mt-1 break-all text-sm text-white/80">{user?.email || ''}</p>
             <div className="mt-6 grid grid-cols-2 gap-3">
-              <div className="rounded-xl bg-white/10 p-3"><p className="text-xs text-white/75">E-books</p><p className="mt-1 text-2xl font-bold">{ebooks.length}</p></div>
-              <div className="rounded-xl bg-white/10 p-3"><p className="text-xs text-white/75">Courses</p><p className="mt-1 text-2xl font-bold">{courses.length}</p></div>
+              <div className="rounded-xl bg-white/10 p-3"><p className="text-xs text-white/75">E-books purchased</p><p className="mt-1 text-2xl font-bold">{purchasedEbookCount}</p></div>
+              <div className="rounded-xl bg-white/10 p-3"><p className="text-xs text-white/75">Courses purchased</p><p className="mt-1 text-2xl font-bold">{purchasedCourseCount}</p></div>
             </div>
           </div>
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">

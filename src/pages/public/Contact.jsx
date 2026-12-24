@@ -11,7 +11,7 @@ const Contact = () => {
       <section className="bg-gradient-to-r from-[#062C45] to-[#10445C] px-4 py-16 text-white md:py-20">
         <div className="container mx-auto max-w-5xl text-center">
           <p className="mb-3 text-sm font-semibold uppercase tracking-[0.2em] text-orange-200">We’re here to help</p>
-          <h1 className="mb-4 text-4xl font-bold md:text-5xl">Contact Us</h1>
+          <h1 className="mb-4 text-4xl font-bold text-white md:text-5xl">Contact Us</h1>
           <p className="mx-auto max-w-2xl text-base leading-relaxed text-blue-100 md:text-lg">
             Have a question about courses, study materials, or your FSO preparation? Reach out and our team will be happy to assist.
           </p>
