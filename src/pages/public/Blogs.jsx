@@ -13,11 +13,11 @@ const Blogs = () => {
 
   const fetchBlogs = async () => {
     try {
-      const { data, error } = await supabase
+      const { data, error} = await supabase
         .from('blogs')
         .select('*')
-        .eq('published', true)
-        .order('published_date', { ascending: false })
+        .eq('blog_status', 1) // blog_status = 1 means Active/Published
+        .order('created_at', { ascending: false })
 
       if (error) throw error
       setBlogs(data || [])
@@ -64,11 +64,12 @@ const Blogs = () => {
                 key={blog.id}
                 className="bg-white rounded-2xl shadow-lg hover:shadow-xl transition overflow-hidden"
               >
-                {blog.featured_image && (
+                {blog.blog_img && (
                   <img
-                    src={blog.featured_image}
-                    alt={blog.title}
+                    src={blog.blog_img.startsWith('http') ? blog.blog_img : `/${blog.blog_img}`}
+                    alt={blog.blog_title}
                     className="w-full h-48 object-cover"
+                    onError={(e) => { e.target.style.display = 'none' }}
                   />
                 )}
 
@@ -80,7 +81,7 @@ const Blogs = () => {
                   )}
 
                   <h3 className="text-xl font-bold text-gray-900 mb-2 line-clamp-2">
-                    {blog.title}
+                    {blog.blog_title}
                   </h3>
 
                   <div className="flex items-center gap-4 text-sm text-gray-500 mb-3">
@@ -92,12 +93,12 @@ const Blogs = () => {
                     )}
                     <div className="flex items-center gap-1">
                       <Calendar className="w-4 h-4" />
-                      {new Date(blog.published_date).toLocaleDateString()}
+                      {new Date(blog.created_at).toLocaleDateString()}
                     </div>
                   </div>
 
                   <p className="text-gray-600 mb-4 line-clamp-3">
-                    {blog.excerpt || blog.content?.substring(0, 150) + '...'}
+                    {blog.blog_meta_description || blog.blog_desc?.replace(/<[^>]*>/g, '').substring(0, 150) + '...'}
                   </p>
 
                   <Link

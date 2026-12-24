@@ -10,11 +10,11 @@ const Blogs = () => {
   const [editingBlog, setEditingBlog] = useState(null)
   const [uploadingImage, setUploadingImage] = useState(false)
   const [formData, setFormData] = useState({
-    title: '',
-    description: '',
-    content: '',
-    featured_image_url: '',
-    published: false
+    blog_title: '',
+    blog_meta_description: '',
+    blog_desc: '',
+    blog_img: '',
+    blog_status: 0 // 0 = Inactive/Draft, 1 = Active/Published
   })
 
   useEffect(() => {
@@ -47,7 +47,7 @@ const Blogs = () => {
       const { data, error } = await supabase
         .from('blogs')
         .select('*')
-        .ilike('title', `%${searchQuery}%`)
+        .ilike('blog_title', `%${searchQuery}%`)
         .order('created_at', { ascending: false })
 
       if (error) throw error
@@ -77,7 +77,7 @@ const Blogs = () => {
         .from('blogs')
         .getPublicUrl(filePath)
 
-      setFormData({ ...formData, featured_image_url: publicUrl })
+      setFormData({ ...formData, blog_img: publicUrl })
     } catch (error) {
       console.error('Error uploading image:', error)
       alert('Error uploading image')
@@ -108,11 +108,11 @@ const Blogs = () => {
       setShowModal(false)
       setEditingBlog(null)
       setFormData({
-        title: '',
-        description: '',
-        content: '',
-        featured_image_url: '',
-        published: false
+        blog_title: '',
+        blog_meta_description: '',
+        blog_desc: '',
+        blog_img: '',
+        blog_status: 0
       })
       fetchBlogs()
     } catch (error) {
@@ -124,11 +124,11 @@ const Blogs = () => {
   const handleEdit = (blog) => {
     setEditingBlog(blog)
     setFormData({
-      title: blog.title,
-      description: blog.description || '',
-      content: blog.content,
-      featured_image_url: blog.featured_image_url || '',
-      published: blog.published
+      blog_title: blog.blog_title,
+      blog_meta_description: blog.blog_meta_description || '',
+      blog_desc: blog.blog_desc,
+      blog_img: blog.blog_img || '',
+      blog_status: blog.blog_status
     })
     setShowModal(true)
   }
@@ -154,7 +154,7 @@ const Blogs = () => {
     try {
       const { error } = await supabase
         .from('blogs')
-        .update({ published: !blog.published })
+        .update({ blog_status: blog.blog_status === 1 ? 0 : 1 })
         .eq('id', blog.id)
 
       if (error) throw error
@@ -256,11 +256,12 @@ const Blogs = () => {
               blogs.map((blog) => (
                 <tr key={blog.id} className="hover:bg-gray-50">
                   <td className="px-6 py-4 whitespace-nowrap">
-                    {blog.featured_image_url ? (
+                    {blog.blog_img ? (
                       <img
-                        src={blog.featured_image_url}
-                        alt={blog.title}
+                        src={blog.blog_img.startsWith('http') ? blog.blog_img : `/${blog.blog_img}`}
+                        alt={blog.blog_title}
                         className="w-16 h-16 object-cover rounded"
+                        onError={(e) => { e.target.style.display = 'none'; e.target.parentElement.innerHTML = '<div class="w-16 h-16 bg-gray-200 rounded flex items-center justify-center text-gray-400 text-xs">No Image</div>' }}
                       />
                     ) : (
                       <div className="w-16 h-16 bg-gray-200 rounded flex items-center justify-center text-gray-400">
@@ -269,21 +270,21 @@ const Blogs = () => {
                     )}
                   </td>
                   <td className="px-6 py-4">
-                    <div className="font-medium text-gray-900">{blog.title}</div>
+                    <div className="font-medium text-gray-900">{blog.blog_title}</div>
                     <div className="text-sm text-gray-500 line-clamp-1">
-                      {blog.description}
+                      {blog.blog_meta_description}
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <button
                       onClick={() => togglePublish(blog)}
                       className={`flex items-center gap-1 px-3 py-1 rounded-full text-sm font-medium ${
-                        blog.published
+                        blog.blog_status === 1
                           ? 'bg-green-100 text-green-800'
                           : 'bg-gray-100 text-gray-800'
                       }`}
                     >
-                      {blog.published ? (
+                      {blog.blog_status === 1 ? (
                         <>
                           <Eye className="w-4 h-4" />
                           Published
@@ -335,8 +336,8 @@ const Blogs = () => {
                   </label>
                   <input
                     type="text"
-                    value={formData.title}
-                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                    value={formData.blog_title}
+                    onChange={(e) => setFormData({ ...formData, blog_title: e.target.value })}
                     required
                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                     placeholder="Enter blog title"
@@ -345,28 +346,28 @@ const Blogs = () => {
 
                 <div>
                   <label className="block text-gray-700 font-medium mb-2">
-                    Description
+                    Meta Description
                   </label>
                   <textarea
-                    value={formData.description}
-                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    value={formData.blog_meta_description}
+                    onChange={(e) => setFormData({ ...formData, blog_meta_description: e.target.value })}
                     rows="2"
                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="Enter short description"
+                    placeholder="Enter meta description for SEO"
                   />
                 </div>
 
                 <div>
                   <label className="block text-gray-700 font-medium mb-2">
-                    Content *
+                    Content (HTML) *
                   </label>
                   <textarea
-                    value={formData.content}
-                    onChange={(e) => setFormData({ ...formData, content: e.target.value })}
+                    value={formData.blog_desc}
+                    onChange={(e) => setFormData({ ...formData, blog_desc: e.target.value })}
                     required
                     rows="8"
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    placeholder="Enter blog content"
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-sm"
+                    placeholder="Enter blog content (HTML supported)"
                   />
                 </div>
 
@@ -386,11 +387,12 @@ const Blogs = () => {
                       <div className="px-4 py-2 text-gray-500">Uploading...</div>
                     )}
                   </div>
-                  {formData.featured_image_url && (
+                  {formData.blog_img && (
                     <img
-                      src={formData.featured_image_url}
+                      src={formData.blog_img.startsWith('http') ? formData.blog_img : `/${formData.blog_img}`}
                       alt="Preview"
                       className="mt-2 w-full h-48 object-cover rounded"
+                      onError={(e) => { e.target.style.display = 'none' }}
                     />
                   )}
                 </div>
@@ -398,13 +400,13 @@ const Blogs = () => {
                 <div className="flex items-center gap-2">
                   <input
                     type="checkbox"
-                    id="published"
-                    checked={formData.published}
-                    onChange={(e) => setFormData({ ...formData, published: e.target.checked })}
+                    id="blog_status"
+                    checked={formData.blog_status === 1}
+                    onChange={(e) => setFormData({ ...formData, blog_status: e.target.checked ? 1 : 0 })}
                     className="w-4 h-4 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
                   />
-                  <label htmlFor="published" className="text-gray-700 font-medium">
-                    Publish this blog
+                  <label htmlFor="blog_status" className="text-gray-700 font-medium">
+                    Publish this blog (Active)
                   </label>
                 </div>
               </div>

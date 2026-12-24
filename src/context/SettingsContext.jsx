@@ -39,9 +39,12 @@ export const SettingsProvider = ({ children }) => {
         const { data, error } = await supabase
           .from('website_settings')
           .select('*')
-          .single()
+          .maybeSingle()
 
-        if (error && error.code !== 'PGRST116') throw error
+        if (error) {
+          console.error('Error fetching site settings:', error)
+          // Continue with defaults even if there's an error
+        }
 
         if (data) {
           // Parse hero_features if stored as JSON string

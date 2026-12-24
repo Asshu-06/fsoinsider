@@ -9,6 +9,7 @@ import EbookCourseTag from '../../components/public/EbookCourseTag'
 import { enrichEbooksWithCourses } from '../../utils/ebookCourses'
 import { getEbookPdfFiles } from '../../utils/ebookPdfs'
 import EbookPdfButtons from '../../components/public/EbookPdfButtons'
+import SafeHtml from '../../components/SafeHtml'
 
 const EbookDetail = () => {
   const { id } = useParams()
@@ -35,7 +36,7 @@ const EbookDetail = () => {
           category:ebook_categories(id, name)
         `)
         .eq('id', id)
-        .eq('published', true)
+        .eq('ebook_status', 1) // ebook_status = 1 means Active/Published
         .single()
 
       if (error) throw error
@@ -47,12 +48,11 @@ const EbookDetail = () => {
       const [ebookWithCourses] = await enrichEbooksWithCourses([data])
       setEbook(ebookWithCourses)
       data.courseNames = ebookWithCourses?.courseNames || []
-      setSelectedImage(data.featured_image_url || data.cover_image_url)
+      setSelectedImage(data.featured_image ? (data.featured_image.startsWith('http') ? data.featured_image : `/${data.featured_image}`) : null)
       setSelectedPdf(data.pdf_urls[0] || null)
 
-      // Free ebooks and completed purchases can open the complete PDF. The
-      // RPC also includes bundle access when that feature is enabled.
-      if (data.is_free) {
+      // Free ebooks (sale_price = 0) and completed purchases can open the complete PDF
+      if (data.sale_price === 0 || data.sale_price === '0') {
         setHasFullAccess(true)
       } else {
         const { data: { user } } = await supabase.auth.getUser()

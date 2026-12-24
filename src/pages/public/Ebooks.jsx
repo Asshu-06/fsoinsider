@@ -25,11 +25,11 @@ const Ebooks = () => {
           *,
           category:ebook_categories(id, name)
         `)
-        .eq('published', true)
+        .eq('ebook_status', 1) // ebook_status = 1 means Active/Published
         .order('created_at', { ascending: false })
 
       if (query.trim()) {
-        dbQuery = dbQuery.ilike('title', `%${query}%`)
+        dbQuery = dbQuery.ilike('ebook_title', `%${query}%`)
       }
 
       const { data, error } = await dbQuery
@@ -114,12 +114,13 @@ const Ebooks = () => {
                 className="min-w-0 bg-slate-800 rounded-xl shadow-md hover:shadow-lg transition overflow-hidden border border-slate-700"
               >
                 {/* 16:9 Image Thumbnail */}
-                {(ebook.featured_image_url || ebook.cover_image_url) ? (
+                {ebook.featured_image ? (
                   <div className="relative aspect-video overflow-hidden bg-gray-100">
                     <img
-                      src={ebook.featured_image_url || ebook.cover_image_url}
-                      alt={ebook.title}
+                      src={ebook.featured_image.startsWith('http') ? ebook.featured_image : `/${ebook.featured_image}`}
+                      alt={ebook.ebook_title}
                       className="w-full h-full object-cover"
+                      onError={(e) => { e.target.style.display = 'none'; e.target.parentElement.classList.add('bg-gradient-to-br', 'from-teal/20', 'to-navy/20'); e.target.parentElement.innerHTML = '<svg class="w-12 h-12 md:w-14 md:h-14 text-teal mx-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>' }}
                     />
                   </div>
                 ) : (
@@ -130,7 +131,7 @@ const Ebooks = () => {
 
                 <div className="p-4 md:p-5 flex flex-col">
                   {/* Discount Badge - Below Image */}
-                  {discount > 0 && !ebook.is_free && (
+                  {discount > 0 && !(ebook.sale_price === 0 || ebook.sale_price === '0') && (
                     <div className="mb-2">
                       <span className="inline-block bg-red-500 text-white px-3 py-1 rounded-full text-sm font-bold shadow-md">
                         {discount}% OFF
@@ -149,11 +150,11 @@ const Ebooks = () => {
                   <EbookCourseTag courseNames={ebook.courseNames} className="mb-2" />
 
                   <h3 className="min-w-0 break-words text-[16px] md:text-[17px] font-heading font-bold text-white mb-2 line-clamp-2 leading-tight [overflow-wrap:anywhere]">
-                    {ebook.title}
+                    {ebook.ebook_title}
                   </h3>
 
                   <p className="min-w-0 break-words text-[13px] md:text-[14px] text-slate-200 font-body mb-4 line-clamp-2 leading-snug [overflow-wrap:anywhere]">
-                    {ebook.short_description || ebook.description}
+                    {ebook.short_description?.replace(/<[^>]*>/g, '') || ebook.description?.replace(/<[^>]*>/g, '') || ''}
                   </p>
 
                   {ebook.pages && (
@@ -165,7 +166,7 @@ const Ebooks = () => {
 
                   {/* Pricing and CTA */}
                   <div className="mt-auto">
-                    {ebook.is_free ? (
+                    {(ebook.sale_price === 0 || ebook.sale_price === '0') ? (
                       <div className="mb-3">
                         <span className="inline-flex items-center gap-1 px-3 py-1.5 bg-green-100 text-green-700 rounded-lg font-bold text-[16px] border-2 border-green-500">
                           🎁 FREE
@@ -176,10 +177,10 @@ const Ebooks = () => {
                         {ebook.original_price && ebook.sale_price && ebook.original_price > ebook.sale_price ? (
                           <>
                             <span className="text-[16px] text-slate-400 line-through font-body">
-                              ₹{ebook.original_price.toLocaleString()}
+                              ₹{parseFloat(ebook.original_price).toLocaleString()}
                             </span>
                             <span className="text-[24px] font-bold text-green-600 font-heading">
-                              ₹{ebook.sale_price.toLocaleString()}
+                              ₹{parseFloat(ebook.sale_price).toLocaleString()}
                             </span>
                             <span className="ml-auto text-[13px] font-semibold text-green-600 bg-green-50 px-2 py-1 rounded">
                               Save {discount}%
@@ -187,7 +188,7 @@ const Ebooks = () => {
                           </>
                         ) : (
                           <span className="text-[24px] font-bold text-green-600 font-heading">
-                            ₹{(ebook.sale_price || ebook.price || 0).toLocaleString()}
+                            ₹{parseFloat(ebook.sale_price || 0).toLocaleString()}
                           </span>
                         )}
                       </div>
@@ -196,12 +197,12 @@ const Ebooks = () => {
                     <Link
                       to={`/ebooks/${ebook.id}`}
                       className={`block text-center w-full px-4 py-2.5 font-semibold rounded-lg transition text-[14px] font-body ${
-                        ebook.is_free
+                        (ebook.sale_price === 0 || ebook.sale_price === '0')
                           ? 'bg-green-600 text-white hover:bg-green-700'
                           : 'bg-gradient-to-r from-red-500 to-orange-500 text-white hover:from-red-600 hover:to-orange-600 shadow-md hover:shadow-lg'
                       }`}
                     >
-                      {ebook.is_free ? 'Read Free' : 'Buy Now'}
+                      {(ebook.sale_price === 0 || ebook.sale_price === '0') ? 'Read Free' : 'Buy Now'}
                     </Link>
                   </div>
                 </div>

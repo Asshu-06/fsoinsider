@@ -1,0 +1,8 @@
+Required Dependencies Installation
+================================
+
+Run this command to install missing dependencies:
+
+npm install dompurify isomorphic-dompurify
+
+This is required for the SafeHtml component to safely render HTML content from the migrated database.
