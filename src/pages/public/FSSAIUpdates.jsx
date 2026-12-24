@@ -1,18 +1,28 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { FileText, Calendar, ArrowRight, X, ExternalLink, Download } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
+import SafeHtml from '../../components/SafeHtml'
+
+const getImageUrl = (imageUrl) => {
+  if (!imageUrl || typeof imageUrl !== 'string') return ''
+  const value = imageUrl.trim()
+  if (/^https?:\/\//i.test(value)) return value
+
+  const storagePath = value.replace(/^\/+/, '').match(/^(?:storage\/v1\/object\/public\/)?fssai\/(.+)$/i)
+  if (storagePath) {
+    return supabase.storage.from('fssai').getPublicUrl(storagePath[1]).data.publicUrl
+  }
+
+  return `/${value.replace(/^\/+/, '')}`
+}
 
 const FSSAIUpdates = () => {
   const [updates, setUpdates] = useState([])
   const [loading, setLoading] = useState(true)
   const [selectedUpdate, setSelectedUpdate] = useState(null)
 
-  useEffect(() => {
-    fetchUpdates()
-  }, [])
-
-  const fetchUpdates = async () => {
+  const fetchUpdates = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('fssai_updates')
@@ -27,7 +37,12 @@ const FSSAIUpdates = () => {
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
+
+  useEffect(() => {
+    const timer = window.setTimeout(fetchUpdates, 0)
+    return () => window.clearTimeout(timer)
+  }, [fetchUpdates])
 
   return (
     <div className="min-h-screen bg-[#F8FAFC]">
@@ -71,10 +86,17 @@ const FSSAIUpdates = () => {
                     <div className="flex-shrink-0">
                       <div className="relative aspect-video w-20 md:w-24 overflow-hidden rounded-lg bg-gray-100">
                         <img
-                          src={update.image_url}
+                          src={getImageUrl(update.image_url)}
                           alt={update.title}
                           className="w-full h-full object-cover"
+                          onError={(event) => {
+                            event.currentTarget.style.display = 'none'
+                            event.currentTarget.nextElementSibling?.classList.remove('hidden')
+                          }}
                         />
+                        <div className="hidden absolute inset-0 items-center justify-center bg-gray-100">
+                          <FileText className="w-6 h-6 text-gray-400" />
+                        </div>
                       </div>
                     </div>
                   ) : (
@@ -102,9 +124,10 @@ const FSSAIUpdates = () => {
                       )}
                     </div>
 
-                    <p className="text-[13px] md:text-[14px] text-gray-600 font-body mb-3 line-clamp-2 md:line-clamp-3 leading-snug">
-                      {update.description}
-                    </p>
+                    <SafeHtml
+                      content={update.description}
+                      className="text-[13px] md:text-[14px] text-gray-600 font-body mb-3 line-clamp-2 md:line-clamp-3 leading-snug [&_p]:m-0"
+                    />
 
                     <div className="inline-flex items-center gap-2 text-teal hover:text-teal/90 font-semibold text-[13px] md:text-[14px] font-body">
                       View Details
@@ -147,17 +170,27 @@ const FSSAIUpdates = () => {
                 <div className="mb-4 md:mb-6">
                   <div className="relative aspect-video overflow-hidden rounded-lg shadow-lg bg-gray-100">
                     <img
-                      src={selectedUpdate.image_url}
+                      src={getImageUrl(selectedUpdate.image_url)}
                       alt={selectedUpdate.title}
                       className="w-full h-full object-cover"
+                      onError={(event) => {
+                        event.currentTarget.style.display = 'none'
+                        event.currentTarget.nextElementSibling?.classList.remove('hidden')
+                      }}
                     />
+                    <div className="hidden absolute inset-0 items-center justify-center bg-gray-100">
+                      <FileText className="w-12 h-12 text-gray-400" />
+                    </div>
                   </div>
                 </div>
               )}
 
               {/* Description */}
               <div className="mb-4 md:mb-6">
-                <p className="text-[14px] md:text-[15px] lg:text-[16px] text-gray-700 font-body leading-relaxed">{selectedUpdate.description}</p>
+                <SafeHtml
+                  content={selectedUpdate.description}
+                  className="text-[14px] md:text-[15px] lg:text-[16px] text-gray-700 font-body leading-relaxed"
+                />
               </div>
 
               {/* PDF Preview/Download */}
