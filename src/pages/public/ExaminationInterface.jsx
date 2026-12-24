@@ -24,6 +24,7 @@ const ExaminationInterface = () => {
   const [timeRemaining, setTimeRemaining] = useState(0)
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
+  const [pausing, setPausing] = useState(false)
   const [autoSubmitted, setAutoSubmitted] = useState(false)
   const [showMobilePalette, setShowMobilePalette] = useState(false)
   const [showLeavePrompt, setShowLeavePrompt] = useState(false)
@@ -242,9 +243,10 @@ const ExaminationInterface = () => {
       }))
 
       if (updates.length > 0) {
-        await supabase
+        const { error } = await supabase
           .from('exam_attempt_answers')
           .upsert(updates, { onConflict: 'attempt_id,question_id' })
+        if (error) throw error
       }
     } catch (error) {
       console.error('Error saving answers:', error)
@@ -257,9 +259,11 @@ const ExaminationInterface = () => {
   }
 
   const handlePause = async () => {
+    if (pausing || submitting) return
+    setPausing(true)
     try {
       await saveAnswers()
-      const elapsed = Math.min(examination.duration_minutes * 60, getElapsedTime())
+      const elapsed = Math.max(0, Math.min(examination.duration_minutes * 60, getElapsedTime()))
       const { error } = await supabase
         .from('exam_attempts')
         .update({ status: 'paused', time_spent_seconds: elapsed })
@@ -267,10 +271,11 @@ const ExaminationInterface = () => {
       if (error) throw error
       leavingRef.current = true
       setShowLeavePrompt(false)
-      navigate(`/examinations/${examId}`, { state: location.state })
+      navigate(`/examinations/${examId}${courseContextQuery}`, { state: courseContextState })
     } catch (error) {
       console.error('Error pausing exam:', error)
       alert('Unable to pause the examination. Please try again.')
+      setPausing(false)
     }
   }
 
@@ -775,8 +780,8 @@ const ExaminationInterface = () => {
               Your answers can be saved and the exam timer can be paused. What would you like to do?
             </p>
             <div className="grid gap-3 sm:grid-cols-3">
-              <button onClick={handlePause} disabled={submitting} className="flex items-center justify-center gap-2 rounded-lg bg-amber-500 px-3 py-3 text-sm font-semibold text-white transition hover:bg-amber-600 disabled:opacity-50">
-                <Pause className="h-4 w-4" /> Pause Exam
+              <button onClick={handlePause} disabled={submitting || pausing} className="flex items-center justify-center gap-2 rounded-lg bg-amber-500 px-3 py-3 text-sm font-semibold text-white transition hover:bg-amber-600 disabled:opacity-50">
+                <Pause className="h-4 w-4" /> {pausing ? 'Pausing...' : 'Pause Exam'}
               </button>
               <button onClick={handleExit} disabled={submitting} className="flex items-center justify-center gap-2 rounded-lg bg-red-600 px-3 py-3 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-50">
                 <LogOut className="h-4 w-4" /> Exit
