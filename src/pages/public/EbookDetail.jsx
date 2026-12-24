@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Book, FileText, Languages, ShoppingCart, Download, Eye, CheckCircle, Users, PackageCheck } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
@@ -9,7 +9,6 @@ import EbookCourseTag from '../../components/public/EbookCourseTag'
 import { enrichEbooksWithCourses } from '../../utils/ebookCourses'
 import { getEbookPdfFiles } from '../../utils/ebookPdfs'
 import EbookPdfButtons from '../../components/public/EbookPdfButtons'
-import SafeHtml from '../../components/SafeHtml'
 
 const EbookDetail = () => {
   const { id } = useParams()
@@ -23,11 +22,7 @@ const EbookDetail = () => {
   const [addingToCart, setAddingToCart] = useState(false)
   const [hasFullAccess, setHasFullAccess] = useState(false)
 
-  useEffect(() => {
-    fetchEbook()
-  }, [id])
-
-  const fetchEbook = async () => {
+  const fetchEbook = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('ebooks')
@@ -36,7 +31,7 @@ const EbookDetail = () => {
           category:ebook_categories(id, name)
         `)
         .eq('id', id)
-        .eq('ebook_status', 1) // ebook_status = 1 means Active/Published
+        .eq('published', true)
         .single()
 
       if (error) throw error
@@ -48,11 +43,12 @@ const EbookDetail = () => {
       const [ebookWithCourses] = await enrichEbooksWithCourses([data])
       setEbook(ebookWithCourses)
       data.courseNames = ebookWithCourses?.courseNames || []
-      setSelectedImage(data.featured_image ? (data.featured_image.startsWith('http') ? data.featured_image : `/${data.featured_image}`) : null)
+      const coverImage = data.featured_image_url || data.cover_image_url || data.featured_image
+      setSelectedImage(coverImage ? (coverImage.startsWith('http') ? coverImage : `/${coverImage}`) : null)
       setSelectedPdf(data.pdf_urls[0] || null)
 
       // Free ebooks (sale_price = 0) and completed purchases can open the complete PDF
-      if (data.sale_price === 0 || data.sale_price === '0') {
+      if (data.is_free || Number(data.sale_price ?? data.price ?? 0) <= 0) {
         setHasFullAccess(true)
       } else {
         const { data: { user } } = await supabase.auth.getUser()
@@ -104,7 +100,12 @@ const EbookDetail = () => {
     } finally {
       setLoading(false)
     }
-  }
+  }, [id])
+
+  useEffect(() => {
+    const timer = setTimeout(fetchEbook, 0)
+    return () => clearTimeout(timer)
+  }, [fetchEbook])
 
   if (loading) {
     return (

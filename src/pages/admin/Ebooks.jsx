@@ -430,7 +430,9 @@ const Ebooks = ({ createOnly = false }) => {
         pages: parseInt(formData.pages) || null,
         category_id: formData.category_id || null,
         preview_pages: parseInt(formData.preview_pages) || 0,
-        preview_type: formData.preview_type || 'pages'
+        preview_type: formData.preview_type || 'pages',
+        // The database's existing check constraint uses read_download for this UI choice.
+        access_permission: formData.access_permission === 'download_only' ? 'read_download' : formData.access_permission
       }
 
       let createdEbookId = null

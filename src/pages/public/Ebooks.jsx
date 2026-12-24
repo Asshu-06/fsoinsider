@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { Search, Book } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
@@ -16,7 +16,7 @@ const Ebooks = () => {
     return Math.round(((original - selling) / original) * 100)
   }
 
-  const fetchEbooks = async (query = '') => {
+  const fetchEbooks = useCallback(async (query = '') => {
     setLoading(true)
     try {
       let dbQuery = supabase
@@ -25,11 +25,11 @@ const Ebooks = () => {
           *,
           category:ebook_categories(id, name)
         `)
-        .eq('ebook_status', 1) // ebook_status = 1 means Active/Published
+        .eq('published', true)
         .order('created_at', { ascending: false })
 
       if (query.trim()) {
-        dbQuery = dbQuery.ilike('ebook_title', `%${query}%`)
+        dbQuery = dbQuery.ilike('title', `%${query}%`)
       }
 
       const { data, error } = await dbQuery
@@ -41,11 +41,12 @@ const Ebooks = () => {
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
 
   useEffect(() => {
-    fetchEbooks()
-  }, [])
+    const timer = setTimeout(() => fetchEbooks(), 0)
+    return () => clearTimeout(timer)
+  }, [fetchEbooks])
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -53,7 +54,7 @@ const Ebooks = () => {
     }, 500) // Debounce search by 500ms
 
     return () => clearTimeout(timer)
-  }, [searchQuery])
+  }, [searchQuery, fetchEbooks])
 
   return (
     <div className="min-h-screen bg-white">
@@ -106,7 +107,11 @@ const Ebooks = () => {
         ) : (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">
             {ebooks.map((ebook) => {
-              const discount = getDiscountPercentage(ebook.original_price, ebook.sale_price || ebook.price)
+              const salePrice = Number(ebook.sale_price ?? ebook.price ?? 0)
+              const isFree = ebook.is_free || salePrice <= 0
+              const ebookImage = ebook.featured_image_url || ebook.cover_image_url || ebook.featured_image
+              const ebookTitle = ebook.title || ebook.ebook_title
+              const discount = getDiscountPercentage(ebook.original_price, salePrice)
               
               return (
                 <div
@@ -114,11 +119,11 @@ const Ebooks = () => {
                 className="min-w-0 bg-slate-800 rounded-xl shadow-md hover:shadow-lg transition overflow-hidden border border-slate-700"
               >
                 {/* 16:9 Image Thumbnail */}
-                {ebook.featured_image ? (
+                {ebookImage ? (
                   <div className="relative aspect-video overflow-hidden bg-gray-100">
                     <img
-                      src={ebook.featured_image.startsWith('http') ? ebook.featured_image : `/${ebook.featured_image}`}
-                      alt={ebook.ebook_title}
+                      src={ebookImage.startsWith('http') ? ebookImage : `/${ebookImage}`}
+                      alt={ebookTitle}
                       className="w-full h-full object-cover"
                       onError={(e) => { e.target.style.display = 'none'; e.target.parentElement.classList.add('bg-gradient-to-br', 'from-teal/20', 'to-navy/20'); e.target.parentElement.innerHTML = '<svg class="w-12 h-12 md:w-14 md:h-14 text-teal mx-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>' }}
                     />
@@ -131,7 +136,7 @@ const Ebooks = () => {
 
                 <div className="p-4 md:p-5 flex flex-col">
                   {/* Discount Badge - Below Image */}
-                  {discount > 0 && !(ebook.sale_price === 0 || ebook.sale_price === '0') && (
+                  {discount > 0 && !isFree && (
                     <div className="mb-2">
                       <span className="inline-block bg-red-500 text-white px-3 py-1 rounded-full text-sm font-bold shadow-md">
                         {discount}% OFF
@@ -150,7 +155,7 @@ const Ebooks = () => {
                   <EbookCourseTag courseNames={ebook.courseNames} className="mb-2" />
 
                   <h3 className="min-w-0 break-words text-[16px] md:text-[17px] font-heading font-bold text-white mb-2 line-clamp-2 leading-tight [overflow-wrap:anywhere]">
-                    {ebook.ebook_title}
+                    {ebookTitle}
                   </h3>
 
                   <p className="min-w-0 break-words text-[13px] md:text-[14px] text-slate-200 font-body mb-4 line-clamp-2 leading-snug [overflow-wrap:anywhere]">
@@ -166,7 +171,7 @@ const Ebooks = () => {
 
                   {/* Pricing and CTA */}
                   <div className="mt-auto">
-                    {(ebook.sale_price === 0 || ebook.sale_price === '0') ? (
+                    {isFree ? (
                       <div className="mb-3">
                         <span className="inline-flex items-center gap-1 px-3 py-1.5 bg-green-100 text-green-700 rounded-lg font-bold text-[16px] border-2 border-green-500">
                           🎁 FREE
@@ -174,13 +179,13 @@ const Ebooks = () => {
                       </div>
                     ) : (
                       <div className="flex items-center gap-2 mb-3 flex-wrap">
-                        {ebook.original_price && ebook.sale_price && ebook.original_price > ebook.sale_price ? (
+                        {ebook.original_price && salePrice && ebook.original_price > salePrice ? (
                           <>
                             <span className="text-[16px] text-slate-400 line-through font-body">
                               ₹{parseFloat(ebook.original_price).toLocaleString()}
                             </span>
                             <span className="text-[24px] font-bold text-green-600 font-heading">
-                              ₹{parseFloat(ebook.sale_price).toLocaleString()}
+                              ₹{salePrice.toLocaleString()}
                             </span>
                             <span className="ml-auto text-[13px] font-semibold text-green-600 bg-green-50 px-2 py-1 rounded">
                               Save {discount}%
@@ -188,7 +193,7 @@ const Ebooks = () => {
                           </>
                         ) : (
                           <span className="text-[24px] font-bold text-green-600 font-heading">
-                            ₹{parseFloat(ebook.sale_price || 0).toLocaleString()}
+                              ₹{salePrice.toLocaleString()}
                           </span>
                         )}
                       </div>
@@ -197,12 +202,12 @@ const Ebooks = () => {
                     <Link
                       to={`/ebooks/${ebook.id}`}
                       className={`block text-center w-full px-4 py-2.5 font-semibold rounded-lg transition text-[14px] font-body ${
-                        (ebook.sale_price === 0 || ebook.sale_price === '0')
+                        isFree
                           ? 'bg-green-600 text-white hover:bg-green-700'
                           : 'bg-gradient-to-r from-red-500 to-orange-500 text-white hover:from-red-600 hover:to-orange-600 shadow-md hover:shadow-lg'
                       }`}
                     >
-                      {(ebook.sale_price === 0 || ebook.sale_price === '0') ? 'Read Free' : 'Buy Now'}
+                      {isFree ? 'Read Free' : 'Buy Now'}
                     </Link>
                   </div>
                 </div>
