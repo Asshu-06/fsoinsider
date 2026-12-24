@@ -1,20 +1,17 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Video, PlayCircle } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 
 const VideoPreviews = () => {
   const [videos, setVideos] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
 
-  useEffect(() => {
-    fetchVideos()
-  }, [])
-
-  const fetchVideos = async () => {
+  const fetchVideos = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('youtube_previews')
-        .select('*')
+        .select('id, title, video_url, description, published, created_at')
         .eq('published', true)
         .order('created_at', { ascending: false })
 
@@ -22,10 +19,16 @@ const VideoPreviews = () => {
       setVideos(data || [])
     } catch (error) {
       console.error('Error fetching videos:', error)
+      setLoadError(true)
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
+
+  useEffect(() => {
+    const timer = window.setTimeout(fetchVideos, 0)
+    return () => window.clearTimeout(timer)
+  }, [fetchVideos])
 
   const getVideoId = (url) => {
     // Extract video ID from various YouTube URL formats
@@ -57,6 +60,12 @@ const VideoPreviews = () => {
               <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-purple-600 mx-auto mb-4"></div>
               <p className="text-gray-600 text-lg">Loading videos...</p>
             </div>
+          </div>
+        ) : loadError ? (
+          <div className="text-center py-20">
+            <Video className="w-24 h-24 text-gray-400 mx-auto mb-6" />
+            <h3 className="text-2xl font-semibold text-gray-900 mb-2">Video previews are temporarily unavailable</h3>
+            <p className="text-gray-600">Please try again later.</p>
           </div>
         ) : videos.length === 0 ? (
           <div className="text-center py-20">

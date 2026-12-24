@@ -81,12 +81,13 @@ const Home = () => {
         supabase.from('examinations').select('id, title, duration_minutes, total_marks, is_free').eq('published', true).eq('is_free', true).order('created_at', { ascending: false }).limit(4),
         supabase.from('exam_bundles').select('id, title, description, price, original_price, thumbnail_url, validity_days').eq('status', 'published').order('created_at', { ascending: false }).limit(4),
         supabase.from('free_resources').select('id, title, resource_type, thumbnail_url').eq('visible', true).order('created_at', { ascending: false }).limit(4),
-        supabase.from('youtube_previews').select('id, title, description, video_url').eq('published', true).order('created_at', { ascending: false }).limit(4),
+        supabase.from('youtube_previews').select('id, title, description, video_url, created_at').eq('published', true).order('created_at', { ascending: false }).limit(4),
       ])
       
       console.log('Courses query result:', coursesRes)
       console.log('Courses data:', coursesRes.data)
       console.log('Courses error:', coursesRes.error)
+      if (videosRes.error) console.error('Error fetching YouTube previews:', videosRes.error)
       
       setEbooks(await enrichEbooksWithCourses(ebooksRes.data || []))
       setCourses(coursesRes.data || [])

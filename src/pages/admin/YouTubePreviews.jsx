@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Video, Plus, X, Edit, Trash2 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { showToast } from '../../utils/toast'
@@ -15,15 +15,11 @@ const YouTubePreviews = () => {
     published: true
   })
 
-  useEffect(() => {
-    fetchVideos()
-  }, [])
-
-  const fetchVideos = async () => {
+  const fetchVideos = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('youtube_previews')
-        .select('*')
+        .select('id, title, video_url, description, published, created_at')
         .order('created_at', { ascending: false })
 
       if (error) throw error
@@ -33,7 +29,12 @@ const YouTubePreviews = () => {
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
+
+  useEffect(() => {
+    const timer = window.setTimeout(fetchVideos, 0)
+    return () => window.clearTimeout(timer)
+  }, [fetchVideos])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
