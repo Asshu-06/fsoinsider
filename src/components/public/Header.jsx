@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Search, ShoppingCart, BookOpen, User, LogOut, Menu, X, ChevronDown, GraduationCap, FileText, Sparkles } from 'lucide-react'
+import { Search, ShoppingCart, BookOpen, User, LogOut, Menu, X, ChevronDown, GraduationCap, FileText, Sparkles, ShieldCheck } from 'lucide-react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useSettings } from '../../context/SettingsContext'
@@ -13,6 +13,7 @@ const Header = () => {
   const { settings } = useSettings()
   const { getCartCount } = useCart()
   const [user, setUser] = useState(null)
+  const [adminUserId, setAdminUserId] = useState(null)
   const [showProfileMenu, setShowProfileMenu] = useState(false)
   const [showMobileMenu, setShowMobileMenu] = useState(false)
   const [showStudyMaterial, setShowStudyMaterial] = useState(false)
@@ -36,6 +37,27 @@ const Header = () => {
 
     return () => subscription.unsubscribe()
   }, [])
+
+  useEffect(() => {
+    let active = true
+    if (!user) return () => { active = false }
+
+    const checkAdminRole = async () => {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', user.id)
+        .maybeSingle()
+
+      if (!active) return
+      setAdminUserId(!error && data?.role === 'admin' ? user.id : null)
+    }
+
+    checkAdminRole()
+    return () => { active = false }
+  }, [user])
+
+  const isAdmin = Boolean(user && adminUserId === user.id)
 
   // Close search results when clicking outside
   useEffect(() => {
@@ -99,8 +121,8 @@ const Header = () => {
   // Auto-search with debouncing
   useEffect(() => {
     if (!searchQuery.trim()) {
-      setShowSearchResults(false)
-      return
+      const timer = setTimeout(() => setShowSearchResults(false), 0)
+      return () => clearTimeout(timer)
     }
 
     const timer = setTimeout(async () => {
@@ -316,6 +338,12 @@ const Header = () => {
                         <p className="text-sm font-semibold truncate">{user.user_metadata?.full_name || 'Signed in'}</p>
                         <p className="text-xs text-gray-500 truncate" title={user.email}>{user.email}</p>
                       </div>
+                      {isAdmin && (
+                        <Link to="/admin" onClick={() => setShowProfileMenu(false)} className="flex items-center gap-2 px-4 py-2 hover:bg-purple-50 text-sm font-semibold text-purple-700">
+                          <ShieldCheck className="w-4 h-4" />
+                          Admin Panel
+                        </Link>
+                      )}
                       <Link to="/profile" onClick={() => setShowProfileMenu(false)} className="flex items-center gap-2 px-4 py-2 hover:bg-gray-50 text-sm font-medium">
                         <User className="w-4 h-4" />
                         My Profile
@@ -560,6 +588,16 @@ const Header = () => {
             >
               About
             </Link>
+            {isAdmin && (
+              <Link
+                to="/admin"
+                onClick={() => setShowMobileMenu(false)}
+                className="flex items-center gap-2 px-4 py-3 text-sm font-semibold text-purple-700 hover:bg-purple-50 transition rounded-lg"
+              >
+                <ShieldCheck className="w-4 h-4" />
+                Admin Panel
+              </Link>
+            )}
           </div>
         </div>
       )}
