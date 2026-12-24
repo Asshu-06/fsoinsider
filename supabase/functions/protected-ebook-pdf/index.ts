@@ -618,9 +618,15 @@ Deno.serve(async (req: Request) => {
     const admin = createClient(supabaseUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
     await requirePrivateBucket(admin, SOURCE_BUCKET);
     await requirePrivateBucket(admin, OUTPUT_BUCKET);
-    const user = await getUser(req, supabaseUrl, anonKey);
     const body = await req.json().catch(() => ({}));
     const action = body.action || "download";
+    let user: Awaited<ReturnType<typeof getUser>> = null;
+    try {
+      user = await getUser(req, supabaseUrl, anonKey);
+    } catch (error) {
+      // Preview is public: an expired or malformed session must not prevent a guest preview.
+      if (action !== "preview") throw error;
+    }
 
     if (action === "migrate") {
       if (!user) throw new HttpError(401, "Sign in as an administrator to migrate existing PDFs.");
@@ -685,4 +691,3 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Could not prepare this PDF. Please try again later." }, 500);
   }
 });
-

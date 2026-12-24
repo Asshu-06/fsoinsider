@@ -58,6 +58,7 @@ import BlogDetail from './pages/public/BlogDetail'
 import About from './pages/public/About'
 import VideoPreviews from './pages/public/VideoPreviews'
 import BookSession from './pages/public/BookSession'
+import Contact from './pages/public/Contact'
 import DocumentPreview from './pages/DocumentPreview'
 import Login from './pages/auth/Login'
 import Register from './pages/auth/Register'
@@ -193,6 +194,7 @@ function App() {
           <Route path="blogs/:id" element={<BlogDetail />} />
           <Route path="video-previews" element={<VideoPreviews />} />
           <Route path="book-session" element={<BookSession />} />
+          <Route path="contact" element={<Contact />} />
           <Route path="document-preview" element={<DocumentPreview />} />
           <Route path="about" element={<About />} />
         </Route>

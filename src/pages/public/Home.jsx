@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BookOpen, FileText, ClipboardCheck, Folder, Beaker, Briefcase, ArrowRight, Video, GraduationCap, Package, PlayCircle, ShoppingCart } from 'lucide-react'
+import { BookOpen, FileText, ClipboardCheck, Folder, Beaker, Briefcase, ArrowRight, Video, GraduationCap, Package, PlayCircle, ShoppingCart, Star } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import EbookCourseTag from '../../components/public/EbookCourseTag'
@@ -19,6 +19,7 @@ const Home = () => {
   const [exams, setExams] = useState({ free: [], bundles: [] })
   const [freeResources, setFreeResources] = useState([])
   const [purchasedBundleIds, setPurchasedBundleIds] = useState(new Set())
+  const [testimonials, setTestimonials] = useState([])
   
   // Calculate discount percentage
   const getDiscountPercentage = (original, selling) => {
@@ -75,13 +76,14 @@ const Home = () => {
 
   const fetchGlimpseData = async () => {
     try {
-      const [ebooksRes, coursesRes, freeExamsRes, bundlesRes, resourcesRes, videosRes] = await Promise.all([
+      const [ebooksRes, coursesRes, freeExamsRes, bundlesRes, resourcesRes, videosRes, testimonialsRes] = await Promise.all([
         supabase.from('ebooks').select('id, title, sale_price, original_price, price, is_free, featured_image_url, cover_image_url, pdf_url, pdf_urls, preview_pages, preview_type').eq('published', true).order('created_at', { ascending: false }).limit(4),
         supabase.from('courses').select('*').eq('published', true).order('created_at', { ascending: false }).limit(4),
         supabase.from('examinations').select('id, title, duration_minutes, total_marks, is_free').eq('published', true).eq('is_free', true).order('created_at', { ascending: false }).limit(4),
         supabase.from('exam_bundles').select('id, title, description, price, original_price, thumbnail_url, validity_days').eq('status', 'published').order('created_at', { ascending: false }).limit(4),
         supabase.from('free_resources').select('id, title, resource_type, thumbnail_url').eq('visible', true).order('created_at', { ascending: false }).limit(4),
         supabase.from('youtube_previews').select('id, title, description, video_url, created_at').eq('published', true).order('created_at', { ascending: false }).limit(4),
+        supabase.from('testimonials').select('id, name, role, content, rating').eq('published', true).order('created_at', { ascending: false }).limit(6),
       ])
       
       console.log('Courses query result:', coursesRes)
@@ -94,6 +96,8 @@ const Home = () => {
       setExams({ free: freeExamsRes.data || [], bundles: bundlesRes.data || [] })
       setFreeResources(resourcesRes.data || [])
       setVideos(videosRes.data || [])
+      if (testimonialsRes.error) console.error('Error fetching published testimonials:', testimonialsRes.error)
+      setTestimonials(testimonialsRes.data || [])
     } catch (error) {
       console.error('Error fetching glimpse data:', error)
     }
@@ -746,6 +750,34 @@ const Home = () => {
                   </div>
                 )
               })}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {testimonials.length > 0 && (
+        <section className="bg-gradient-to-br from-blue-50 via-white to-orange-50 py-10 md:py-14">
+          <div className="container mx-auto max-w-[1280px] px-4 md:px-6 lg:px-8">
+            <div className="mb-7 text-center">
+              <p className="mb-2 text-sm font-bold uppercase tracking-wider text-orange-600">Student stories</p>
+              <h2 className="text-2xl font-heading font-bold text-navy md:text-3xl">What our learners say</h2>
+              <p className="mx-auto mt-2 max-w-2xl text-gray-600">Hear from students preparing for their Food Safety Officer goals with FSO Insider.</p>
+            </div>
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+              {testimonials.map((testimonial) => (
+                <article key={testimonial.id} className="flex h-full flex-col rounded-2xl border border-blue-100 bg-white p-6 shadow-sm">
+                  <div className="mb-4 flex items-center gap-1" aria-label={`${testimonial.rating || 5} out of 5 stars`}>
+                    {[...Array(5)].map((_, index) => (
+                      <Star key={index} className={`h-4 w-4 ${index < (testimonial.rating || 5) ? 'fill-amber-400 text-amber-400' : 'text-gray-300'}`} />
+                    ))}
+                  </div>
+                  <p className="flex-1 whitespace-pre-line text-gray-700">“{testimonial.content}”</p>
+                  <div className="mt-5 border-t border-gray-100 pt-4">
+                    <p className="font-semibold text-navy">{testimonial.name}</p>
+                    {testimonial.role && <p className="mt-1 text-sm text-gray-500">{testimonial.role}</p>}
+                  </div>
+                </article>
+              ))}
             </div>
           </div>
         </section>
