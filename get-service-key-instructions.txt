@@ -1,0 +1,41 @@
+═══════════════════════════════════════════════════════════════
+  HOW TO GET YOUR SUPABASE SERVICE ROLE KEY
+═══════════════════════════════════════════════════════════════
+
+You need this key to run the data clearing script.
+
+STEP-BY-STEP:
+
+1. Go to: https://supabase.com/dashboard
+
+2. Click on your project: "xchkvfqjhwciviceuvxv"
+
+3. Click "Settings" in the left sidebar (gear icon)
+
+4. Click "API" under Settings
+
+5. Scroll down to "Project API keys"
+
+6. Find the section called "service_role" (NOT anon/public)
+
+7. Click the eye icon to reveal the key
+
+8. Click the copy icon to copy it
+
+9. Open your .env file in the fsoinsider folder
+
+10. Add this line:
+    SUPABASE_SERVICE_ROLE_KEY=paste_your_key_here
+
+11. Save the .env file
+
+⚠️ IMPORTANT:
+- The service_role key is DIFFERENT from the anon key
+- Keep this key SECRET - never share it or commit to GitHub
+- This key has full database access, so protect it carefully
+
+✅ Once added, you can run:
+   node check-data-before-clear.js
+   node clear-all-data.js
+
+═══════════════════════════════════════════════════════════════

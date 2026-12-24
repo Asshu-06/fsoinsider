@@ -1,0 +1,4 @@
+project_id = "xchkvfqjhwciviceuvxv"
+
+[functions.protected-ebook-pdf]
+verify_jwt = false
