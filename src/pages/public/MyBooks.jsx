@@ -229,6 +229,21 @@ const MyBooks = () => {
     try {
       const downloadKey = `${purchase.id}-${pdfFile.index}`
       setDownloading(prev => ({ ...prev, [downloadKey]: true }))
+
+      if (purchase.payment_status === 'free' || purchase.ebook.is_free) {
+        const result = await invokeEbookPdfFunction('free-download', {
+          ebookId: purchase.ebook.id,
+          pdfIndex: pdfFile.index,
+        })
+        const link = document.createElement('a')
+        link.href = result.downloadUrl
+        link.download = pdfFile.name || `${purchase.ebook.title}.pdf`
+        document.body.appendChild(link)
+        link.click()
+        document.body.removeChild(link)
+        showToast.success('Download started')
+        return
+      }
       
       // Reuse a displayed password; generate one only when none is cached.
       const passwordKey = `${purchase.ebook.id}-${pdfFile.index}`

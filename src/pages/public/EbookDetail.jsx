@@ -143,12 +143,17 @@ const EbookDetail = () => {
   const handleAddToCart = () => {
     setAddingToCart(true)
     try {
+      const salePrice = Number(ebook.sale_price)
+      const listedPrice = Number(ebook.price)
+      const effectivePrice = Number.isFinite(salePrice) && salePrice > 0
+        ? salePrice
+        : Number.isFinite(listedPrice) ? listedPrice : 0
       const added = addToCart({
         id: ebook.id,
         title: ebook.title,
-        price: ebook.sale_price || ebook.price || 0,
-        sale_price: ebook.sale_price,
-        original_price: ebook.original_price,
+        price: effectivePrice,
+        sale_price: effectivePrice,
+        original_price: Number(ebook.original_price) || 0,
         featured_image_url: ebook.featured_image_url || ebook.cover_image_url,
         type: 'ebook',
         courseNames: ebook.courseNames || []
@@ -169,12 +174,17 @@ const EbookDetail = () => {
   }
 
   const handleBuyNow = () => {
+    const salePrice = Number(ebook.sale_price)
+    const listedPrice = Number(ebook.price)
+    const effectivePrice = Number.isFinite(salePrice) && salePrice > 0
+      ? salePrice
+      : Number.isFinite(listedPrice) ? listedPrice : 0
     const added = addToCart({
       id: ebook.id,
       title: ebook.title,
-      price: ebook.sale_price || ebook.price || 0,
-      sale_price: ebook.sale_price,
-      original_price: ebook.original_price,
+      price: effectivePrice,
+      sale_price: effectivePrice,
+      original_price: Number(ebook.original_price) || 0,
       featured_image_url: ebook.featured_image_url || ebook.cover_image_url,
       type: 'ebook'
     })

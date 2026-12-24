@@ -26,6 +26,7 @@ users*.sql
 *.sql
 !supabase/migrations/20261224190500_add_student_phone_to_sessions.sql
 !supabase/migrations/20261224193400_add_testimonial_feedback_approval.sql
+!supabase/migrations/20261224200000_allow_paused_exam_attempts.sql
 decode-passwords.js
 decode-user-passwords.sql
 verify-decode.js

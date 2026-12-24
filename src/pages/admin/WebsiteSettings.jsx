@@ -56,10 +56,7 @@ const WebsiteSettings = () => {
     contact_email: '',
     contact_phone: '',
     about_content: '',
-    footer_content: '',
-    razorpay_key_id: '',
-    razorpay_key_secret: '',
-    razorpay_enabled: true
+    footer_content: ''
   })
 
   useEffect(() => {
@@ -99,9 +96,6 @@ const WebsiteSettings = () => {
           contact_phone: data.contact_phone || '',
           about_content: data.about_content || '',
           footer_content: data.footer_content || '',
-          razorpay_key_id: data.razorpay_key_id || '',
-          razorpay_key_secret: data.razorpay_key_secret || '',
-          razorpay_enabled: data.razorpay_enabled !== undefined ? data.razorpay_enabled : true
         })
         setAboutEditor(parseAboutEditor(data.about_content))
       }
@@ -640,77 +634,6 @@ const WebsiteSettings = () => {
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder="Footer content..."
               />
-            </div>
-          </div>
-        </div>
-
-        {/* Razorpay Configuration Section */}
-        <div className="bg-white rounded-lg shadow p-6 border-l-4 border-blue-500">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-bold text-gray-900">Razorpay Payment Configuration</h2>
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-gray-600">Enable Payments</span>
-              <label className="relative inline-flex items-center cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={formData.razorpay_enabled}
-                  onChange={(e) => setFormData({ ...formData, razorpay_enabled: e.target.checked })}
-                  className="sr-only peer"
-                />
-                <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-              </label>
-            </div>
-          </div>
-          
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
-            <p className="text-sm text-blue-800">
-              <strong>Important:</strong> These are your Razorpay API keys. Keep them secure and never share them publicly.
-              Get your keys from <a href="https://dashboard.razorpay.com/app/keys" target="_blank" rel="noopener noreferrer" className="underline font-medium">Razorpay Dashboard</a>.
-            </p>
-          </div>
-
-          <div className="space-y-4">
-            <div>
-              <label className="block text-gray-700 font-medium mb-2">
-                Razorpay Key ID <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                value={formData.razorpay_key_id}
-                onChange={(e) => setFormData({ ...formData, razorpay_key_id: e.target.value })}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-sm"
-                placeholder="rzp_live_XXXXXXXXXXXXX or rzp_test_XXXXXXXXXXXXX"
-              />
-              <p className="text-xs text-gray-500 mt-1">
-                Your public Razorpay Key ID (starts with rzp_live_ or rzp_test_)
-              </p>
-            </div>
-
-            <div>
-              <label className="block text-gray-700 font-medium mb-2">
-                Razorpay Key Secret <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="password"
-                value={formData.razorpay_key_secret}
-                onChange={(e) => setFormData({ ...formData, razorpay_key_secret: e.target.value })}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-sm"
-                placeholder="Enter your Razorpay Key Secret"
-              />
-              <p className="text-xs text-gray-500 mt-1">
-                Your secret Razorpay Key (keep this confidential)
-              </p>
-            </div>
-
-            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-              <p className="text-sm text-yellow-800">
-                <strong>Note:</strong> After updating Razorpay keys, make sure to:
-                <ul className="list-disc ml-5 mt-2 space-y-1">
-                  <li>Restart your development server for changes to take effect</li>
-                  <li>Test payments in a safe environment before going live</li>
-                  <li>Use test keys (rzp_test_) for testing and live keys (rzp_live_) for production</li>
-                </ul>
-              </p>
             </div>
           </div>
         </div>

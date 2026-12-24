@@ -11,16 +11,26 @@ export const useCart = () => {
   return context
 }
 
+const getEffectivePrice = (item) => {
+  const salePrice = Number(item?.sale_price)
+  if (Number.isFinite(salePrice) && salePrice > 0) return salePrice
+  const price = Number(item?.price)
+  return Number.isFinite(price) && price > 0 ? price : 0
+}
+
 export const CartProvider = ({ children }) => {
   const [cart, setCart] = useState([])
   const { user, openLoginModal } = useAuth()
 
   // Load cart from localStorage on mount
   useEffect(() => {
-    const savedCart = localStorage.getItem('fso_cart')
-    if (savedCart) {
-      try {
-        setCart(JSON.parse(savedCart))
+      const savedCart = localStorage.getItem('fso_cart')
+      if (savedCart) {
+        try {
+          setCart(JSON.parse(savedCart).map(item => ({
+            ...item,
+            price: getEffectivePrice(item),
+          })))
       } catch (error) {
         console.error('Error loading cart:', error)
       }
@@ -84,7 +94,7 @@ export const CartProvider = ({ children }) => {
 
   const getCartTotal = () => {
     return cart.reduce((total, item) => {
-      const price = item.sale_price || item.price || 0
+      const price = getEffectivePrice(item)
       return total + (price * (item.quantity || 1))
     }, 0)
   }

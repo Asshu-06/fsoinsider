@@ -8,6 +8,7 @@ import {
   Loader2,
   Search,
   ShieldCheck,
+  Trash2,
   UserRound,
   Users,
 } from 'lucide-react'
@@ -154,6 +155,25 @@ const ManualProductAssignment = () => {
     setAssigning(false)
   }
 
+  const handleRemoveAssignment = async (assignment) => {
+    const userLabel = assignment.user?.full_name || assignment.user?.email || 'this user'
+    if (!window.confirm(`Remove ${formatType(assignment.product_type)} “${assignment.product_title}” from ${userLabel}?`)) return
+
+    const { error } = await supabase
+      .from('manual_product_assignments')
+      .delete()
+      .eq('id', assignment.id)
+
+    if (error) {
+      console.error('Manual assignment removal failed:', error)
+      showToast.error('Unable to remove the assignment. Confirm the admin delete policy is enabled.')
+      return
+    }
+
+    showToast.success('Assignment removed successfully')
+    await loadHistory()
+  }
+
   const chooseUser = (user) => {
     setSelectedUser(user)
     setUserQuery(user.email || user.phone || user.full_name || '')
@@ -236,7 +256,7 @@ const ManualProductAssignment = () => {
 
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-5 md:p-6">
           <div className="flex items-center gap-3 mb-5"><Users className="w-6 h-6 text-purple-600" /><div><h2 className="text-lg font-semibold text-gray-900">Assignment history</h2><p className="text-sm text-gray-500">Latest manual grants</p></div></div>
-          {historyLoading ? <div className="py-10 text-center text-gray-500"><Loader2 className="w-6 h-6 animate-spin mx-auto mb-2" />Loading history...</div> : history.length === 0 ? <div className="py-10 text-center text-gray-500"><UserRound className="w-10 h-10 mx-auto mb-2 text-gray-300" /><p>No manual assignments yet.</p></div> : <div className="space-y-3 max-h-[570px] overflow-y-auto pr-1">{history.map((item) => <div key={item.id} className="p-3 rounded-lg border border-gray-200"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="font-medium text-gray-900 truncate">{item.product_title}</p><p className="text-sm text-gray-600">{item.user?.full_name || item.user?.email || 'Unknown user'}</p><p className="text-xs text-gray-500 break-words">{item.user?.email || item.user?.phone || ''}</p></div><span className="px-2 py-1 rounded-full bg-purple-100 text-purple-700 text-xs font-medium whitespace-nowrap">{formatType(item.product_type)}</span></div><div className="mt-2 text-xs text-gray-500">Assigned by {item.admin?.full_name || item.admin?.email || 'Admin'} · {new Date(item.created_at).toLocaleString('en-IN')}</div></div>)}</div>}
+          {historyLoading ? <div className="py-10 text-center text-gray-500"><Loader2 className="w-6 h-6 animate-spin mx-auto mb-2" />Loading history...</div> : history.length === 0 ? <div className="py-10 text-center text-gray-500"><UserRound className="w-10 h-10 mx-auto mb-2 text-gray-300" /><p>No manual assignments yet.</p></div> : <div className="space-y-3 max-h-[570px] overflow-y-auto pr-1">{history.map((item) => <div key={item.id} className="p-3 rounded-lg border border-gray-200"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="font-medium text-gray-900 truncate">{item.product_title}</p><p className="text-sm text-gray-600">{item.user?.full_name || item.user?.email || 'Unknown user'}</p><p className="text-xs text-gray-500 break-words">{item.user?.email || item.user?.phone || ''}</p></div><div className="flex items-center gap-2 flex-shrink-0"><span className="px-2 py-1 rounded-full bg-purple-100 text-purple-700 text-xs font-medium whitespace-nowrap">{formatType(item.product_type)}</span><button type="button" onClick={() => handleRemoveAssignment(item)} className="p-1.5 rounded-md text-red-600 hover:bg-red-50" title="Remove assignment" aria-label={`Remove ${item.product_title} assignment`}><Trash2 className="w-4 h-4" /></button></div></div><div className="mt-2 text-xs text-gray-500">Assigned by {item.admin?.full_name || item.admin?.email || 'Admin'} · {new Date(item.created_at).toLocaleString('en-IN')}</div></div>)}</div>}
         </div>
       </div>
     </div>

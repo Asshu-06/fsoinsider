@@ -4,6 +4,7 @@ import { Plus, Search, Edit, Trash2, Upload, Eye, EyeOff, ExternalLink, X, Image
 import { supabase } from '../../lib/supabase'
 import { confirmDelete, alertDialog, alertSuccess } from '../../utils/modal'
 import { showToast } from '../../utils/toast'
+import { assertSourcePdfIsUnencrypted, preparePublicPdfUpload } from '../../utils/publicPdfUpload'
 
 const Ebooks = ({ createOnly = false }) => {
   const location = useLocation()
@@ -349,6 +350,13 @@ const Ebooks = ({ createOnly = false }) => {
           continue
         }
 
+        // Free resources must remain readable without a PDF password. Re-save
+        // them before storage. Paid PDFs receive download protection later, so
+        // reject sources that are already encrypted and cannot be re-encrypted.
+        const isFreeResource = formData.is_free || Number(formData.sale_price || 0) <= 0
+        const uploadFile = isFreeResource ? await preparePublicPdfUpload(file) : file
+        if (!isFreeResource) await assertSourcePdfIsUnencrypted(file)
+
         const fileExt = file.name.split('.').pop()
         const fileName = `pdf_${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`
         const filePath = `${fileName}`
@@ -357,7 +365,7 @@ const Ebooks = ({ createOnly = false }) => {
 
         const { data: uploadData, error: uploadError } = await supabase.storage
           .from('ebook-pdfs')
-          .upload(filePath, file, {
+          .upload(filePath, uploadFile, {
             cacheControl: '3600',
             upsert: false
           })
@@ -374,7 +382,7 @@ const Ebooks = ({ createOnly = false }) => {
           url: uploadData.path,
           bucket: 'ebook-pdfs',
           name: file.name,
-          size: (file.size / (1024 * 1024)).toFixed(2) + ' MB'
+          size: (uploadFile.size / (1024 * 1024)).toFixed(2) + ' MB'
         })
       }
 

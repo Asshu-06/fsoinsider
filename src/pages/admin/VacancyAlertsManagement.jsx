@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Plus, Search, Edit, Trash2, Upload, Eye, EyeOff, ExternalLink } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
+import { preparePublicPdfUpload } from '../../utils/publicPdfUpload'
 
 const VacancyAlertsManagement = () => {
   const [vacancies, setVacancies] = useState([])
@@ -67,13 +68,14 @@ const VacancyAlertsManagement = () => {
 
     setUploadingPdf(true)
     try {
-      const fileExt = file.name.split('.').pop()
+      const normalizedFile = await preparePublicPdfUpload(file)
+      const fileExt = normalizedFile.name.split('.').pop()
       const fileName = `${Math.random()}.${fileExt}`
       const filePath = `${fileName}`
 
       const { error: uploadError } = await supabase.storage
         .from('vacancy_alerts')
-        .upload(filePath, file)
+        .upload(filePath, normalizedFile, { contentType: 'application/pdf' })
 
       if (uploadError) throw uploadError
 

@@ -224,6 +224,13 @@ async function signOutput(admin: ReturnType<typeof createClient>, path: string, 
   return data.signedUrl;
 }
 
+async function signSource(admin: ReturnType<typeof createClient>, location: { bucket: string; path: string }, filename?: string) {
+  const { data, error } = await admin.storage.from(location.bucket)
+    .createSignedUrl(location.path, SIGNED_LINK_SECONDS, filename ? { download: filename } : undefined);
+  if (error || !data?.signedUrl) throw new HttpError(502, "Could not create a temporary free PDF link.");
+  return data.signedUrl;
+}
+
 async function sendPasswordEmail(email: string, name: string, title: string, filename: string, password: string) {
   const apiKey = Deno.env.get("RESEND_API_KEY");
   const from = Deno.env.get("RESEND_FROM");
@@ -304,7 +311,10 @@ async function handlePreview(admin: ReturnType<typeof createClient>, ebook: Eboo
   const { bytes } = await getSource(admin, file);
   let previewBytes: Uint8Array;
   try {
-    const input = await PDFDocument.load(bytes, { ignoreEncryption: false });
+    // Preview output is always a newly-created, unencrypted PDF. Allow
+    // pdf-lib to read source PDFs that only carry owner-level restrictions so
+    // previews never prompt the visitor for a password.
+    const input = await PDFDocument.load(bytes, { ignoreEncryption: true });
     const totalPages = input.getPageCount();
     if (!totalPages) throw new HttpError(422, "This PDF contains no pages.");
     const limit = hasFullAccess || !(ebook.preview_pages && ebook.preview_pages > 0)
@@ -356,10 +366,20 @@ async function handleDownload(admin: ReturnType<typeof createClient>, ebook: Ebo
   await checkDownloadLimit(admin, user.id);
   const { bytes } = await getSource(admin, file);
   const authorizedName = getAuthorizedName(user);
-  const footerBytes = await addAuthorizedFooter(bytes, authorizedName, email);
+  let footerBytes = bytes;
+  try {
+    footerBytes = await addAuthorizedFooter(bytes, authorizedName, email);
+  } catch (error) {
+    // Some valid PDFs contain structures pdf-lib cannot rewrite. Do not block
+    // a purchased download when the optional footer cannot be added; the PDF
+    // is still protected by the encryption step below.
+    console.warn("Could not add authorization footer; continuing without footer.", error instanceof Error ? error.message : "unknown error");
+  }
   
   // Use custom password from database if provided, otherwise generate random one
-  const password = customPassword || randomPassword();
+  const password = typeof customPassword === "string" && customPassword.length > 0
+    ? customPassword
+    : randomPassword();
   
   let encrypted: Uint8Array;
   try {
@@ -368,7 +388,16 @@ async function handleDownload(admin: ReturnType<typeof createClient>, ebook: Ebo
       ownerPassword: randomPassword(48),
       allowPrinting: true,
     });
-  } catch {
+  } catch (error) {
+    const encryptionError = error as Error & { code?: string };
+    console.error("PDF encryption failed.", {
+      name: encryptionError.name,
+      code: encryptionError.code,
+      message: encryptionError.message || "unknown error",
+    });
+    if (encryptionError.code === "ALREADY_ENCRYPTED") {
+      throw new HttpError(422, "This source PDF is already password-protected. Ask an administrator to replace it with an unlocked original; download protection is applied automatically.");
+    }
     throw new HttpError(422, "Could not encrypt the PDF.");
   }
   const filename = safeFilename(file.name);
@@ -666,6 +695,11 @@ Deno.serve(async (req: Request) => {
         await hashPreviewRequester(req),
       );
       return json(result);
+    }
+    if (action === "free-download") {
+      if (!ebook.is_free || !ebook.published) throw new HttpError(403, "This free PDF is not available for download.");
+      const { location } = await getSource(admin, file);
+      return json({ downloadUrl: await signSource(admin, location, safeFilename(file.name)), fileName: safeFilename(file.name), expiresAt: new Date(Date.now() + SIGNED_LINK_SECONDS * 1000).toISOString() });
     }
     if (action !== "download") throw new HttpError(400, "Unsupported request.");
     if (!user) throw new HttpError(401, "Please sign in to download this PDF.");
