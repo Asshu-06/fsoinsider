@@ -1,18 +1,15 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { Calendar, MapPin, Building2, FileText, ExternalLink, Download } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
+import SafeHtml from '../../components/SafeHtml'
 
 const VacancyDetails = () => {
   const { id } = useParams()
   const [vacancy, setVacancy] = useState(null)
   const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
-    fetchVacancy()
-  }, [id])
-
-  const fetchVacancy = async () => {
+  const fetchVacancy = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('vacancy_alerts')
@@ -27,7 +24,12 @@ const VacancyDetails = () => {
     } finally {
       setLoading(false)
     }
-  }
+  }, [id])
+
+  useEffect(() => {
+    const timer = setTimeout(fetchVacancy, 0)
+    return () => clearTimeout(timer)
+  }, [fetchVacancy])
 
   const formatDate = (dateString) => {
     const date = new Date(dateString)
@@ -123,9 +125,10 @@ const VacancyDetails = () => {
           {/* Description */}
           <div className="mb-8">
             <h2 className="text-2xl font-bold text-gray-900 mb-4">Description</h2>
-            <div className="prose max-w-none text-gray-700">
-              {vacancy.description}
-            </div>
+            <SafeHtml
+              content={vacancy.description}
+              className="text-gray-700"
+            />
           </div>
 
           {/* Action Buttons */}

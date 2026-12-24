@@ -1,14 +1,15 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { Search, Calendar, MapPin, Building2 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
+import SafeHtml from '../../components/SafeHtml'
 
 const VacancyAlerts = () => {
   const [vacancies, setVacancies] = useState([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
 
-  const fetchVacancies = async (query = '') => {
+  const fetchVacancies = useCallback(async (query = '') => {
     setLoading(true)
     try {
       let dbQuery = supabase
@@ -29,11 +30,12 @@ const VacancyAlerts = () => {
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
 
   useEffect(() => {
-    fetchVacancies()
-  }, [])
+    const timer = setTimeout(() => fetchVacancies(), 0)
+    return () => clearTimeout(timer)
+  }, [fetchVacancies])
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -41,7 +43,7 @@ const VacancyAlerts = () => {
     }, 500)
 
     return () => clearTimeout(timer)
-  }, [searchQuery])
+  }, [searchQuery, fetchVacancies])
 
   const handleSearch = () => {
     fetchVacancies(searchQuery)
@@ -127,9 +129,10 @@ const VacancyAlerts = () => {
                 </h3>
 
                 {/* Description */}
-                <p className="text-gray-600 mb-4 line-clamp-2">
-                  {vacancy.description}
-                </p>
+                <SafeHtml
+                  content={vacancy.description}
+                  className="text-gray-600 mb-4 line-clamp-2 [&_p]:m-0"
+                />
 
                 {/* Info Boxes */}
                 <div className="space-y-2 mb-4">
