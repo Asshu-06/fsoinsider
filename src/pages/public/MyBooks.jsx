@@ -230,70 +230,28 @@ const MyBooks = () => {
       const downloadKey = `${purchase.id}-${pdfFile.index}`
       setDownloading(prev => ({ ...prev, [downloadKey]: true }))
 
-      if (purchase.payment_status === 'free' || purchase.ebook.is_free) {
-        const result = await invokeEbookPdfFunction('free-download', {
-          ebookId: purchase.ebook.id,
-          pdfIndex: pdfFile.index,
-        })
-        const link = document.createElement('a')
-        link.href = result.downloadUrl
-        link.download = pdfFile.name || `${purchase.ebook.title}.pdf`
-        document.body.appendChild(link)
-        link.click()
-        document.body.removeChild(link)
-        showToast.success('Download started')
-        return
-      }
-      
-      // Reuse a displayed password; generate one only when none is cached.
-      const passwordKey = `${purchase.ebook.id}-${pdfFile.index}`
-      const password = passwords[passwordKey] || await fetchPassword(purchase.ebook.id, pdfFile.index)
-      
-      if (!password) {
-        throw new Error('Failed to generate download password')
-      }
-      
-      // Show password prominently before download
-      toast.success(
-        <div className="font-mono">
-          <div className="font-bold mb-1">📋 PDF Password</div>
-          <div className="text-lg bg-blue-100 px-3 py-2 rounded font-bold">{password}</div>
-          <div className="text-xs mt-2 text-gray-600">Copy this password now! You'll need it to open the PDF.</div>
-        </div>,
-        { 
-          position: 'top-center',
-          autoClose: 15000,
-          hideProgressBar: false,
-          closeOnClick: true,
-          pauseOnHover: true,
-          draggable: true,
-        }
-      )
-      
-      // Prepare the password-protected PDF using the stored password.
       const result = await invokeEbookPdfFunction('download', {
         ebookId: purchase.ebook.id,
         pdfIndex: pdfFile.index,
-        useStoredPassword: true, // Use password from our database
+        useStoredPassword: true,
       })
-
-      // Download the prepared PDF
-      const link = document.createElement('a')
-      link.href = result.downloadUrl
-      link.download = pdfFile.name || `${purchase.ebook.title}.pdf`
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-
-      // Show success with password again
+      await downloadProtectedEbookPdf({
+        sourceUrl: result.sourceUrl,
+        password: result.password,
+        fileName: result.fileName || pdfFile.name || `${purchase.ebook.title}.pdf`,
+        authorizedName: result.authorizedName,
+        authorizedEmail: result.authorizedEmail,
+      })
+      const passwordKey = `${purchase.ebook.id}-${pdfFile.index}`
+      setPasswords(prev => ({ ...prev, [passwordKey]: result.password }))
       toast.success(
         <div>
-          <div className="font-bold">✅ Download Started!</div>
+          <div className="font-bold">Download started</div>
           <div className="text-sm mt-1">
-            Password: <code className="bg-blue-100 px-2 py-0.5 rounded font-mono font-bold">{password}</code>
+            PDF password: <code className="bg-blue-100 px-2 py-0.5 rounded font-mono font-bold">{result.password}</code>
           </div>
           <div className="text-xs mt-1 text-gray-600">
-            Check your email for the password, or copy it from the section above
+            Use this password to open the downloaded PDF. It is also shown below.
           </div>
         </div>,
         { 
@@ -317,9 +275,10 @@ const MyBooks = () => {
   const handleViewPDF = async (purchase, pdfFile) => {
     try {
       setViewingPDF({
-        pdfUrl: pdfFile.url,
+        pdfUrl: pdfFile.previewUrl || pdfFile.url,
         title: pdfFile.name || purchase.ebook.title,
         ebookId: purchase.ebook.id,
+        pdfIndex: pdfFile.index,
         purchaseId: purchase.id,
         originalPageCount: pdfFile.originalPageCount,
       })
@@ -642,3 +601,4 @@ const MyBooks = () => {
 }
 
 export default MyBooks
+import { downloadProtectedEbookPdf } from '../../utils/protectedEbookDownload'

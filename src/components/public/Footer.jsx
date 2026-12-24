@@ -1,9 +1,13 @@
 import { Link } from 'react-router-dom'
-import { Mail, Phone, MapPin } from 'lucide-react'
+import { Mail, Phone, Share2, Users } from 'lucide-react'
 import { useSettings } from '../../context/SettingsContext'
+import { parseAboutContent, safeExternalUrl } from '../../utils/aboutContent'
 
 const Footer = () => {
   const { settings } = useSettings()
+  const aboutContent = parseAboutContent(settings.about_content, settings.founder_image_url)
+  const instagramUrl = safeExternalUrl(aboutContent.social_links.instagram)
+  const linkedinUrl = safeExternalUrl(aboutContent.social_links.linkedin)
 
   return (
     <footer className="bg-navy text-white mt-16">
@@ -63,6 +67,18 @@ const Footer = () => {
 
             {/* Social Links */}
             <div className="flex items-center gap-3 mt-4">
+              {instagramUrl && (
+                <a href={instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram"
+                  className="bg-gradient-to-tr from-yellow-400 via-pink-500 to-purple-600 p-2 rounded-full transition hover:opacity-80">
+                  <Share2 className="w-4 h-4 text-white" />
+                </a>
+              )}
+              {linkedinUrl && (
+                <a href={linkedinUrl} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" title="LinkedIn"
+                  className="bg-[#0A66C2] p-2 rounded-full transition hover:bg-[#084f98]">
+                  <Users className="w-4 h-4 text-white" />
+                </a>
+              )}
               {settings.whatsapp_link && (
                 <a href={settings.whatsapp_link} target="_blank" rel="noopener noreferrer"
                   className="bg-green-600 p-2 rounded-full hover:bg-green-700 transition" title="WhatsApp">

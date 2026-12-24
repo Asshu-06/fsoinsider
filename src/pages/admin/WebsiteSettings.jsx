@@ -1,37 +1,15 @@
 import { useState, useEffect } from 'react'
-import { Save } from 'lucide-react'
+import { Plus, Save, Trash2 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
+import { parseAboutContent } from '../../utils/aboutContent'
 
-const DEFAULT_ABOUT_EDITOR = {
-  intro: '',
-  experience: '',
-  story: '',
-  closing: '',
-  cta_label: 'Let’s Connect',
-  cta_url: '/contact',
-  primary_image_url: '',
-  secondary_image_url: '',
-  cards: [
-    { icon: 'book', label: 'MY EXPERTISE', text: '' },
-    { icon: 'target', label: 'VISION', text: '' },
-    { icon: 'users', label: 'MISSION', text: '' },
-  ],
-}
-
-const parseAboutEditor = (value) => {
-  if (!value) return DEFAULT_ABOUT_EDITOR
-  try {
-    const parsed = typeof value === 'string' ? JSON.parse(value) : value
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('legacy content')
-    return {
-      ...DEFAULT_ABOUT_EDITOR,
-      ...parsed,
-      cards: Array.isArray(parsed.cards) && parsed.cards.length ? parsed.cards : DEFAULT_ABOUT_EDITOR.cards,
-    }
-  } catch {
-    return { ...DEFAULT_ABOUT_EDITOR, intro: value }
-  }
-}
+const ABOUT_CARD_ICON_OPTIONS = [
+  ['book', 'Book'],
+  ['target', 'Target'],
+  ['users', 'People'],
+  ['lightbulb', 'Lightbulb'],
+  ['graduation', 'Graduation'],
+]
 
 const WebsiteSettings = () => {
   const [loading, setLoading] = useState(true)
@@ -39,7 +17,7 @@ const WebsiteSettings = () => {
   const [uploadingLogo, setUploadingLogo] = useState(false)
   const [uploadingFounderImage, setUploadingFounderImage] = useState(false)
   const [uploadingAboutImage, setUploadingAboutImage] = useState(false)
-  const [aboutEditor, setAboutEditor] = useState(DEFAULT_ABOUT_EDITOR)
+  const [aboutEditor, setAboutEditor] = useState(() => parseAboutContent(null))
   const [formData, setFormData] = useState({
     logo_url: '',
     hero_badge: '',
@@ -59,11 +37,7 @@ const WebsiteSettings = () => {
     footer_content: ''
   })
 
-  useEffect(() => {
-    fetchSettings()
-  }, [])
-
-  const fetchSettings = async () => {
+  async function fetchSettings() {
     try {
       const { data, error } = await supabase
         .from('website_settings')
@@ -97,7 +71,7 @@ const WebsiteSettings = () => {
           about_content: data.about_content || '',
           footer_content: data.footer_content || '',
         })
-        setAboutEditor(parseAboutEditor(data.about_content))
+        setAboutEditor(parseAboutContent(data.about_content, data.founder_image_url))
       }
     } catch (error) {
       console.error('Error fetching settings:', error)
@@ -105,6 +79,10 @@ const WebsiteSettings = () => {
       setLoading(false)
     }
   }
+
+  useEffect(() => {
+    Promise.resolve().then(fetchSettings)
+  }, [])
 
   const handleLogoUpload = async (e) => {
     const file = e.target.files[0]
@@ -228,6 +206,27 @@ const WebsiteSettings = () => {
     setAboutEditor(prev => ({
       ...prev,
       cards: prev.cards.map((card, cardIndex) => cardIndex === index ? { ...card, [field]: value } : card),
+    }))
+  }
+
+  const updateAboutSocialLink = (field, value) => {
+    setAboutEditor(prev => ({
+      ...prev,
+      social_links: { ...prev.social_links, [field]: value },
+    }))
+  }
+
+  const addAboutCard = () => {
+    setAboutEditor(prev => ({
+      ...prev,
+      cards: [...prev.cards, { icon: 'book', label: `ABOUT ${prev.cards.length + 1}`, text: '' }],
+    }))
+  }
+
+  const removeAboutCard = (index) => {
+    setAboutEditor(prev => ({
+      ...prev,
+      cards: prev.cards.filter((_, cardIndex) => cardIndex !== index),
     }))
   }
 
@@ -560,6 +559,20 @@ const WebsiteSettings = () => {
           <h2 className="text-xl font-bold text-gray-900 mb-1">About Page</h2>
           <p className="text-sm text-gray-500 mb-5">Edit the content shown on the redesigned About Me page. Changes publish to the website when you save.</p>
           <div className="space-y-4">
+            <div className="grid gap-4 md:grid-cols-4">
+              {[
+                ['page_title', 'Page title'],
+                ['eyebrow', 'Introduction badge'],
+                ['home_breadcrumb_label', 'Home breadcrumb'],
+                ['breadcrumb_label', 'Breadcrumb label'],
+              ].map(([field, label]) => (
+                <div key={field}>
+                  <label className="block text-gray-700 font-medium mb-2">{label}</label>
+                  <input type="text" value={aboutEditor[field]} onChange={(e) => updateAboutField(field, e.target.value)} className="w-full px-4 py-2 border border-gray-300 rounded-lg" />
+                </div>
+              ))}
+            </div>
+
             {[
               ['intro', 'Introduction', 'Short biography shown beside the main image.'],
               ['experience', 'Experience statement', 'One-sentence statement below the introduction.'],
@@ -589,35 +602,69 @@ const WebsiteSettings = () => {
               </div>
             </div>
 
+            <div className="rounded-lg border border-gray-200 p-4">
+              <h3 className="text-lg font-bold text-gray-900 mb-1">Social profile links</h3>
+              <p className="text-sm text-gray-500 mb-4">These links appear on the About page and in the website footer.</p>
+              <div className="grid gap-4 md:grid-cols-2">
+                <div>
+                  <label className="block text-gray-700 font-medium mb-2">Instagram URL</label>
+                  <input type="url" value={aboutEditor.social_links.instagram || ''} onChange={(e) => updateAboutSocialLink('instagram', e.target.value)} className="w-full px-4 py-2 border border-gray-300 rounded-lg" placeholder="https://www.instagram.com/your-profile" />
+                </div>
+                <div>
+                  <label className="block text-gray-700 font-medium mb-2">LinkedIn URL</label>
+                  <input type="url" value={aboutEditor.social_links.linkedin || ''} onChange={(e) => updateAboutSocialLink('linkedin', e.target.value)} className="w-full px-4 py-2 border border-gray-300 rounded-lg" placeholder="https://www.linkedin.com/in/your-profile" />
+                </div>
+              </div>
+            </div>
+
             <div className="grid gap-4 md:grid-cols-2">
               {[
-                ['primary_image_url', 'Main portrait'],
-                ['secondary_image_url', 'Secondary portrait'],
-              ].map(([field, label]) => (
+                ['primary_image_url', 'Main portrait', 'primary_image_alt'],
+                ['secondary_image_url', 'Secondary image', 'secondary_image_alt'],
+              ].map(([field, label, altField]) => (
                 <div key={field}>
                   <label className="block text-gray-700 font-medium mb-2">{label}</label>
                   <input type="url" value={aboutEditor[field]} onChange={(e) => updateAboutField(field, e.target.value)} className="w-full px-4 py-2 border border-gray-300 rounded-lg mb-2" placeholder="Image URL or upload below" />
+                  <label className="block text-sm text-gray-600 mb-1">Image alt text</label>
+                  <input type="text" value={aboutEditor[altField] || ''} onChange={(e) => updateAboutField(altField, e.target.value)} className="w-full px-4 py-2 border border-gray-300 rounded-lg mb-2" />
                   <input type="file" accept="image/*" onChange={(e) => handleAboutImageUpload(e, field)} disabled={uploadingAboutImage} className="w-full text-sm" />
-                  {aboutEditor[field] && <img src={aboutEditor[field]} alt={label} className="mt-2 h-24 w-full rounded-lg object-cover" />}
+                  {aboutEditor[field] && <img src={aboutEditor[field]} alt={aboutEditor[altField] || label} className="mt-2 h-24 w-full rounded-lg object-cover" />}
                 </div>
               ))}
             </div>
 
+            <label className="flex items-center gap-2 text-sm text-gray-700">
+              <input type="checkbox" checked={aboutEditor.show_secondary_image !== false} onChange={(e) => updateAboutField('show_secondary_image', e.target.checked)} />
+              Show the secondary image on the About page
+            </label>
+
             <div className="border-t border-gray-100 pt-5">
-              <h3 className="text-lg font-bold text-gray-900 mb-3">About cards</h3>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                <h3 className="text-lg font-bold text-gray-900">About cards</h3>
+                <button type="button" onClick={addAboutCard} className="inline-flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100">
+                  <Plus className="h-4 w-4" /> Add card
+                </button>
+              </div>
               <div className="space-y-4">
                 {aboutEditor.cards.map((card, index) => (
                   <div key={index} className="rounded-lg border border-gray-200 p-4">
-                    <div className="grid gap-3 md:grid-cols-[140px_1fr]">
+                    <div className="mb-3 grid gap-3 md:grid-cols-[140px_1fr_auto]">
+                      <div>
+                        <label className="block text-sm text-gray-600 mb-1">Icon</label>
+                        <select value={card.icon || 'book'} onChange={(e) => updateAboutCard(index, 'icon', e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                          {ABOUT_CARD_ICON_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                        </select>
+                      </div>
                       <div>
                         <label className="block text-sm text-gray-600 mb-1">Label</label>
                         <input type="text" value={card.label || ''} onChange={(e) => updateAboutCard(index, 'label', e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
                       </div>
-                      <div>
-                        <label className="block text-sm text-gray-600 mb-1">Card copy</label>
-                        <textarea value={card.text || ''} onChange={(e) => updateAboutCard(index, 'text', e.target.value)} rows="3" className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
-                      </div>
+                      <button type="button" onClick={() => removeAboutCard(index)} aria-label={`Remove About card ${index + 1}`} className="self-end rounded-lg p-2 text-red-600 hover:bg-red-50">
+                        <Trash2 className="h-4 w-4" />
+                      </button>
                     </div>
+                    <label className="block text-sm text-gray-600 mb-1">Card copy</label>
+                    <textarea value={card.text || ''} onChange={(e) => updateAboutCard(index, 'text', e.target.value)} rows="3" className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
                   </div>
                 ))}
               </div>

@@ -9,6 +9,7 @@ const Contact = () => {
   const [loading, setLoading] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [formData, setFormData] = useState({ name: '', email: '', phone: '', subject: '', message: '' })
+  const [honeypot, setHoneypot] = useState('')
 
   const updateField = (field, value) => setFormData(prev => ({ ...prev, [field]: value }))
 
@@ -16,23 +17,26 @@ const Contact = () => {
     event.preventDefault()
     setLoading(true)
     try {
-      const description = [
-        `Name: ${formData.name.trim()}`,
-        `Email: ${formData.email.trim()}`,
-        `Phone: ${formData.phone.trim() || 'Not provided'}`,
-        `Message: ${formData.message.trim()}`,
-      ].join('\n\n')
-
-      const { error } = await supabase.from('support_tickets').insert([{
-        subject: formData.subject.trim(),
-        description,
-        priority: 'medium',
-        status: 'open',
-        user_id: null,
-      }])
-      if (error) throw error
+      const { data, error } = await supabase.functions.invoke('contact-message', {
+        body: { ...formData, companyWebsite: honeypot },
+      })
+      if (error) {
+        let message = error.message || 'Please try again.'
+        try {
+          const response = error.context
+          if (response && typeof response.json === 'function') {
+            const responseBody = await response.json()
+            if (responseBody?.error) message = responseBody.error
+          }
+        } catch {
+          // Keep the SDK message if the response body is unavailable.
+        }
+        throw new Error(message)
+      }
+      if (!data?.success) throw new Error(data?.error || 'Could not send your message. Please try again.')
       setSubmitted(true)
       setFormData({ name: '', email: '', phone: '', subject: '', message: '' })
+      setHoneypot('')
     } catch (error) {
       console.error('Error sending contact message:', error)
       alert(`Could not send your message: ${error.message || 'Please try again.'}`)
@@ -97,6 +101,7 @@ const Contact = () => {
               <div className="mt-7 rounded-xl bg-[#f0fbf5] p-5 text-center text-sm text-[#218653]"><CheckCircle2 className="mx-auto mb-2 h-8 w-8" /><strong>Message sent.</strong><p className="mt-1 text-xs">Thank you. We’ll get back to you soon.</p><button type="button" onClick={() => setSubmitted(false)} className="mt-3 text-xs font-semibold underline">Send another message</button></div>
             ) : (
               <form onSubmit={handleSubmit} className="mt-4 space-y-3">
+                <input type="text" name="companyWebsite" value={honeypot} onChange={(event) => setHoneypot(event.target.value)} tabIndex="-1" autoComplete="off" aria-hidden="true" className="absolute -left-[10000px] h-px w-px overflow-hidden" />
                 <ContactField label="Full Name" value={formData.name} onChange={(value) => updateField('name', value)} placeholder="Enter your full name" required />
                 <ContactField label="Email" type="email" value={formData.email} onChange={(value) => updateField('email', value)} placeholder="Enter your email" required />
                 <ContactField label="Phone" type="tel" value={formData.phone} onChange={(value) => updateField('phone', value)} placeholder="Enter your phone number" />

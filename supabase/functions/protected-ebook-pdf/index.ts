@@ -1,6 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import { PDFDocument, StandardFonts, rgb } from "npm:pdf-lib@1.17.1";
-import { encryptPDF } from "npm:@pdfsmaller/pdf-encrypt@1.2.0";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -12,6 +11,7 @@ const LEGACY_BUCKET = "ebooks";
 const OUTPUT_BUCKET = "ebook-downloads";
 const MAX_SOURCE_BYTES = 40 * 1024 * 1024;
 const SIGNED_LINK_SECONDS = 15 * 60;
+const SIGNED_DOWNLOAD_SECONDS = 5 * 60;
 const MAX_DOWNLOADS_PER_HOUR = 10;
 const MIGRATION_BATCH_SIZE = 3;
 
@@ -104,15 +104,11 @@ function getAuthorizedName(user: NonNullable<Awaited<ReturnType<typeof getUser>>
   return user.email?.split("@")[0] || "Guest";
 }
 
-// Add a small, centered footer to every page before the PDF is encrypted.
-async function addAuthorizedFooter(
-  pdfBytes: Uint8Array,
-  authorizedName: string,
-  authorizedEmail: string,
-): Promise<Uint8Array> {
-  const pdfDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: false });
+// Add a small, centered footer directly to the copied preview document.
+async function addAuthorizedFooter(pdfDoc: PDFDocument, authorizedName: string, authorizedEmail: string): Promise<void> {
   const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
-  const footerText = `FSO Insider | Authorized User : ${authorizedName} | Email : ${authorizedEmail}`;
+  const footerText = `FSO Insider | Authorized User : ${authorizedName} | Email : ${authorizedEmail}`
+    .normalize("NFKD").replace(/[^\x20-\x7E]/g, "?");
 
   for (const page of pdfDoc.getPages()) {
     const { width } = page.getSize();
@@ -120,7 +116,6 @@ async function addAuthorizedFooter(
     const measuredWidth = font.widthOfTextAtSize(footerText, baseSize);
     const fontSize = measuredWidth > width - 48 ? baseSize * (width - 48) / measuredWidth : baseSize;
     const textWidth = font.widthOfTextAtSize(footerText, fontSize);
-
     page.drawLine({
       start: { x: 24, y: 28 },
       end: { x: width - 24, y: 28 },
@@ -135,20 +130,6 @@ async function addAuthorizedFooter(
       color: rgb(0.32, 0.32, 0.32),
     });
   }
-
-  return await pdfDoc.save({ useObjectStreams: false });
-}
-
-function randomPassword(length = 20): string {
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%";
-  const bytes = crypto.getRandomValues(new Uint8Array(length));
-  return Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join("");
-}
-
-function escapeHtml(text: string): string {
-  return text.replace(/[&<>"']/g, (char) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-  })[char]!);
 }
 
 async function requirePrivateBucket(admin: ReturnType<typeof createClient>, bucket: string) {
@@ -226,31 +207,9 @@ async function signOutput(admin: ReturnType<typeof createClient>, path: string, 
 
 async function signSource(admin: ReturnType<typeof createClient>, location: { bucket: string; path: string }, filename?: string) {
   const { data, error } = await admin.storage.from(location.bucket)
-    .createSignedUrl(location.path, SIGNED_LINK_SECONDS, filename ? { download: filename } : undefined);
-  if (error || !data?.signedUrl) throw new HttpError(502, "Could not create a temporary free PDF link.");
+    .createSignedUrl(location.path, SIGNED_DOWNLOAD_SECONDS, filename ? { download: filename } : undefined);
+  if (error || !data?.signedUrl) throw new HttpError(502, "Could not create a short-lived protected PDF source link.");
   return data.signedUrl;
-}
-
-async function sendPasswordEmail(email: string, name: string, title: string, filename: string, password: string) {
-  const apiKey = Deno.env.get("RESEND_API_KEY");
-  const from = Deno.env.get("RESEND_FROM");
-  if (!apiKey || !from) throw new HttpError(503, "Password email delivery is not configured.");
-  const safeName = escapeHtml(name);
-  const safeTitle = escapeHtml(title);
-  const safeFilename = escapeHtml(filename);
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    signal: AbortSignal.timeout(20_000),
-    body: JSON.stringify({
-      from,
-      to: [email],
-      subject: `Your password for ${title}`,
-      text: `Hello ${name},\n\nYour protected PDF is ready.\nBook: ${title}\nFile: ${filename}\n\nPDF password: ${password}\n\nEnter this password when your PDF reader asks to open the file. No account watermark is added to the PDF.`,
-      html: `<p>Hello ${safeName},</p><p>Your protected PDF is ready.</p><p><strong>Book:</strong> ${safeTitle}<br><strong>File:</strong> ${safeFilename}</p><p><strong>PDF password:</strong> <code>${password}</code></p><p>Enter this password when your PDF reader asks to open the file. No account watermark is added to the PDF.</p>`,
-    }),
-  });
-  if (!response.ok) throw new HttpError(502, "Could not email the PDF password. No download link was issued.");
 }
 
 async function cleanupExpired(admin: ReturnType<typeof createClient>) {
@@ -306,10 +265,12 @@ async function handlePreview(admin: ReturnType<typeof createClient>, ebook: Eboo
   if (!ebook.published && !await userHasEbookAccess(admin, ebook, userId)) {
     throw new HttpError(404, "Ebook not found.");
   }
+  await requirePrivateBucket(admin, OUTPUT_BUCKET);
   await checkPreviewLimit(admin, userId, requestHash);
   const hasFullAccess = await userHasEbookAccess(admin, ebook, userId);
   const { bytes } = await getSource(admin, file);
-  let previewBytes: Uint8Array;
+  let outputPath: string | null = null;
+  let auditRecorded = false;
   try {
     // Preview output is always a newly-created, unencrypted PDF. Allow
     // pdf-lib to read source PDFs that only carry owner-level restrictions so
@@ -324,14 +285,18 @@ async function handlePreview(admin: ReturnType<typeof createClient>, ebook: Eboo
         : Math.min(ebook.preview_pages, totalPages);
     const output = await PDFDocument.create();
     const pages = await output.copyPages(input, Array.from({ length: limit }, (_, index) => index));
+    if (pages.length !== limit) throw new HttpError(422, "Could not copy all requested pages into the ebook preview.");
     pages.forEach((page) => output.addPage(page));
-    previewBytes = await output.save({ useObjectStreams: false });
-    previewBytes = await addAuthorizedFooter(previewBytes, authorizedName || "Guest", email || "Not available");
-    const outputPath = `previews/${userId || "anonymous"}/${crypto.randomUUID()}.pdf`;
+    await addAuthorizedFooter(output, authorizedName || "Guest", email || "Not available");
+    const previewBytes = await output.save({ useObjectStreams: false });
+    if (new TextDecoder().decode(previewBytes.subarray(0, 5)) !== "%PDF-") {
+      throw new HttpError(422, "The preview generator did not produce a valid PDF.");
+    }
+    outputPath = `previews/${userId || "anonymous"}/${crypto.randomUUID()}.pdf`;
     const { error: uploadError } = await admin.storage.from(OUTPUT_BUCKET).upload(outputPath, previewBytes, {
       contentType: "application/pdf", cacheControl: "900", upsert: false,
     });
-    if (uploadError) throw new HttpError(502, "Could not prepare this ebook preview.");
+    if (uploadError) throw new HttpError(502, "Could not upload the generated ebook preview to private storage.");
     const expiresAt = new Date(Date.now() + SIGNED_LINK_SECONDS * 1000).toISOString();
     const { error: auditError } = await admin.from("ebook_pdf_downloads").insert({
       user_id: userId,
@@ -343,95 +308,66 @@ async function handlePreview(admin: ReturnType<typeof createClient>, ebook: Eboo
       request_hash: requestHash,
       expires_at: expiresAt,
     });
-    if (auditError) {
-      await admin.storage.from(OUTPUT_BUCKET).remove([outputPath]);
-      throw new HttpError(502, "Could not securely record the ebook preview.");
-    }
-    return { previewUrl: await signOutput(admin, outputPath), fileName: file.name, expiresAt, pageCount: limit, originalPageCount: totalPages };
+    if (auditError) throw new HttpError(502, "Could not securely record the ebook preview.");
+    auditRecorded = true;
+    const previewUrl = await signOutput(admin, outputPath);
+    return { previewUrl, fileName: file.name, expiresAt, pageCount: limit, originalPageCount: totalPages };
   } catch (error) {
+    if (outputPath) {
+      await admin.storage.from(OUTPUT_BUCKET).remove([outputPath]);
+      if (auditRecorded) {
+        await admin.from("ebook_pdf_downloads").update({ output_object_path: null })
+          .eq("output_object_path", outputPath).eq("delivery_type", "preview");
+      }
+    }
     if (error instanceof HttpError) throw error;
+    console.error("Could not generate an ebook preview.", error instanceof Error ? error.message : "unknown error");
     throw new HttpError(422, "Could not prepare this PDF preview. The source may be malformed or password protected.");
   }
 }
 
-async function handleDownload(admin: ReturnType<typeof createClient>, ebook: Ebook, file: PdfFile, user: NonNullable<Awaited<ReturnType<typeof getUser>>>, customPassword?: string) {
-  if (ebook.access_permission !== "read_download") {
+async function handleDownload(admin: ReturnType<typeof createClient>, ebook: Ebook, file: PdfFile, user: NonNullable<Awaited<ReturnType<typeof getUser>>>) {
+  if (ebook.access_permission === "read_only" || (!ebook.is_free && ebook.access_permission !== "read_download")) {
     throw new HttpError(403, "Download is not available for this ebook. It is read-only.");
   }
   if (!await userHasEbookAccess(admin, ebook, user.id)) {
     throw new HttpError(403, "You do not have download access to this ebook.");
   }
-  const email = user.email;
-  if (!email) throw new HttpError(403, "A registered email address is required to receive the PDF password.");
   await checkDownloadLimit(admin, user.id);
-  const { bytes } = await getSource(admin, file);
-  const authorizedName = getAuthorizedName(user);
-  let footerBytes = bytes;
-  try {
-    footerBytes = await addAuthorizedFooter(bytes, authorizedName, email);
-  } catch (error) {
-    // Some valid PDFs contain structures pdf-lib cannot rewrite. Do not block
-    // a purchased download when the optional footer cannot be added; the PDF
-    // is still protected by the encryption step below.
-    console.warn("Could not add authorization footer; continuing without footer.", error instanceof Error ? error.message : "unknown error");
+  const passwordResult = await admin.rpc("get_or_create_ebook_password", {
+    p_user_id: user.id,
+    p_ebook_id: ebook.id,
+    p_pdf_index: Number(file.index ?? 0),
+  });
+  if (passwordResult.error || typeof passwordResult.data !== "string" || !passwordResult.data) {
+    console.error("Could not retrieve the stored per-user ebook password.", passwordResult.error?.code || "invalid result");
+    throw new HttpError(502, "Could not retrieve your PDF password. Please try again.");
   }
-  
-  // Use custom password from database if provided, otherwise generate random one
-  const password = typeof customPassword === "string" && customPassword.length > 0
-    ? customPassword
-    : randomPassword();
-  
-  let encrypted: Uint8Array;
-  try {
-    encrypted = await encryptPDF(footerBytes, password, {
-      algorithm: "AES-256",
-      ownerPassword: randomPassword(48),
-      allowPrinting: true,
-    });
-  } catch (error) {
-    const encryptionError = error as Error & { code?: string };
-    console.error("PDF encryption failed.", {
-      name: encryptionError.name,
-      code: encryptionError.code,
-      message: encryptionError.message || "unknown error",
-    });
-    if (encryptionError.code === "ALREADY_ENCRYPTED") {
-      throw new HttpError(422, "This source PDF is already password-protected. Ask an administrator to replace it with an unlocked original; download protection is applied automatically.");
-    }
-    throw new HttpError(422, "Could not encrypt the PDF.");
+  const location = getObjectLocation(file);
+  if (location.bucket !== SOURCE_BUCKET) {
+    throw new HttpError(503, "This PDF is still in the old public storage location. An administrator must migrate it before protected downloads are enabled.");
   }
   const filename = safeFilename(file.name);
-  const outputPath = `downloads/${user.id}/${crypto.randomUUID()}/${filename}`;
-  const { error: uploadError } = await admin.storage.from(OUTPUT_BUCKET).upload(outputPath, encrypted, {
-    contentType: "application/pdf", cacheControl: String(SIGNED_LINK_SECONDS), upsert: false,
-  });
-  if (uploadError) throw new HttpError(502, "Could not save the protected PDF temporarily.");
-
-  const expiresAt = new Date(Date.now() + SIGNED_LINK_SECONDS * 1000).toISOString();
-  const { data: audit, error: auditError } = await admin.from("ebook_pdf_downloads").insert({
+  const sourceUrl = await signSource(admin, location, filename);
+  const expiresAt = new Date(Date.now() + SIGNED_DOWNLOAD_SECONDS * 1000).toISOString();
+  const { error: auditError } = await admin.from("ebook_pdf_downloads").insert({
     user_id: user.id,
     ebook_id: ebook.id,
     pdf_index: Number(file.index ?? 0),
-    output_object_path: outputPath,
-    email,
+    output_object_path: null,
+    email: user.email || null,
     delivery_type: "download",
     expires_at: expiresAt,
-  }).select("id").single();
-  if (auditError || !audit) {
-    await admin.storage.from(OUTPUT_BUCKET).remove([outputPath]);
-    throw new HttpError(502, "Could not securely record this download.");
-  }
-
-  try {
-    const downloadUrl = await signOutput(admin, outputPath, filename);
-    // Password email disabled - user gets password in UI
-    // await sendPasswordEmail(email, displayName, ebook.title || "your ebook", filename, password);
-    return { downloadUrl, fileName: filename, passwordSentTo: email, expiresAt };
-  } catch (error) {
-    await admin.storage.from(OUTPUT_BUCKET).remove([outputPath]);
-    await admin.from("ebook_pdf_downloads").update({ output_object_path: null }).eq("id", audit.id);
-    throw error;
-  }
+  });
+  if (auditError) throw new HttpError(502, "Could not securely record this download.");
+  return {
+    sourceUrl,
+    fileName: filename,
+    password: passwordResult.data,
+    authorizedName: getAuthorizedName(user),
+    authorizedEmail: user.email || "Not available",
+    expiresAt,
+  };
 }
 
 async function isAdmin(admin: ReturnType<typeof createClient>, userId: string) {
@@ -646,7 +582,6 @@ Deno.serve(async (req: Request) => {
     if (!supabaseUrl || !anonKey || !serviceKey) throw new HttpError(503, "Supabase function secrets are not configured.");
     const admin = createClient(supabaseUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
     await requirePrivateBucket(admin, SOURCE_BUCKET);
-    await requirePrivateBucket(admin, OUTPUT_BUCKET);
     const body = await req.json().catch(() => ({}));
     const action = body.action || "download";
     let user: Awaited<ReturnType<typeof getUser>> = null;
@@ -682,8 +617,8 @@ Deno.serve(async (req: Request) => {
     if (!file) throw new HttpError(404, "PDF file not found.");
     (file as PdfFile & { index: number }).index = pdfIndex;
 
-    await cleanupExpired(admin);
     if (action === "preview") {
+      await cleanupExpired(admin);
       const result = await handlePreview(
         admin,
         ebook,
@@ -696,28 +631,9 @@ Deno.serve(async (req: Request) => {
       );
       return json(result);
     }
-    if (action === "free-download") {
-      if (!ebook.is_free || !ebook.published) throw new HttpError(403, "This free PDF is not available for download.");
-      const { location } = await getSource(admin, file);
-      return json({ downloadUrl: await signSource(admin, location, safeFilename(file.name)), fileName: safeFilename(file.name), expiresAt: new Date(Date.now() + SIGNED_LINK_SECONDS * 1000).toISOString() });
-    }
     if (action !== "download") throw new HttpError(400, "Unsupported request.");
     if (!user) throw new HttpError(401, "Please sign in to download this PDF.");
-    
-    // Get custom password from database if provided
-    let customPassword: string | undefined;
-    if (body.useStoredPassword) {
-      const { data: passwordData } = await admin.rpc('get_or_create_ebook_password', {
-        p_user_id: user.id,
-        p_ebook_id: ebookId,
-        p_pdf_index: pdfIndex
-      });
-      if (passwordData) {
-        customPassword = passwordData;
-      }
-    }
-    
-    const result = await handleDownload(admin, ebook, file, user, customPassword);
+    const result = await handleDownload(admin, ebook, file, user);
     return json(result);
   } catch (error) {
     if (error instanceof HttpError) return json({ error: error.message }, error.status);
