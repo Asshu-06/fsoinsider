@@ -84,11 +84,11 @@ const About = () => {
 const AboutCard = ({ card }) => {
   const Icon = iconMap[card?.icon] || CheckCircle2
   return (
-    <article className="rounded-[14px] border border-[#edf0f5] bg-white p-5 shadow-[0_11px_28px_rgba(73,91,135,0.08)] sm:p-6">
-      <div className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-[#d9e0f0] bg-[#f2f4fb] px-3 py-1 text-[8px] font-bold tracking-[0.1em] text-[#5d5b9d]">
+    <article className="min-w-0 rounded-[14px] border border-[#edf0f5] bg-white p-5 shadow-[0_11px_28px_rgba(73,91,135,0.08)] sm:p-6">
+      <div className="mb-4 inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#d9e0f0] bg-[#f2f4fb] px-3 py-1 text-[8px] font-bold tracking-[0.1em] text-[#5d5b9d]" style={{ overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
         <Icon className="h-3 w-3" /> {card?.label || 'ABOUT FSO INSIDER'}
       </div>
-      <p className="text-[10px] leading-[1.65] text-[#667085] sm:text-[11px]">{card?.text || ''}</p>
+      <p className="break-words text-[10px] leading-[1.65] text-[#667085] sm:text-[11px]" style={{ overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{card?.text || ''}</p>
     </article>
   )
 }

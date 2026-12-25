@@ -9,12 +9,19 @@ const ExaminationInterface = () => {
   const searchParams = new URLSearchParams(location.search)
   const courseId = location.state?.courseId || searchParams.get('courseId')
   const fromCourse = location.state?.fromCourse === true || searchParams.get('fromCourse') === 'true'
-  const courseContextState = fromCourse && courseId
-    ? { ...location.state, fromCourse: true, courseId }
-    : location.state
-  const courseContextQuery = fromCourse && courseId
-    ? `?fromCourse=true&courseId=${encodeURIComponent(courseId)}`
-    : ''
+  const bundleId = location.state?.bundleId || searchParams.get('bundleId')
+  const courseContextState = {
+    ...location.state,
+    ...(fromCourse && courseId ? { fromCourse: true, courseId } : {}),
+    ...(bundleId ? { bundleId } : {})
+  }
+  const contextParams = new URLSearchParams()
+  if (fromCourse && courseId) {
+    contextParams.set('fromCourse', 'true')
+    contextParams.set('courseId', courseId)
+  }
+  if (bundleId) contextParams.set('bundleId', bundleId)
+  const courseContextQuery = contextParams.toString() ? `?${contextParams.toString()}` : ''
   
   const [examination, setExamination] = useState(null)
   const [questions, setQuestions] = useState([])

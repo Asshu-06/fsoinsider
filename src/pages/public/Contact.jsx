@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CheckCircle2, ExternalLink, Mail, Send, Share2, Users } from 'lucide-react'
+import { CheckCircle2, ExternalLink, Mail, Phone, Send, Share2, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useSettings } from '../../context/SettingsContext'
 import { supabase } from '../../lib/supabase'
@@ -75,6 +75,10 @@ const Contact = () => {
             <a href={`mailto:${settings?.contact_email || 'kfst986@gmail.com'}`} className="mt-6 flex w-fit items-start gap-3 rounded-[12px] border border-[#edf0f5] bg-white px-4 py-3 shadow-[0_10px_25px_rgba(73,91,135,0.08)] transition hover:-translate-y-0.5">
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-[#7549e8] to-[#ee6e9b] text-white"><Mail className="h-3.5 w-3.5" /></span>
               <span><span className="block text-[9px] font-bold text-[#172033]">Email</span><span className="block text-[9px] text-[#667085]">{settings?.contact_email || 'kfst986@gmail.com'}</span><span className="mt-1 block text-[8px] font-semibold text-[#6246EA]">Send email →</span></span>
+            </a>
+            <a href={`tel:${(settings?.contact_phone || '+91 1234567890').replace(/\s+/g, '')}`} className="mt-3 flex w-fit items-start gap-3 rounded-[12px] border border-[#edf0f5] bg-white px-4 py-3 shadow-[0_10px_25px_rgba(73,91,135,0.08)] transition hover:-translate-y-0.5">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-[#7549e8] to-[#ee6e9b] text-white"><Phone className="h-3.5 w-3.5" /></span>
+              <span><span className="block text-[9px] font-bold text-[#172033]">Phone</span><span className="block text-[9px] text-[#667085]">{settings?.contact_phone || '+91 1234567890'}</span><span className="mt-1 block text-[8px] font-semibold text-[#6246EA]">Call now →</span></span>
             </a>
           </div>
 
