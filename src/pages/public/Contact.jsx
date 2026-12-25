@@ -76,14 +76,16 @@ const Contact = () => {
               {instagramUrl && <a href={instagramUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-md border border-[#e6e8ef] bg-white px-2.5 py-1.5 text-[8px] font-semibold text-[#3d4655] shadow-sm transition hover:border-[#c9c6fa] hover:text-[#6246EA]"><Share2 className="h-3 w-3" /> Instagram</a>}
               {linkedinUrl && <a href={linkedinUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-md border border-[#e6e8ef] bg-white px-2.5 py-1.5 text-[8px] font-semibold text-[#3d4655] shadow-sm transition hover:border-[#c9c6fa] hover:text-[#6246EA]"><Users className="h-3 w-3" /> LinkedIn</a>}
             </div>
-            <a href={`mailto:${settings?.contact_email || 'kfst986@gmail.com'}`} className="mt-6 flex w-fit items-start gap-3 rounded-[12px] border border-[#edf0f5] bg-white px-4 py-3 shadow-[0_10px_25px_rgba(73,91,135,0.08)] transition hover:-translate-y-0.5">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-[#7549e8] to-[#ee6e9b] text-white"><Mail className="h-3.5 w-3.5" /></span>
-              <span><span className="block text-[9px] font-bold text-[#172033]">Email</span><span className="block text-[9px] text-[#667085]">{settings?.contact_email || 'kfst986@gmail.com'}</span><span className="mt-1 block text-[8px] font-semibold text-[#6246EA]">Send email →</span></span>
-            </a>
-            <a href={`tel:${(settings?.contact_phone || '+91 1234567890').replace(/\s+/g, '')}`} className="mt-3 flex w-fit items-start gap-3 rounded-[12px] border border-[#edf0f5] bg-white px-4 py-3 shadow-[0_10px_25px_rgba(73,91,135,0.08)] transition hover:-translate-y-0.5">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-[#7549e8] to-[#ee6e9b] text-white"><Phone className="h-3.5 w-3.5" /></span>
-              <span><span className="block text-[9px] font-bold text-[#172033]">Phone</span><span className="block text-[9px] text-[#667085]">{settings?.contact_phone || '+91 1234567890'}</span><span className="mt-1 block text-[8px] font-semibold text-[#6246EA]">Call now →</span></span>
-            </a>
+            <div className="mt-6 flex flex-wrap items-start gap-3">
+              <a href={`mailto:${settings?.contact_email || 'kfst986@gmail.com'}`} className="flex w-fit items-start gap-3 rounded-[12px] border border-[#edf0f5] bg-white px-4 py-3 shadow-[0_10px_25px_rgba(73,91,135,0.08)] transition hover:-translate-y-0.5">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-[#7549e8] to-[#ee6e9b] text-white"><Mail className="h-3.5 w-3.5" /></span>
+                <span><span className="block text-[9px] font-bold text-[#172033]">Email</span><span className="block text-[9px] text-[#667085]">{settings?.contact_email || 'kfst986@gmail.com'}</span><span className="mt-1 block text-[8px] font-semibold text-[#6246EA]">Send email →</span></span>
+              </a>
+              <a href={`tel:${(settings?.contact_phone || '+91 1234567890').replace(/\s+/g, '')}`} className="flex w-fit items-start gap-3 rounded-[12px] border border-[#edf0f5] bg-white px-4 py-3 shadow-[0_10px_25px_rgba(73,91,135,0.08)] transition hover:-translate-y-0.5">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-[#7549e8] to-[#ee6e9b] text-white"><Phone className="h-3.5 w-3.5" /></span>
+                <span><span className="block text-[9px] font-bold text-[#172033]">Phone</span><span className="block text-[9px] text-[#667085]">{settings?.contact_phone || '+91 1234567890'}</span><span className="mt-1 block text-[8px] font-semibold text-[#6246EA]">Call now →</span></span>
+              </a>
+            </div>
           </div>
 
           <div className="overflow-hidden rounded-[14px] border-[5px] border-white bg-[#0d8998] shadow-[0_13px_30px_rgba(73,91,135,0.15)]">

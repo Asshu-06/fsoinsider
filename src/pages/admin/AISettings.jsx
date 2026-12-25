@@ -53,17 +53,7 @@ const AISettings = () => {
       
       if (!verifyResult.success) {
         if (verifyResult.error === 'SERVICE_UNAVAILABLE') {
-          const saveResult = await saveGeminiAPIKey(apiKey, 'inactive')
-          if (!saveResult.success) {
-            showToast.error('Failed to save API key: ' + saveResult.error)
-            return
-          }
-
-          setApiKey('')
-          setShowKey(false)
-          showToast.warning('API key was saved securely, but Google could not verify it right now. Use “Test Current Key” to verify it later.')
-          await loadStatus()
-          return
+          showToast.warning('Gemini could not be reached within 60 seconds. The key was not changed; please retry verification.')
         } else if (verifyResult.error === 'QUOTA_EXCEEDED') {
           showToast.error('This API key has exceeded its quota. Please use a different key.')
         } else if (verifyResult.error === 'INVALID_API_KEY') {
