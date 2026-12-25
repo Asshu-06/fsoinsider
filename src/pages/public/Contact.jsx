@@ -3,9 +3,13 @@ import { CheckCircle2, ExternalLink, Mail, Phone, Send, Share2, Users } from 'lu
 import { Link } from 'react-router-dom'
 import { useSettings } from '../../context/SettingsContext'
 import { supabase } from '../../lib/supabase'
+import { parseAboutContent, safeExternalUrl } from '../../utils/aboutContent'
 
 const Contact = () => {
   const { settings } = useSettings()
+  const aboutContent = parseAboutContent(settings?.about_content, settings?.founder_image_url)
+  const instagramUrl = safeExternalUrl(aboutContent.social_links.instagram)
+  const linkedinUrl = safeExternalUrl(aboutContent.social_links.linkedin)
   const [loading, setLoading] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [formData, setFormData] = useState({ name: '', email: '', phone: '', subject: '', message: '' })
@@ -69,8 +73,8 @@ const Contact = () => {
               Reach out for questions, collaborations, or support. We keep the experience friendly, fast, and professional from the first message.
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
-              <a href="https://instagram.com" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-md border border-[#e6e8ef] bg-white px-2.5 py-1.5 text-[8px] font-semibold text-[#3d4655] shadow-sm transition hover:border-[#c9c6fa] hover:text-[#6246EA]"><Share2 className="h-3 w-3" /> Instagram</a>
-              <a href="https://linkedin.com" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-md border border-[#e6e8ef] bg-white px-2.5 py-1.5 text-[8px] font-semibold text-[#3d4655] shadow-sm transition hover:border-[#c9c6fa] hover:text-[#6246EA]"><Users className="h-3 w-3" /> LinkedIn</a>
+              {instagramUrl && <a href={instagramUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-md border border-[#e6e8ef] bg-white px-2.5 py-1.5 text-[8px] font-semibold text-[#3d4655] shadow-sm transition hover:border-[#c9c6fa] hover:text-[#6246EA]"><Share2 className="h-3 w-3" /> Instagram</a>}
+              {linkedinUrl && <a href={linkedinUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-md border border-[#e6e8ef] bg-white px-2.5 py-1.5 text-[8px] font-semibold text-[#3d4655] shadow-sm transition hover:border-[#c9c6fa] hover:text-[#6246EA]"><Users className="h-3 w-3" /> LinkedIn</a>}
             </div>
             <a href={`mailto:${settings?.contact_email || 'kfst986@gmail.com'}`} className="mt-6 flex w-fit items-start gap-3 rounded-[12px] border border-[#edf0f5] bg-white px-4 py-3 shadow-[0_10px_25px_rgba(73,91,135,0.08)] transition hover:-translate-y-0.5">
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-[#7549e8] to-[#ee6e9b] text-white"><Mail className="h-3.5 w-3.5" /></span>
