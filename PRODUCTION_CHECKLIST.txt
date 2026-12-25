@@ -1,0 +1,358 @@
+================================================================================
+GEMINI ADMIN API - PRODUCTION DEPLOYMENT CHECKLIST
+================================================================================
+
+Use this checklist to ensure all steps are completed before and after deployment.
+
+================================================================================
+PRE-DEPLOYMENT CHECKLIST
+================================================================================
+
+Configuration:
+[ ] Supabase project is accessible and active
+[ ] Admin user account exists with role='admin' in profiles table
+[ ] Test student account exists for testing
+[ ] Google Cloud project created for Gemini API
+[ ] AI_ENCRYPTION_SECRET generated (32-byte hex string)
+[ ] Backup of current database taken
+
+Code Review:
+[ ] All files reviewed for syntax errors
+[ ] Diagnostics run on modified TypeScript/JavaScript files
+[ ] No console.log() statements in production code (or intentional)
+[ ] Environment variables documented
+[ ] Git commit created with descriptive message
+
+Testing (Local):
+[ ] test-gemini-integration.js configured with test credentials
+[ ] Local Supabase instance running (optional)
+[ ] All manual tests passed locally
+[ ] Edge Function tested locally with supabase functions serve
+
+================================================================================
+DEPLOYMENT STEPS
+================================================================================
+
+Step 1: Supabase Configuration
+[ ] Navigate to Supabase Dashboard
+[ ] Go to Project Settings → Edge Functions → Secrets
+[ ] Add secret: AI_ENCRYPTION_SECRET = <32-byte-hex-string>
+[ ] Copy the secret value to password manager (backup)
+[ ] Verify secret appears in secrets list
+
+Step 2: Database Migration
+[ ] Open SQL Editor in Supabase Dashboard
+[ ] Create new query
+[ ] Copy contents of: supabase/migrations/20250101000000_fix_gemini_admin_api_integration.sql
+[ ] Execute the query
+[ ] Verify success message
+[ ] Run: SELECT * FROM ai_settings WHERE setting_key = 'gemini_api_key';
+[ ] Confirm one row exists with status 'not_configured'
+
+Step 3: Deploy Edge Function
+[ ] Open terminal in project root
+[ ] Ensure Supabase CLI is installed: supabase --version
+[ ] Login: supabase login (if not already)
+[ ] Link project: supabase link --project-ref <your-ref>
+[ ] Deploy: supabase functions deploy admin-gemini
+[ ] Wait for deployment confirmation
+[ ] Verify: supabase functions list (shows admin-gemini as deployed)
+
+Step 4: Deploy Frontend
+[ ] Build frontend: npm run build
+[ ] Check build output for errors
+[ ] Deploy to hosting:
+    Vercel: [ ] vercel --prod
+    Netlify: [ ] netlify deploy --prod
+    Custom: [ ] Upload dist/ folder
+[ ] Wait for deployment confirmation
+[ ] Note deployment URL
+
+Step 5: Verify Deployment
+[ ] Visit production URL
+[ ] Check browser console for errors
+[ ] Verify app loads correctly
+[ ] Clear browser cache (Ctrl+Shift+Delete)
+[ ] Reload page
+
+================================================================================
+POST-DEPLOYMENT TESTING
+================================================================================
+
+Admin Workflow Tests:
+[ ] Login as admin user
+[ ] Navigate to Admin Dashboard
+[ ] Click on "API Settings"
+[ ] Page loads without errors
+[ ] "Current Admin API Key Status" section visible
+[ ] Status shows "Not Configured" (if first time)
+[ ] "Add Admin API Key" section visible
+[ ] Instructions link opens: https://aistudio.google.com/app/apikey
+
+API Key Setup:
+[ ] Get Gemini API key from Google AI Studio
+[ ] Copy API key (starts with AIzaSy)
+[ ] Paste in "Admin Gemini API Key" field
+[ ] Click eye icon - key becomes visible/hidden
+[ ] Click "Save & Verify Key" button
+[ ] Button shows "Verifying API Key..." with spinner
+[ ] Wait up to 60 seconds
+[ ] Success message appears: "API Key Saved"
+[ ] Input field clears
+[ ] Status refreshes to "Active & Working"
+[ ] Last Verified timestamp updates
+
+Admin Test Current Key:
+[ ] Click "Test Current Key" button
+[ ] Button shows "Testing..." with spinner
+[ ] Success message: "API key is active and working correctly!"
+[ ] Status remains "Active & Working"
+
+Student Workflow Tests:
+[ ] Logout from admin account
+[ ] Login as student user
+[ ] Attempt to access /admin/ai-settings URL directly
+[ ] Confirm access denied (redirected or 403)
+[ ] Navigate to any exam/practice test
+[ ] Find a question with "Get AI Explanation" button
+[ ] Click "Get AI Explanation"
+[ ] Button shows "Generating AI Explanation..." with spinner
+[ ] Wait for response (5-30 seconds)
+[ ] AI explanation appears in purple/blue gradient box
+[ ] Explanation text is readable and relevant
+[ ] "Regenerate Explanation" button visible
+[ ] "Ask Follow-up Question" button visible
+[ ] Click "Regenerate" - new explanation generates
+[ ] Success!
+
+Security Tests:
+[ ] As student, open browser DevTools
+[ ] Go to Network tab
+[ ] Generate AI explanation
+[ ] Find request to /functions/v1/admin-gemini
+[ ] Inspect response body
+[ ] Confirm API key NOT visible in response
+[ ] Check all network responses - no API key exposed
+[ ] Go to Console tab
+[ ] Check for no errors or warnings
+[ ] Try accessing ai_settings table from browser console:
+    supabase.from('ai_settings').select('*')
+[ ] Confirm access denied or empty result
+
+Error Handling Tests:
+[ ] Login as admin
+[ ] Go to API Settings
+[ ] Enter invalid key: "INVALID_KEY_12345"
+[ ] Click "Save & Verify Key"
+[ ] Verify error message: "This API key is invalid or expired"
+[ ] Verify status NOT changed (previous key preserved)
+[ ] Clear input field
+[ ] Click "Save & Verify Key" (empty)
+[ ] Verify error: "Please enter an API key"
+
+Performance Tests:
+[ ] Generate 5 AI explanations in a row
+[ ] All complete within 30 seconds each
+[ ] No timeout errors
+[ ] No quota errors (if using fresh API key)
+[ ] Check Supabase Edge Function logs for errors
+[ ] No excessive error messages
+
+================================================================================
+DATABASE VERIFICATION
+================================================================================
+
+RLS Policies:
+[ ] Run: SELECT * FROM pg_policies WHERE tablename = 'ai_settings';
+[ ] Confirm 3 policies exist:
+    1. Admin full access to ai_settings
+    2. Service role full access to ai_settings
+    3. No direct user access to ai_settings
+
+Data Integrity:
+[ ] Run: SELECT * FROM ai_settings WHERE setting_key = 'gemini_api_key';
+[ ] Confirm setting_value is encrypted (long random string)
+[ ] Confirm status is 'active'
+[ ] Confirm context is 'admin_explanations'
+[ ] Confirm last_verified_at is recent timestamp
+[ ] Confirm updated_at matches last save time
+
+Encryption Test:
+[ ] Note the encrypted setting_value
+[ ] Update API key with same key again
+[ ] Check if setting_value changed (encryption uses IV, should differ)
+[ ] Verify API still works after re-encryption
+
+Usage Logs:
+[ ] Run: SELECT * FROM ai_usage_logs WHERE context = 'admin_explanations' ORDER BY created_at DESC LIMIT 10;
+[ ] Confirm logs being created
+[ ] Check tokens_used values are reasonable
+[ ] Confirm status values: success, error, timeout, etc.
+[ ] Verify user_id populated for student requests
+
+================================================================================
+MONITORING SETUP
+================================================================================
+
+Supabase Monitoring:
+[ ] Go to Supabase Dashboard → Edge Functions
+[ ] Click on admin-gemini function
+[ ] Review recent invocations
+[ ] Check for error patterns
+[ ] Note: Set up alerts for failures (if available)
+
+Database Monitoring:
+[ ] Create monitoring query for daily usage:
+    SELECT 
+      DATE(created_at) as date,
+      COUNT(*) as requests,
+      SUM(tokens_used) as tokens,
+      SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) as successful
+    FROM ai_usage_logs
+    WHERE context = 'admin_explanations'
+      AND created_at > NOW() - INTERVAL '7 days'
+    GROUP BY DATE(created_at)
+    ORDER BY date DESC;
+[ ] Save query for regular review
+[ ] Schedule weekly review of logs
+
+Error Monitoring:
+[ ] Create error tracking query:
+    SELECT 
+      status,
+      error_message,
+      COUNT(*) as count
+    FROM ai_usage_logs
+    WHERE context = 'admin_explanations'
+      AND status != 'success'
+      AND created_at > NOW() - INTERVAL '24 hours'
+    GROUP BY status, error_message
+    ORDER BY count DESC;
+[ ] Review daily for patterns
+
+Quota Monitoring:
+[ ] Note Gemini API quota limits:
+    - 15 requests per minute
+    - 1,500 requests per day
+[ ] Set up daily check of ai_usage_logs
+[ ] Plan for quota exhaustion response
+[ ] Have backup API keys ready
+
+================================================================================
+DOCUMENTATION HANDOFF
+================================================================================
+
+Documentation Provided:
+[ ] DEPLOYMENT_GUIDE.txt - Complete deployment instructions
+[ ] IMPLEMENTATION_SUMMARY.txt - All changes and fixes
+[ ] QUICK_REFERENCE.txt - Quick admin reference
+[ ] PRODUCTION_CHECKLIST.txt - This checklist
+[ ] test-gemini-integration.js - Automated test suite
+
+Share with Team:
+[ ] Admin users: QUICK_REFERENCE.txt
+[ ] Developers: IMPLEMENTATION_SUMMARY.txt
+[ ] DevOps: DEPLOYMENT_GUIDE.txt
+[ ] QA: PRODUCTION_CHECKLIST.txt + test-gemini-integration.js
+
+Training:
+[ ] Admin: How to manage API keys
+[ ] Admin: How to handle quota exhaustion
+[ ] Admin: How to monitor usage
+[ ] Support: Common error messages and fixes
+
+================================================================================
+ROLLBACK PLAN
+================================================================================
+
+If Critical Issues Occur:
+
+Rollback Edge Function:
+[ ] Get previous version hash: git log --oneline
+[ ] Checkout previous version: git checkout <hash>
+[ ] Redeploy: supabase functions deploy admin-gemini
+[ ] Verify rollback successful
+
+Rollback Database (Careful!):
+[ ] Backup current state first
+[ ] Remove migration record:
+    DELETE FROM supabase_migrations.schema_migrations 
+    WHERE version = '20250101000000';
+[ ] Drop table (WARNING: Loses API key):
+    DROP TABLE IF EXISTS public.ai_settings CASCADE;
+[ ] Restore from backup if needed
+
+Rollback Frontend:
+[ ] Git checkout previous commit
+[ ] npm run build
+[ ] Deploy: vercel --prod (or your deploy command)
+[ ] Verify rollback successful
+
+Emergency Contact:
+[ ] DevOps lead: _______________
+[ ] Database admin: _______________
+[ ] Product owner: _______________
+
+================================================================================
+SIGN-OFF
+================================================================================
+
+Deployment completed by: _______________________
+Date: ______________ Time: ______________
+
+Deployment approved by: _______________________
+Date: ______________ Time: ______________
+
+Production verification completed by: _______________________
+Date: ______________ Time: ______________
+
+Notes/Issues encountered:
+________________________________________________________________________
+________________________________________________________________________
+________________________________________________________________________
+________________________________________________________________________
+
+Resolution:
+________________________________________________________________________
+________________________________________________________________________
+________________________________________________________________________
+________________________________________________________________________
+
+Overall Status: [ ] SUCCESS [ ] SUCCESS WITH MINOR ISSUES [ ] FAILED
+
+================================================================================
+POST-DEPLOYMENT REVIEW (1 Week Later)
+================================================================================
+
+Performance Metrics:
+[ ] Total AI explanations generated: __________
+[ ] Success rate: _________%
+[ ] Average response time: __________ seconds
+[ ] Error rate: _________%
+[ ] Quota exhaustion incidents: __________
+
+User Feedback:
+[ ] Admin satisfaction: [ ] Positive [ ] Neutral [ ] Negative
+[ ] Student satisfaction: [ ] Positive [ ] Neutral [ ] Negative
+[ ] Support tickets related to AI: __________
+[ ] Feature requests: __________
+
+Technical Review:
+[ ] Edge Function performance acceptable
+[ ] Database queries optimized
+[ ] No security incidents
+[ ] No data loss incidents
+[ ] RLS policies working correctly
+[ ] Encryption working properly
+
+Recommendations:
+________________________________________________________________________
+________________________________________________________________________
+________________________________________________________________________
+________________________________________________________________________
+
+Signed: _______________________ Date: ______________
+
+================================================================================
+END OF PRODUCTION CHECKLIST
+================================================================================

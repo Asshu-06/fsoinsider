@@ -1,0 +1,239 @@
+================================================================================
+GEMINI ADMIN API - QUICK REFERENCE CARD
+================================================================================
+
+For Administrators
+================================================================================
+
+🔑 Adding/Updating API Key:
+1. Get key: https://aistudio.google.com/app/apikey
+2. Admin Dashboard → API Settings
+3. Paste key → "Save & Verify Key"
+4. Wait up to 60 seconds for verification
+5. Success! All users can now use AI explanations
+
+📊 Checking Status:
+- Status Badge: Shows Active/Invalid/Quota Exceeded/Not Configured
+- Last Verified: Timestamp of last successful test
+- Last Updated: When key was last changed
+- "Test Current Key": Verify existing key still works
+
+⚠️ When Quota Exceeded:
+1. Create new API key at Google AI Studio
+2. Paste in Admin Settings
+3. Click "Save & Verify Key"
+4. Old key automatically replaced
+5. Delete old key from Google AI Studio
+
+🔒 Security Notes:
+- API keys are encrypted before storage
+- Keys never exposed to users
+- Students cannot view or access keys
+- Only admins can manage keys
+
+================================================================================
+
+For Developers
+================================================================================
+
+📁 Key Files:
+supabase/functions/admin-gemini/index.ts    - Edge Function (backend)
+src/pages/admin/AISettings.jsx              - Admin UI
+src/utils/geminiAPI.js                      - API utility functions
+src/components/AIExplanation.jsx            - Student UI component
+
+🗄️ Database:
+Table: ai_settings
+- setting_key: 'gemini_api_key'
+- setting_value: Encrypted API key
+- status: active|inactive|invalid|quota_exceeded|not_configured
+- context: admin_explanations|admin_assistant|admin_solutions
+
+🔐 Supabase Secrets:
+AI_ENCRYPTION_SECRET: (32-byte hex string for AES-256 encryption)
+
+🚀 Deployment:
+1. Set AI_ENCRYPTION_SECRET in Supabase Dashboard
+2. Run migration: supabase db push
+3. Deploy function: supabase functions deploy admin-gemini
+4. Deploy frontend: npm run build && vercel --prod
+5. Configure API key via admin dashboard
+
+🧪 Testing:
+node test-gemini-integration.js  # Automated tests
+# Or manual testing via admin dashboard
+
+📊 Monitoring:
+SELECT * FROM ai_usage_logs 
+WHERE context = 'admin_explanations' 
+ORDER BY created_at DESC 
+LIMIT 100;
+
+================================================================================
+
+API Endpoints (Edge Function)
+================================================================================
+
+Action: "status"
+Who: Admins only
+Returns: { success, hasKey, status, lastVerified, lastUpdated }
+
+Action: "verify"
+Who: Admins only
+Body: { action: "verify", apiKey: "...", updateStoredStatus: true/false }
+Returns: { success, authenticationVerified, generationVerified, finishReason }
+
+Action: "save"
+Who: Admins only
+Body: { action: "save", apiKey: "..." }
+Returns: { success, authenticationVerified, preservedPreviousKey }
+
+Action: "generate"
+Who: ALL authenticated users (students + admins)
+Body: { action: "generate", contents: [...], generationConfig: {...} }
+Returns: { success, response, usageMetadata, finishReason }
+
+================================================================================
+
+Error Codes
+================================================================================
+
+INVALID_API_KEY
+- API key is wrong or expired
+- Action: Get new key from Google AI Studio
+
+QUOTA_EXCEEDED
+- Free tier limit reached (15/min, 1500/day)
+- Action: Create additional API key
+
+SERVICE_UNAVAILABLE
+- Timeout or connectivity issue
+- Action: Retry later, check network
+
+API_KEY_NOT_CONFIGURED
+- No key saved yet
+- Action: Add key via admin dashboard
+
+VERIFICATION_FAILED
+- Generic verification error
+- Action: Check error message details
+
+================================================================================
+
+Gemini API Limits (Free Tier)
+================================================================================
+
+Rate Limits:
+- 15 requests per minute
+- 1,500 requests per day
+- 1 million tokens per day
+
+Model: gemini-1.5-flash
+Timeout: 60 seconds
+Max Output Tokens: 1024 (default)
+
+Tips:
+- Create multiple API keys under same Google account
+- Rotate keys when quota exceeded
+- Monitor usage in ai_usage_logs table
+
+================================================================================
+
+Troubleshooting
+================================================================================
+
+Issue: Students can't generate explanations
+Fix: 
+1. Check admin API key is set and active
+2. Verify Edge Function is deployed
+3. Check ai_settings table has valid key
+
+Issue: Verification always times out
+Fix:
+1. Check internet connectivity
+2. Verify Gemini API is accessible
+3. Check firewall/network restrictions
+
+Issue: "AI_ENCRYPTION_SECRET not configured"
+Fix:
+1. Go to Supabase Dashboard
+2. Project Settings → Edge Functions → Secrets
+3. Add AI_ENCRYPTION_SECRET with strong random value
+
+Issue: Students see admin pages
+Fix:
+1. Check RLS policies on profiles table
+2. Verify role is set correctly in profiles table
+3. Check admin route protection in frontend
+
+Issue: API key not saving
+Fix:
+1. Check Edge Function logs for errors
+2. Verify database migration ran successfully
+3. Test Edge Function directly with curl
+
+================================================================================
+
+Security Checklist
+================================================================================
+
+✅ AI_ENCRYPTION_SECRET is set and strong (32+ bytes)
+✅ RLS policies enabled on ai_settings table
+✅ Admin role check in Edge Function for management actions
+✅ Students can generate but not manage keys
+✅ API keys never exposed in API responses
+✅ HTTPS only (no HTTP endpoints)
+✅ CORS properly configured with allowed origins
+✅ Authentication required for all actions
+
+================================================================================
+
+Useful Commands
+================================================================================
+
+# Deploy Edge Function
+supabase functions deploy admin-gemini
+
+# Check Edge Function logs
+supabase functions logs admin-gemini
+
+# Run database migration
+supabase db push
+
+# Test Edge Function locally
+supabase functions serve admin-gemini
+
+# Check database
+psql <connection-string>
+SELECT * FROM ai_settings;
+
+# Generate encryption secret
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+
+# Build and deploy frontend
+npm run build
+vercel --prod
+
+================================================================================
+
+Support
+================================================================================
+
+Documentation:
+- DEPLOYMENT_GUIDE.txt: Complete deployment instructions
+- IMPLEMENTATION_SUMMARY.txt: Overview of changes and fixes
+- test-gemini-integration.js: Automated test suite
+
+External Resources:
+- Google AI Studio: https://aistudio.google.com/app/apikey
+- Gemini API Docs: https://ai.google.dev/
+- Supabase Docs: https://supabase.com/docs
+
+Monitoring:
+- Supabase Dashboard: Edge Function logs
+- ai_usage_logs table: API usage and errors
+- Browser Console: Frontend errors
+
+================================================================================
+END OF QUICK REFERENCE
+================================================================================

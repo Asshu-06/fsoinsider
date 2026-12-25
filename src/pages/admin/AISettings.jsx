@@ -39,7 +39,7 @@ const AISettings = () => {
       return
     }
 
-    // Basic validation - just check that it's not empty and has reasonable length
+    // Basic validation
     if (apiKey.length < 20) {
       showToast.error('API key appears to be too short. Please check and try again.')
       return
@@ -48,36 +48,34 @@ const AISettings = () => {
     setVerifying(true)
 
     try {
-      // First verify the key
-      const verifyResult = await verifyGeminiAPIKey(apiKey, { updateStoredStatus: false })
+      // FIXED: Single atomic request to verify and save (no duplicate calls)
+      const result = await saveGeminiAPIKey(apiKey)
       
-      if (!verifyResult.success) {
-        if (verifyResult.error === 'SERVICE_UNAVAILABLE') {
+      if (!result.success) {
+        // Handle specific errors with meaningful messages
+        if (result.error === 'SERVICE_UNAVAILABLE') {
           showToast.warning('Gemini could not be reached within 60 seconds. The key was not changed; please retry verification.')
-        } else if (verifyResult.error === 'QUOTA_EXCEEDED') {
+        } else if (result.error === 'QUOTA_EXCEEDED') {
           showToast.error('This API key has exceeded its quota. Please use a different key.')
-        } else if (verifyResult.error === 'INVALID_API_KEY') {
+        } else if (result.error === 'INVALID_API_KEY') {
           showToast.error('This API key is invalid or expired.')
+        } else if (result.error === 'MODEL_NOT_AVAILABLE') {
+          showToast.error(result.message || 'No compatible Gemini model found for this API key. The key may be valid but the Gemini Flash model is not available.')
+        } else if (result.error === 'VERIFICATION_FAILED') {
+          showToast.error(result.message || 'Failed to verify API key')
         } else {
-          showToast.error(verifyResult.message || 'Failed to verify API key')
+          showToast.error(result.message || 'Failed to save API key')
         }
-        setVerifying(false)
-        return
-      }
-
-      // Save the key
-      const saveResult = await saveGeminiAPIKey(apiKey)
-      
-      if (!saveResult.success) {
-        showToast.error('Failed to save API key: ' + saveResult.error)
         setVerifying(false)
         return
       }
 
       // Success!
       await alertSuccess(
-        'Admin Gemini API key has been verified and saved successfully! All users can now access AI-powered explanations.',
-        'API Key Saved'
+        result.preservedPreviousKey 
+          ? 'The new API key could not be verified. Your previous working key has been preserved.'
+          : 'Admin Gemini API key has been verified and saved successfully! All users can now access AI-powered explanations.',
+        result.preservedPreviousKey ? 'Key Verification Failed' : 'API Key Saved'
       )
       
       setApiKey('')

@@ -22,38 +22,55 @@ export const ADMIN_CONTEXT = {
 
 /**
  * Save admin Gemini API key securely
+ * This performs atomic verify-and-save operation
+ * Preserves previous working key if new key verification fails
  */
-export const saveGeminiAPIKey = async (apiKey, status = 'active') => {
+export const saveGeminiAPIKey = async (apiKey) => {
   try {
-    if (status !== 'active') return { success: false, error: 'Only verified keys can be saved.' }
-    return await invokeAdminGemini({ action: 'save', apiKey })
+    const result = await invokeAdminGemini({ action: 'save', apiKey })
+    
+    // Parse edge function response properly
+    if (!result || typeof result.success === 'undefined') {
+      return { success: false, error: 'VERIFICATION_FAILED', message: 'Invalid response from server' }
+    }
+    
+    return result
   } catch (error) {
     console.error('Error saving admin API key:', error)
-    return { success: false, error: error.message }
-  }
-}
-
-/**
- * Update admin API key status
- */
-export const updateAPIKeyStatus = async (status) => {
-  try {
-    const update = {
-      status,
-      updated_at: new Date().toISOString()
+    
+    // FIXED: Improved Supabase Edge Function error parsing
+    const errorMessage = error?.message || error?.context?.error || 'Failed to save API key'
+    
+    // Check for specific error patterns in the error message
+    if (/timeout|timed out|abort/i.test(errorMessage)) {
+      return { 
+        success: false, 
+        error: 'SERVICE_UNAVAILABLE', 
+        message: 'Gemini verification timed out after 60 seconds. Please retry later.' 
+      }
     }
-    if (status === 'active') update.last_verified_at = update.updated_at
-
-    const { error } = await supabase
-      .from('ai_settings')
-      .update(update)
-      .eq('setting_key', 'gemini_api_key')
-
-    if (error) throw error
-    return { success: true }
-  } catch (error) {
-    console.error('Error updating admin API key status:', error)
-    return { success: false, error: error.message }
+    
+    if (/API_KEY_INVALID|api key.*invalid|invalid.*api key|401/i.test(errorMessage)) {
+      return { 
+        success: false, 
+        error: 'INVALID_API_KEY', 
+        message: 'The API key is invalid or expired.' 
+      }
+    }
+    
+    if (/429|RESOURCE_EXHAUSTED|quota/i.test(errorMessage)) {
+      return { 
+        success: false, 
+        error: 'QUOTA_EXCEEDED', 
+        message: 'API quota exceeded. Please use a new API key.' 
+      }
+    }
+    
+    return { 
+      success: false, 
+      error: 'VERIFICATION_FAILED', 
+      message: errorMessage 
+    }
   }
 }
 
@@ -64,19 +81,49 @@ export const updateAPIKeyStatus = async (status) => {
  */
 export const verifyGeminiAPIKey = async (apiKey, { updateStoredStatus = true } = {}) => {
   try {
-    return await invokeAdminGemini({ action: 'verify', apiKey, updateStoredStatus })
+    const result = await invokeAdminGemini({ action: 'verify', apiKey, updateStoredStatus })
+    
+    // Parse edge function response properly
+    if (!result || typeof result.success === 'undefined') {
+      return { success: false, error: 'VERIFICATION_FAILED', message: 'Invalid response from server' }
+    }
+    
+    return result
   } catch (error) {
-    const message = error?.message || 'Failed to verify admin API key'
-    if (/timeout|timed out|abort/i.test(message)) {
-      return { success: false, error: 'SERVICE_UNAVAILABLE', message: 'Gemini verification timed out after 60 seconds. Please retry later.' }
+    console.error('Error verifying admin API key:', error)
+    
+    // FIXED: Improved Supabase Edge Function error parsing
+    const errorMessage = error?.message || error?.context?.error || 'Failed to verify admin API key'
+    
+    if (/timeout|timed out|abort/i.test(errorMessage)) {
+      return { 
+        success: false, 
+        error: 'SERVICE_UNAVAILABLE', 
+        message: 'Gemini verification timed out after 60 seconds. Please retry later.' 
+      }
     }
-    if (/API_KEY_INVALID|api key.*invalid|invalid.*api key/i.test(message)) {
-      return { success: false, error: 'INVALID_API_KEY', message: 'The admin API key is invalid or expired.' }
+    
+    if (/API_KEY_INVALID|api key.*invalid|invalid.*api key|401/i.test(errorMessage)) {
+      return { 
+        success: false, 
+        error: 'INVALID_API_KEY', 
+        message: 'The admin API key is invalid or expired.' 
+      }
     }
-    if (/429|RESOURCE_EXHAUSTED|quota/i.test(message)) {
-      return { success: false, error: 'QUOTA_EXCEEDED', message: 'Admin API quota exceeded. Please use a new API key.' }
+    
+    if (/429|RESOURCE_EXHAUSTED|quota/i.test(errorMessage)) {
+      return { 
+        success: false, 
+        error: 'QUOTA_EXCEEDED', 
+        message: 'Admin API quota exceeded. Please use a new API key.' 
+      }
     }
-    return { success: false, error: 'VERIFICATION_FAILED', message }
+    
+    return { 
+      success: false, 
+      error: 'VERIFICATION_FAILED', 
+      message: errorMessage 
+    }
   }
 }
 
@@ -153,7 +200,7 @@ Write complete sentences and finish the reasoning before stopping. Use plain tex
     await logAPIUsage({
       tokens_used: result.usageMetadata?.totalTokenCount || 0,
       status: 'success',
-      model: 'gemini-3.8-flash',
+      model: 'gemini-1.5-flash',
       context: ADMIN_CONTEXT.EXPLANATIONS
     })
 
@@ -199,7 +246,6 @@ Write complete sentences and finish the reasoning before stopping. Use plain tex
 
     // Handle quota exceeded
     if (error.message?.includes('429') || error.message?.includes('RESOURCE_EXHAUSTED') || error.message?.includes('quota')) {
-      await updateAPIKeyStatus('quota_exceeded')
       await logAPIUsage({
         status: 'quota_exceeded',
         error_message: error.message,
@@ -215,7 +261,6 @@ Write complete sentences and finish the reasoning before stopping. Use plain tex
 
     // Handle invalid API key
     if (error.message?.includes('API_KEY_INVALID') || error.message?.includes('invalid')) {
-      await updateAPIKeyStatus('invalid')
       await logAPIUsage({
         status: 'error',
         error_message: 'Invalid API key',

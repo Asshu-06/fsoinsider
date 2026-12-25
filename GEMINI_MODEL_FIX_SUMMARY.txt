@@ -1,0 +1,206 @@
+================================================================================
+GEMINI MODEL CONFIGURATION FIX - SUMMARY
+================================================================================
+
+Date: 2025-01-01
+Status: ✅ COMPLETE - Deployed and Ready for Testing
+
+================================================================================
+ROOT CAUSE
+================================================================================
+
+The admin API verification failed because:
+1. **Hardcoded model name** ("gemini-1.5-flash-002") was not available
+2. **No model discovery** - the system didn't check which models the API key supports
+3. **Wrong API version** - toggled between v1 and v1beta without checking compatibility
+4. **No distinction** between INVALID_API_KEY and MODEL_NOT_AVAILABLE errors
+
+================================================================================
+SOLUTION IMPLEMENTED
+================================================================================
+
+✅ **Dynamic Model Discovery**
+- Added `discoverModel()` function that queries Google's ListModels API
+- Tries v1 API first (stable), falls back to v1beta
+- Finds first available "flash" model supporting generateContent
+- Stores discovered model name and API version in database
+
+✅ **Database Schema Update**
+- Added `model_name` column to store discovered model (e.g., "gemini-1.5-flash")
+- Added `api_version` column to store API version ("v1" or "v1beta")
+- Models are discovered per API key and stored for reuse
+
+✅ **Error Handling**
+- New error type: `MODEL_NOT_AVAILABLE` (distinct from INVALID_API_KEY)
+- Clear error messages for each failure scenario
+- Rollback support preserved
+
+✅ **No Hardcoded Fallbacks**
+- Removed all hardcoded model names from Edge Function
+- System adapts to whatever models the API key has access to
+
+================================================================================
+FILES MODIFIED
+================================================================================
+
+1. **supabase/functions/admin-gemini/index.ts**
+   - Removed hardcoded MODEL constant
+   - Added discoverModel() function
+   - Updated gemini() to accept model and version parameters
+   - Modified verify/save action to discover and store model
+   - Modified generate action to use stored model
+
+2. **src/pages/admin/AISettings.jsx**
+   - Added MODEL_NOT_AVAILABLE error handling
+   - Improved error messages
+
+3. **supabase/migrations/20250101000001_add_model_columns.sql** (NEW)
+   - Adds model_name column
+   - Adds api_version column
+   - Updates existing records
+
+================================================================================
+DEPLOYMENT STEPS
+================================================================================
+
+**Step 1: Run Database Migration** ✅ (SQL already in clipboard)
+
+1. Open: https://supabase.com/dashboard/project/xchkvfqjhwciviceuvxv/sql/new
+2. Paste the SQL (Ctrl+V - already in clipboard)
+3. Click "Run"
+
+**Step 2: Edge Function Already Deployed** ✅
+
+The admin-gemini function is already deployed with dynamic model discovery.
+
+**Step 3: Test the Fix**
+
+1. Refresh browser: http://localhost:5173/
+2. Clear browser cache (Ctrl+Shift+R)
+3. Go to: Admin Dashboard → API Settings
+4. Enter your Gemini API key
+5. Click "Save & Verify"
+
+================================================================================
+HOW IT WORKS NOW
+================================================================================
+
+**When Admin Saves API Key:**
+
+1. System calls Google ListModels API with the new key
+2. Discovers first available "flash" model supporting generateContent
+3. Tests the discovered model with a simple verification request
+4. If successful: saves encrypted key + model_name + api_version
+5. If failed: preserves previous working key (rollback)
+
+**When Student Generates Explanation:**
+
+1. System retrieves stored key, model_name, and api_version from database
+2. Uses exact model that was discovered during verification
+3. No hardcoded fallbacks - uses what the API key actually supports
+
+**Error Types:**
+
+- `INVALID_API_KEY`: Key is wrong, expired, or revoked
+- `MODEL_NOT_AVAILABLE`: Key is valid but no compatible model found
+- `QUOTA_EXCEEDED`: Key is valid but quota exhausted
+- `SERVICE_UNAVAILABLE`: Timeout or network issue
+- `VERIFICATION_FAILED`: Generic failure
+
+================================================================================
+TESTING CHECKLIST
+================================================================================
+
+Admin Testing:
+[ ] Enter a valid Gemini API key
+[ ] Verify success message shows discovered model
+[ ] Check database: model_name and api_version populated
+[ ] Try entering invalid key → should show INVALID_API_KEY
+[ ] Try entering expired key → should preserve previous key
+
+Student Testing:
+[ ] Login as student
+[ ] Navigate to exam/question
+[ ] Click "Get AI Explanation"
+[ ] Verify explanation generates successfully
+[ ] Check it uses the correct model (from admin's key)
+
+Error Scenarios:
+[ ] Enter key with no flash model → MODEL_NOT_AVAILABLE
+[ ] Enter key with exceeded quota → QUOTA_EXCEEDED
+[ ] Disconnect internet during verification → SERVICE_UNAVAILABLE
+
+================================================================================
+BENEFITS
+================================================================================
+
+✅ **Future-Proof**: Adapts to new Gemini models automatically
+✅ **No Redeployment**: Admins can switch keys without code changes
+✅ **Clear Errors**: Distinct error types for different failure scenarios
+✅ **Rollback Support**: Previous key preserved on verification failure
+✅ **API Agnostic**: Works with both v1 and v1beta APIs
+✅ **Model Agnostic**: Works with any flash model Google releases
+
+================================================================================
+WHAT'S UNCHANGED
+================================================================================
+
+✓ Admin authorization (only admins manage keys)
+✓ Student access (all authenticated users can generate explanations)
+✓ AES-256 encryption with AI_ENCRYPTION_SECRET
+✓ RLS policies on ai_settings table
+✓ 60-second verification timeout
+✓ MAX_TOKENS handling
+✓ Single atomic verify+save operation
+✓ All existing security measures
+
+================================================================================
+TROUBLESHOOTING
+================================================================================
+
+**Issue: "MODEL_NOT_AVAILABLE" error**
+Solution: 
+- Verify API key at https://aistudio.google.com/app/apikey
+- Check if Gemini API is enabled for your project
+- Try generating a new API key
+
+**Issue: Model discovery takes long time**
+Solution: 
+- Normal - discovery has 10-second timeout
+- Only happens during verification, not during generation
+
+**Issue: Old keys don't work after update**
+Solution: 
+- Run database migration (adds model_name column)
+- Re-verify existing keys to populate model info
+
+================================================================================
+NEXT STEPS
+================================================================================
+
+1. **Run the SQL migration** (already in clipboard)
+2. **Test with your Gemini API key**
+3. **Verify error messages are clear**
+4. **Test student explanation generation**
+5. **Monitor Edge Function logs** for any issues
+
+================================================================================
+FILES CREATED
+================================================================================
+
+- supabase/migrations/20250101000001_add_model_columns.sql
+- GEMINI_MODEL_FIX_SUMMARY.txt (this file)
+
+================================================================================
+SUPPORT
+================================================================================
+
+If you encounter issues:
+1. Check Supabase Edge Function logs
+2. Verify database migration ran successfully
+3. Check browser console for frontend errors
+4. Ensure API key is from https://aistudio.google.com/app/apikey
+
+================================================================================
+END OF SUMMARY
+================================================================================

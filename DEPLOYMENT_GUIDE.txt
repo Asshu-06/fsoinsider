@@ -1,0 +1,281 @@
+================================================================================
+GEMINI ADMIN API INTEGRATION - DEPLOYMENT GUIDE
+================================================================================
+
+This guide provides step-by-step instructions for deploying the fixed Gemini 
+Admin API integration to production.
+
+================================================================================
+1. SUPABASE CONFIGURATION
+================================================================================
+
+1.1 Set Environment Secrets in Supabase Dashboard
+---------------------------------------------------
+Navigate to: Project Settings → Edge Functions → Secrets
+
+Add the following secret:
+  Key: AI_ENCRYPTION_SECRET
+  Value: <generate-a-secure-random-string>
+
+IMPORTANT: Use a strong, unique secret for encryption. Example generation:
+  - Node.js: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+  - OpenSSL: openssl rand -hex 32
+  - Online: https://www.random.org/strings/ (64 chars, alphanumeric)
+
+1.2 Run Database Migration
+---------------------------------------------------
+Execute the SQL migration to create/update the ai_settings table:
+
+Option A - Supabase Dashboard:
+  1. Go to SQL Editor in Supabase Dashboard
+  2. Click "New Query"
+  3. Copy contents of: supabase/migrations/20250101000000_fix_gemini_admin_api_integration.sql
+  4. Run the query
+
+Option B - Supabase CLI:
+  supabase db push
+  
+Option C - Direct psql:
+  psql <your-database-connection-string> < supabase/migrations/20250101000000_fix_gemini_admin_api_integration.sql
+
+1.3 Verify Database Setup
+---------------------------------------------------
+Run this query to verify:
+
+  SELECT * FROM ai_settings WHERE setting_key = 'gemini_api_key';
+
+Expected result: One row with status 'not_configured'
+
+================================================================================
+2. DEPLOY SUPABASE EDGE FUNCTION
+================================================================================
+
+2.1 Prerequisites
+---------------------------------------------------
+- Supabase CLI installed: npm install -g supabase
+- Authenticated: supabase login
+- Linked to project: supabase link --project-ref <your-project-ref>
+
+2.2 Deploy the admin-gemini Function
+---------------------------------------------------
+cd supabase/functions
+supabase functions deploy admin-gemini
+
+2.3 Verify Deployment
+---------------------------------------------------
+Check deployment status:
+  supabase functions list
+
+The admin-gemini function should appear with status "deployed"
+
+2.4 Test Edge Function
+---------------------------------------------------
+Using curl (replace <PROJECT_URL> and <ANON_KEY>):
+
+curl -X POST https://<PROJECT_URL>/functions/v1/admin-gemini \
+  -H "Authorization: Bearer <USER_JWT_TOKEN>" \
+  -H "Content-Type: application/json" \
+  -d '{"action":"status"}'
+
+Expected response:
+  {"success":true,"hasKey":false,"status":"not_configured"}
+
+================================================================================
+3. DEPLOY FRONTEND CHANGES
+================================================================================
+
+3.1 Build Frontend
+---------------------------------------------------
+npm run build
+
+3.2 Deploy to Vercel/Netlify/Your Hosting
+---------------------------------------------------
+Vercel:
+  vercel --prod
+
+Netlify:
+  netlify deploy --prod
+
+Your own hosting:
+  - Upload dist/ folder contents to your web server
+  - Ensure .env variables are set correctly
+
+3.3 Verify Frontend Deployment
+---------------------------------------------------
+1. Login as admin
+2. Navigate to Admin Dashboard → API Settings
+3. Verify the page loads without errors
+4. Check browser console for any JavaScript errors
+
+================================================================================
+4. CONFIGURE ADMIN API KEY (PRODUCTION)
+================================================================================
+
+4.1 Get Gemini API Key
+---------------------------------------------------
+1. Visit: https://aistudio.google.com/app/apikey
+2. Sign in with Google account
+3. Click "Create API Key"
+4. Select or create a project
+5. Copy the generated key (starts with "AIzaSy")
+
+4.2 Add API Key via Admin Dashboard
+---------------------------------------------------
+1. Login as admin user
+2. Go to: Admin Dashboard → API Settings
+3. Paste the API key in the input field
+4. Click "Save & Verify Key"
+5. Wait for verification (up to 60 seconds)
+6. Verify success message appears
+
+4.3 Test AI Explanation Generation (Student View)
+---------------------------------------------------
+1. Logout from admin account
+2. Login as a regular student user
+3. Navigate to any exam/question
+4. Click "Get AI Explanation"
+5. Verify explanation generates successfully
+
+================================================================================
+5. VERIFICATION CHECKLIST
+================================================================================
+
+Admin Functions:
+  [ ] Admin can access API Settings page
+  [ ] Admin can enter new API key
+  [ ] API key is verified before saving (60-second timeout)
+  [ ] Invalid keys are rejected with clear error
+  [ ] Quota exceeded keys are rejected
+  [ ] Previous working key is preserved on failed verification
+  [ ] API key status shows correctly (Active/Invalid/Not Configured)
+  [ ] "Test Current Key" button works
+
+Student Functions:
+  [ ] Students can access AI explanation feature
+  [ ] Students CANNOT access API Settings page
+  [ ] Students CANNOT view or retrieve the API key
+  [ ] AI explanations generate successfully for students
+  [ ] Error messages are clear when API is unavailable
+
+Security:
+  [ ] API keys are encrypted in database
+  [ ] API keys are never exposed in network responses
+  [ ] RLS policies prevent non-admin access to ai_settings
+  [ ] Edge Function enforces authentication
+  [ ] Only admins can manage API keys
+
+Error Handling:
+  [ ] Timeout errors (60s) display meaningful message
+  [ ] Invalid API key errors are detected
+  [ ] Quota exceeded errors are detected
+  [ ] MAX_TOKENS responses don't falsely indicate auth failure
+  [ ] Service unavailable errors handled gracefully
+
+================================================================================
+6. MONITORING & MAINTENANCE
+================================================================================
+
+6.1 Check API Usage
+---------------------------------------------------
+Query to monitor API usage:
+
+  SELECT 
+    DATE(created_at) as date,
+    context,
+    status,
+    COUNT(*) as request_count,
+    SUM(tokens_used) as total_tokens
+  FROM ai_usage_logs
+  WHERE context = 'admin_explanations'
+  GROUP BY DATE(created_at), context, status
+  ORDER BY date DESC
+  LIMIT 30;
+
+6.2 Quota Management
+---------------------------------------------------
+Gemini Free Tier Limits:
+  - 15 requests per minute
+  - 1,500 requests per day
+
+When quota is exceeded:
+  1. Create a new API key at https://aistudio.google.com/app/apikey
+  2. Update via Admin Dashboard → API Settings
+  3. Old key is automatically replaced
+
+6.3 Key Rotation (Best Practice)
+---------------------------------------------------
+Recommended schedule: Every 90 days
+  1. Generate new API key
+  2. Test new key in Admin Settings
+  3. Save new key (automatically replaces old one)
+  4. Monitor for any issues
+  5. Delete old key from Google AI Studio
+
+================================================================================
+7. TROUBLESHOOTING
+================================================================================
+
+Issue: "AI_ENCRYPTION_SECRET is not configured"
+Solution: Add AI_ENCRYPTION_SECRET to Supabase Edge Function secrets
+
+Issue: "Authentication required" for students
+Solution: Verify students are logged in and have valid JWT tokens
+
+Issue: "Admin access required" for students on generate action
+Solution: Check admin-gemini/index.ts line 70-75 - should only block status/verify/save
+
+Issue: Verification always times out
+Solution: 
+  - Check internet connectivity from Supabase Edge Function environment
+  - Verify Gemini API endpoint is accessible
+  - Check if firewall/network restrictions exist
+
+Issue: "Previous key preserved" on every save
+Solution: API key is likely invalid - verify key at https://aistudio.google.com/app/apikey
+
+Issue: Students can't generate explanations
+Solution:
+  1. Verify admin API key is set and status is "active"
+  2. Check ai_settings table: SELECT * FROM ai_settings WHERE setting_key = 'gemini_api_key'
+  3. Verify RLS policies allow service_role access
+  4. Check Edge Function logs for errors
+
+================================================================================
+8. ROLLBACK PROCEDURE
+================================================================================
+
+If deployment fails:
+
+8.1 Rollback Edge Function
+---------------------------------------------------
+  supabase functions deploy admin-gemini --no-verify-jwt
+  (Use previous working version from git)
+
+8.2 Rollback Database
+---------------------------------------------------
+  -- Remove the migration (if needed)
+  DELETE FROM supabase_migrations.schema_migrations 
+  WHERE version = '20250101000000';
+  
+  -- Drop table (CAUTION: This will delete API key)
+  DROP TABLE IF EXISTS public.ai_settings CASCADE;
+
+8.3 Rollback Frontend
+---------------------------------------------------
+  git checkout <previous-commit>
+  npm run build
+  vercel --prod  (or your deployment command)
+
+================================================================================
+9. SUPPORT & CONTACT
+================================================================================
+
+For issues or questions:
+  - Check Supabase Edge Function logs
+  - Review browser console errors
+  - Check ai_usage_logs table for error details
+  - Verify all environment variables are set
+
+================================================================================
+END OF DEPLOYMENT GUIDE
+================================================================================
